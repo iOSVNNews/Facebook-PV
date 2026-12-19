@@ -10,7 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 #ifdef DEBUG
 #define FBPLog(fmt, ...)                                                       \
     do {                                                                       \
-        NSLog(@"[Facebook Plus] " fmt, ##__VA_ARGS__);                          \
+        NSLog(@"[Facebook PV] " fmt, ##__VA_ARGS__);                          \
         FBPTraceEmit([NSString stringWithFormat:(fmt), ##__VA_ARGS__]);         \
     } while (0)
 #else

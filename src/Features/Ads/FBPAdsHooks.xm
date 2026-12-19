@@ -334,7 +334,7 @@ static NSData *FBPMarketplaceFilterResponse(NSData *data, NSString *name) {
     NSError *error = [NSError errorWithDomain:NSURLErrorDomain
                                          code:NSURLErrorNotConnectedToInternet
                                      userInfo:@{NSLocalizedDescriptionKey:
-                                                    @"Blocked by Facebook Plus"}];
+                                                    @"Blocked by Facebook PV"}];
     // Complete asynchronously so RCTNetworkTask has stored the token first.
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegate URLRequest:token didCompleteWithError:error];

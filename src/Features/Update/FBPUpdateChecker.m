@@ -10,9 +10,9 @@
 #define FBP_VERSION @"0.0.0"
 #endif
 
-// Releases are published under the shajon-dev GitHub owner.
-static NSString *const kGitHubOwner = @"shajon-dev";
-static NSString *const kRepoName    = @"Facebook-Plus";
+// Facebook PV releases are published by iOSVNNews.
+static NSString *const kGitHubOwner = @"iOSVNNews";
+static NSString *const kRepoName    = @"Facebook-PV";
 
 // This launch's resolved owner (mirrors FBPKeyResolvedGitHubOwner, which
 // persists it across launches).

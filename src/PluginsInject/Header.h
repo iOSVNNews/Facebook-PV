@@ -3,7 +3,7 @@
 #import <Foundation/Foundation.h>
 
 #if DEBUG
-#define PILog(fmt, ...) NSLog(@"[Facebook Plus] " fmt, ##__VA_ARGS__)
+#define PILog(fmt, ...) NSLog(@"[Facebook PV] " fmt, ##__VA_ARGS__)
 #else
 #define PILog(fmt, ...) do {} while (0)
 #endif

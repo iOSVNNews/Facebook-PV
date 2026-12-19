@@ -10,7 +10,7 @@
 
 // The .deb lives on GitHub Releases; the patched .ipa lives on Telegram. The
 // GitHub URL is resolved at tap time to whichever owner is live.
-static NSString *const kTelegramURL = @"https://t.me/ReFacebookPlus";
+static NSString *const kTelegramURL = @"https://t.me/longdzqua";
 
 static const CGFloat kLogoSize     = 46.0;
 static const CGFloat kSideMargin   = 24.0;

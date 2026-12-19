@@ -1,4 +1,4 @@
-name: Build Facebook Plus (.ipa)
+name: Build Facebook PV (.ipa)
 
 # Build a sideloadable Facebook Plus IPA from a decrypted Facebook IPA you supply.
 #
@@ -15,6 +15,12 @@ on:
         description: "Direct download URL to the decrypted Facebook IPA"
         default: ""
         required: true
+        type: string
+
+      display_name:
+        description: "App name on the home screen"
+        default: "Facebook PV"
+        required: false
         type: string
 
       bundle_id:
@@ -75,6 +81,7 @@ jobs:
           # cyan (-b) rewrites the app's bundle id. The tweak is bundle-id-agnostic
           # (see FBPEntry.xm), so it activates whatever id you choose here.
           BUNDLE_ID: ${{ inputs.bundle_id }}
+          DISPLAY_NAME: ${{ inputs.display_name }}
         # --all builds both packaging schemes (rootless + rootfull) for the
         # release; --ipa injects the rootless build into the downloaded IPA.
         run: python3 build.py --all --ipa
@@ -84,9 +91,9 @@ jobs:
         run: |
           # build.py writes space-free filenames whose versions are derived
           # automatically — never hardcoded:
-          #   Facebook-Plus-v{fb_version}-rootless.ipa   (from the IPA's Info.plist)
-          #   Facebook-Plus-v{tweak_version}-rootless.deb  (from ./control)
-          #   Facebook-Plus-v{tweak_version}-rootfull.deb  (from ./control)
+          #   Facebook-PV-v{fb_version}-rootless.ipa   (from the IPA's Info.plist)
+          #   Facebook-PV-v{tweak_version}-rootless.deb  (from ./control)
+          #   Facebook-PV-v{tweak_version}-rootfull.deb  (from ./control)
           if ! ls packages/*.ipa >/dev/null 2>&1; then
             echo "::error::No injected IPA was produced."
             exit 1
@@ -100,7 +107,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.meta.outputs.version }}-${{ github.run_number }}
-          name: Facebook Plus v${{ steps.meta.outputs.version }}
+          name: Facebook PV v${{ steps.meta.outputs.version }}
           # Each file is uploaded as its own separate release asset.
           files: |
             packages/*.ipa

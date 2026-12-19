@@ -610,7 +610,7 @@ static NSString *FBPNotifyPushEnvironment(void) {
         }
 
         UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
-        content.title = @"Facebook Plus";
+        content.title = @"Facebook PV";
         content.body = [NSString stringWithFormat:
             @"Test notification. Signed aps-environment: %@. Registered for push: %@.",
             environment, registered ? @"yes" : @"no"];

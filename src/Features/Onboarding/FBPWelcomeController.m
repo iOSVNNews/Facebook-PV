@@ -8,7 +8,7 @@
 #import "FBPResources.h"
 #import "FBPSheet.h"
 
-static NSString *const kTelegramURL = @"https://t.me/ReFacebookPlus";
+static NSString *const kTelegramURL = @"https://t.me/longdzqua";
 
 static const CGFloat kLogoSize      = 46.0;
 static const CGFloat kGlyphColumn   = 52.0;
@@ -144,7 +144,7 @@ static const CGFloat kButtonHeight  = 54.0;
     }
 
     UILabel *name = [[UILabel alloc] init];
-    name.text = @"Facebook Plus";
+    name.text = @"Facebook PV";
     name.font = [UIFont systemFontOfSize:30 weight:UIFontWeightBold];
     name.textColor = UIColor.whiteColor;
     [row addArrangedSubview:name];

@@ -735,7 +735,7 @@ static NSString *FBPLogHeader(NSUInteger lineCount) {
                                                     : @"NO (private Caches — extension lines cannot arrive)" ],
     ];
 
-    NSMutableString *text = [NSMutableString stringWithString:@"Facebook Plus log\n\n"];
+    NSMutableString *text = [NSMutableString stringWithString:@"Facebook PV log\n\n"];
     for (NSArray<NSString *> *row in rows) {
         [text appendFormat:@"%-14s ---->  %@\n", row[0].UTF8String, row[1]];
     }

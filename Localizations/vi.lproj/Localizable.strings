@@ -1,6 +1,3 @@
-"alert.metaplus.confirm" = "Bật";
-"alert.metaplus.message" = "Tùy chọn này mở khóa các tính năng trả phí chỉ để xem trước. Nếu bạn sử dụng tính năng gửi dữ liệu đến máy chủ Facebook (chẳng hạn như thả cảm xúc kim cương hoặc tim trên tin), tài khoản của bạn có thể bị tạm khóa.";
-"alert.metaplus.title" = "Bật Facebook Plus?";
 "appicon.applied" = "Đã áp dụng biểu tượng %@";
 "appicon.default" = "Mặc định";
 "appicon.error.failed" = "Không thể thay đổi biểu tượng.";
@@ -19,8 +16,6 @@
 "cat.logs.title" = "Nhật ký";
 "cat.notify.summary" = "Xem vì sao thông báo đến mà không có nội dung";
 "cat.notify.title" = "Thông báo";
-"cat.plus.summary" = "Xem trước tính năng trả phí";
-"cat.plus.title" = "Facebook Plus";
 "cat.reels.summary" = "Dọn dẹp và kiểm soát Reels";
 "cat.reels.title" = "Reels";
 "cat.sidebar.summary" = "Dọn gọn menu bên trái";
@@ -47,7 +42,7 @@
 "confirm.share.message" = "Chia sẻ ngay bây giờ?";
 "confirm.share.title" = "Xác nhận chia sẻ";
 "confirm.share.verb" = "Chia sẻ";
-"download.appName" = "Facebook Plus";
+"download.appName" = "Facebook PV";
 "download.convert.failed" = "Không thể chuyển đổi video này cho Ảnh.\n%@";
 "download.convert.unsupported" = "iPhone này không chuyển đổi được chất lượng này. Hãy chọn mức khác.";
 "download.error.unknown" = "Lỗi không xác định";
@@ -116,13 +111,11 @@
 "fonts.deleted" = "Đã xóa phông chữ";
 "fonts.importFailed" = "Không thể nhập phông chữ.";
 "footer.confirm" = "Một lời nhắc xuất hiện trước khi thao tác diễn ra. Hủy sẽ dừng lại.";
-"footer.metaplus" = "Chỉ xem trước. Các tính năng phía máy chủ sẽ không hoạt động.";
 "footer.notifyexport" = "Ghi toàn bộ nội dung ở trên ra một tệp JSON, kể cả các khóa entitlement, để báo cáo lỗi mang theo chính các số đọc được thay vì lời mô tả.";
-"footer.plusmode" = "Trực tiếp kích hoạt tính năng ngay lập tức.\nDùng thử mô phỏng thời gian dùng thử đang hoạt động trong ứng dụng.";
 "info.bundleID" = "Mã định danh gói";
 "info.developer" = "Nhà phát triển";
 "info.deviceName" = "Thiết bị";
-"info.fbPlusVersion" = "Phiên bản Facebook Plus";
+"info.fbPlusVersion" = "Phiên bản Facebook PV";
 "info.fbVersion" = "Phiên bản Facebook";
 "info.github" = "GitHub";
 "info.osVersion" = "Phiên bản %@";
@@ -265,15 +258,13 @@
 "row.logkeychain.title" = "Ghi nhật ký lời gọi keychain";
 "row.logskeep.desc" = "Giữ lại nhật ký chẩn đoán sau khi ứng dụng khởi động lại.";
 "row.logskeep.title" = "Giữ nhật ký khi khởi động lại";
-"row.metaplus.desc" = "Xem trước mọi tính năng trả phí mà không cần đăng ký.";
-"row.metaplus.title" = "Bật Facebook Plus";
 "row.noads.desc" = "Xóa quảng cáo khỏi bảng tin, video và tin.";
 "row.noads.title" = "Xóa quảng cáo";
 "row.noautonext.title" = "Tắt tự động chuyển tiếp";
 "row.nocommentbanner.desc" = "Ẩn biểu ngữ liên kết tiếp thị / sản phẩm được ghim trong trang bình luận.";
 "row.nocommentbanner.title" = "Xóa biểu ngữ sản phẩm trong bình luận";
 "row.nocommentemojibar.desc" = "Ẩn dải icon biểu cảm nhanh phía trên ô nhập chữ khi đang bình luận.";
-"row.nocommentemojibar.title" = "Chặn hàng quick icon khi bình luận";
+"row.nocommentemojibar.title" = "Ẩn dải biểu cảm nhanh khi bình luận";
 "row.nogroups.title" = "Xóa đề xuất nhóm";
 "row.nomainstories.desc" = "Ẩn thanh tin chính ở đầu bảng tin.";
 "row.nomainstories.title" = "Xóa thanh tin đầu bảng tin";
@@ -310,10 +301,6 @@
 "row.oleddividers.title" = "Hiện đường phân cách bài viết";
 "row.oledgreydiag.desc" = "Ghi lại những vùng lớn mà OLED để lại màu xám, phục vụ báo cáo lỗi. Chỉ có trong bản chẩn đoán.";
 "row.oledgreydiag.title" = "Ghi lại các vùng xám";
-"row.plusmode.desc" = "Cách mở khóa các tính năng Plus. Nếu cách này không hiệu quả, hãy thử cách còn lại.";
-"row.plusmode.direct" = "Hook trực tiếp";
-"row.plusmode.title" = "Cách mở khóa";
-"row.plusmode.trial" = "Dùng thử";
 "row.reelscinema.desc" = "Ẩn thanh thẻ khi xem Reels và phóng video lấp vào khoảng trống đó.";
 "row.reelscinema.title" = "Reels toàn màn hình";
 "row.reelspip.desc" = "Hiện nút Hình trong hình trên Reels, để video tiếp tục chạy trong một cửa sổ nổi.";
@@ -322,7 +309,7 @@
 "row.suspend.desc" = "Buộc đóng Facebook; mở lại để áp dụng thay đổi.";
 "row.suspend.title" = "Thoát ứng dụng";
 "row.welcome.title" = "Hiển thị màn hình chào mừng";
-"save.photos.denied" = "Facebook Plus cần quyền để thêm vào Ảnh. Hãy bật trong Cài đặt.";
+"save.photos.denied" = "Facebook PV cần quyền để thêm vào Ảnh. Hãy bật trong Cài đặt.";
 "search.empty" = "Không có gì khớp.";
 "search.placeholder" = "Tìm trong cài đặt";
 "toast.cacheCleared" = "Đã xóa bộ nhớ đệm";
@@ -353,3 +340,4 @@
 "vp9.error.undecodable" = "Không đọc được video này trên iPhone này.";
 "vp9.error.unreadable" = "Không đọc được video đã tải.";
 "vp9.error.write" = "Bộ mã hóa đã từ chối một khung hình.";
+"info.credit" = "Dựa trên Facebook Plus";

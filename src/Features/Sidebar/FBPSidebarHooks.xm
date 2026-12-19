@@ -83,7 +83,7 @@ static const NSInteger kFBPSidebarFollowIdleFrames = 2;
     _leadingInset = kFBPSidebarDefaultInset;
     self.backgroundColor = UIColor.clearColor;
     // A product name, so not run through the string catalog.
-    self.accessibilityLabel = @"Facebook Plus";
+    self.accessibilityLabel = @"Facebook PV";
     self.accessibilityTraits = UIAccessibilityTraitButton;
     self.isAccessibilityElement = YES;
 
@@ -108,7 +108,7 @@ static const NSInteger kFBPSidebarFollowIdleFrames = 2;
     [self addSubview:_glyph];
 
     _label = [[UILabel alloc] initWithFrame:CGRectZero];
-    _label.text = @"Facebook Plus";
+    _label.text = @"Facebook PV";
     _label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
     // Facebook's own primary label colour, dynamic so it follows the theme.
     _label.textColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {

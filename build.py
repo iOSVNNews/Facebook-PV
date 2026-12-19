@@ -260,7 +260,7 @@ class TweakBuilder:
         self.version = control.version
 
     def output_deb(self, label):
-        return self.paths.packages / ("Facebook-Plus-v" + self.version + "-" + label +
+        return self.paths.packages / ("Facebook-PV-v" + self.version + "-" + label +
                                       build_suffix(self.debug) + ".deb")
 
     def clean_packages(self):
@@ -321,7 +321,7 @@ class TweakBuilder:
         if not dylib.is_file() or not bundle.is_dir():
             raise SystemExit("error: .theos/obj/FacebookPlus.{dylib,bundle} missing — "
                              "build a scheme before the TrollFools zip.")
-        out = self.paths.packages / ("Facebook-Plus-v" + self.version + "-TrollFools" +
+        out = self.paths.packages / ("Facebook-PV-v" + self.version + "-TrollFools" +
                                      build_suffix(self.debug) + ".zip")
         if out.exists():
             out.unlink()
@@ -676,7 +676,7 @@ class IpaInjector:
             raise SystemExit("error: cyan not found — install it with 'pip install --user cyan' (pyzule-rw).")
 
         fb_version = IpaVersion.read(self.paths.ipa_in)
-        ipa_out = self.paths.packages / ("Facebook-Plus-v" + fb_version + "-rootless" +
+        ipa_out = self.paths.packages / ("Facebook-PV-v" + fb_version + "-rootless" +
                                          build_suffix(self.debug) + ".ipa")
         if ipa_out.exists():
             ipa_out.unlink()
@@ -721,6 +721,10 @@ class IpaInjector:
             cmd += ["-l", str(icon_merge)]
         if bundle_id:
             cmd += ["-b", bundle_id]
+        # Facebook PV: the app's home-screen name. DISPLAY_NAME="" keeps Facebook's.
+        display_name = os.environ.get("DISPLAY_NAME", "Facebook PV")
+        if display_name:
+            cmd += ["-n", display_name]
         cmd += ["--overwrite", "-uwsgq"]
 
         try:
@@ -1177,7 +1181,7 @@ class FacebookPlus:
 
     def usage(self):
         version = self.control.version
-        print("Facebook Plus Build Script")
+        print("Facebook PV Build Script")
         print("Usage: build.py [OPTIONS]")
         Log.blank()
         print("Options:")

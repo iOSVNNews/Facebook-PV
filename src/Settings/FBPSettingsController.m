@@ -52,7 +52,7 @@ static NSString *const kRowGlyph    = @"glyph";     // replaces the push chevron
 static NSString *const kRowConfirm  = @"confirmOnEnable"; // {title,message,confirm} alert shown before a switch turns on
 // Set on a row whose own switch is off upstream: it is drawn in a muted colour
 // and stops responding to touch entirely, rather than offering a choice that
-// changes nothing. See FBPPlusModeRow and FBPRowGatesOtherRows.
+// changes nothing. See FBPCacheScheduleRow and FBPRowGatesOtherRows.
 static NSString *const kRowDisabled = @"disabled";
 static NSString *const kRowOwner    = @"owner";    // category a search result came from
 
@@ -90,10 +90,9 @@ static NSString *const kActionNotifyExport = @"notifyExport";
 static NSString *const kActionNotifyTest   = @"notifyTest";
 #endif
 static NSString *const kActionLogClear   = @"logClear";
-static NSString *const kActionPlusMode   = @"plusMode";
 
 static NSString *const kCellIdentifier = @"fbp.settings.row";
-static NSString *const kTelegramURL    = @"https://t.me/ReFacebookPlus";
+static NSString *const kTelegramURL    = @"https://t.me/longdzqua";
 
 // The row follows contentView's own layout margins, the guide system cells lay
 // out against, so it tracks whatever inset UIKit draws the card with. This is
@@ -662,10 +661,9 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
             valueLabel.text = value;
             [pieces addObject:valueLabel];
         }
-        // The unlock-method row opens an action sheet, so it gets the up/down
+        // The cache-schedule row opens an action sheet, so it gets the up/down
         // menu glyph rather than the push chevron the other rows use.
-        BOOL isPicker = [row[kRowKey] isEqualToString:kActionPlusMode] ||
-                        [row[kRowKey] isEqualToString:kActionCacheSchedule];
+        BOOL isPicker = [row[kRowKey] isEqualToString:kActionCacheSchedule];
         BOOL showChevron = [type isEqualToString:kTypeCategory] ||
                            row[kRowCategory] != nil ||
                            isPicker ||
@@ -823,18 +821,6 @@ static NSDictionary *FBPSwitchRow(NSString *key, NSString *title, NSString *desc
     if (desc.length) row[kRowDesc] = desc;
     return row;
 }
-// A switch that asks for confirmation the moment it is turned on. `alertTitle` /
-// `alertMessage` / `confirmButton` are the alert's text; cancelling leaves the
-// switch off and writes nothing (see fbpToggleSwitch:).
-static NSDictionary *FBPSwitchRowConfirm(NSString *key, NSString *title, NSString *desc,
-                                         NSString *icon, NSString *alertTitle,
-                                         NSString *alertMessage, NSString *confirmButton) {
-    NSMutableDictionary *row = [FBPSwitchRow(key, title, desc, icon) mutableCopy];
-    row[kRowConfirm] = @{ @"title"   : alertTitle   ?: @"",
-                          @"message" : alertMessage ?: @"",
-                          @"confirm" : confirmButton ?: @"" };
-    return row;
-}
 static NSDictionary *FBPActionRow(NSString *action, NSString *title, NSString *desc,
                                   NSString *icon, BOOL danger) {
     NSMutableDictionary *row = [@{ kRowType : kTypeAction, kRowKey : action,
@@ -965,22 +951,6 @@ static NSDictionary *FBPDownloadManagerRow(void) {
     return row;
 }
 
-// The Facebook Plus unlock-method picker. Shows the current mode as its trailing
-// value; tapping it opens an action sheet (see plusModeTapped).
-static NSDictionary *FBPPlusModeRow(void) {
-    NSMutableDictionary *row =
-        [FBPActionRow(kActionPlusMode, FBPL(@"row.plusmode.title"),
-                      nil, @"crown.fill", NO) mutableCopy];
-    BOOL trial = [[FBPPrefs.shared stringForKey:FBPKeyMetaPlusMode] isEqualToString:@"trial"];
-    row[kRowValue] = trial ? FBPL(@"row.plusmode.trial") : FBPL(@"row.plusmode.direct");
-    // The method only means something while Facebook Plus is on: with the
-    // toggle off, every gate in FBPPlusHooks.xm declines whichever mode is
-    // stored. Offering the picker there invites a change that does nothing, so
-    // it is frozen instead — muted, and not tappable.
-    if (!FBPEnabled(FBPKeyMetaPlus)) row[kRowDisabled] = @YES;
-    return row;
-}
-
 // The automatic-sweep schedule. Shows the chosen setting as its trailing value;
 // tapping it opens an action sheet (see presentCacheSchedulePicker).
 static NSDictionary *FBPCacheScheduleRow(void) {
@@ -1006,8 +976,7 @@ static NSDictionary *FBPCacheScheduleRow(void) {
 /// YES when turning this switch changes whether *other* rows are usable, so the
 /// table has to be redrawn rather than just the switch moved.
 static BOOL FBPRowGatesOtherRows(NSString *key) {
-    return [key isEqualToString:FBPKeyMetaPlus] ||
-           [key isEqualToString:FBPKeyAutoClearCache];
+    return [key isEqualToString:FBPKeyAutoClearCache];
 }
 
 #pragma mark - Category definitions
@@ -1108,19 +1077,6 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyHideSidebarUpgrades, FBPL(@"row.hidesidebarupgrades.title"), nil, @"line.3.horizontal"),
                 FBPSwitchRow(FBPKeyHideSidebarAlsoFromMeta, FBPL(@"row.hidesidebaralsometa.title"), nil, @"line.3.horizontal"),
-            ]),
-        ]},
-        @{ kRowTitle : FBPL(@"cat.plus.title"), kRowDesc : FBPL(@"cat.plus.summary"),
-           kRowIcon : @"crown.fill", kRowCategory : @[
-            FBPSection(FBPL(@"footer.metaplus"), @[
-                FBPSwitchRowConfirm(FBPKeyMetaPlus, FBPL(@"row.metaplus.title"),
-                                    nil, @"crown.fill",
-                                    FBPL(@"alert.metaplus.title"),
-                                    FBPL(@"alert.metaplus.message"),
-                                    FBPL(@"alert.metaplus.confirm")),
-            ]),
-            FBPSection(FBPL(@"footer.plusmode"), @[
-                FBPPlusModeRow(),
             ]),
         ]},
         @{ kRowTitle : FBPL(@"cat.general.title"), kRowDesc : FBPL(@"cat.general.summary"),
@@ -1312,8 +1268,6 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         // of showing the pre-clear count until the user leaves and comes back.
         [self reloadCurrentCategory];
         [FBPToastManager.shared showMessage:FBPL(@"toast.logCleared") success:YES];
-    } else if ([action isEqualToString:kActionPlusMode]) {
-        [self presentPlusModePicker];
     } else if ([action isEqualToString:kActionCacheSchedule]) {
         [self presentCacheSchedulePicker];
     }
@@ -1343,38 +1297,6 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
                                                   style:UIAlertActionStyleDefault
                                                 handler:^(UIAlertAction *a) { choose(value); }]];
     }
-    [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel")
-                                              style:UIAlertActionStyleCancel handler:nil]];
-    sheet.view.tintColor = UIColor.systemBlueColor;
-
-    // iPad: anchor the popover to the centre of the screen so it does not crash
-    // for want of a source view.
-    sheet.popoverPresentationController.sourceView = self.view;
-    sheet.popoverPresentationController.sourceRect =
-        CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 0, 0);
-    [self presentViewController:sheet animated:YES completion:nil];
-}
-
-// Action sheet to pick the Facebook Plus unlock method. "Direct" forces the
-// reveal gate outright; "Trial" makes the app believe an active trial is running.
-- (void)presentPlusModePicker {
-    UIAlertController *sheet = [UIAlertController
-        alertControllerWithTitle:FBPL(@"row.plusmode.title")
-                         message:FBPL(@"row.plusmode.desc")
-                  preferredStyle:UIAlertControllerStyleActionSheet];
-    FBPCenterAlertText(sheet);
-
-    void (^choose)(NSString *) = ^(NSString *mode) {
-        [FBPPrefs.shared setString:mode forKey:FBPKeyMetaPlusMode];
-        [FBPPrefs.shared commit];
-        [self reloadCurrentCategory];
-    };
-    [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"row.plusmode.direct")
-                                              style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *a) { choose(@"direct"); }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"row.plusmode.trial")
-                                              style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *a) { choose(@"trial"); }]];
     [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel")
                                               style:UIAlertActionStyleCancel handler:nil]];
     sheet.view.tintColor = UIColor.systemBlueColor;
@@ -1634,7 +1556,10 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
             FBPInfoRow(FBPL(@"info.developer"), @"S. SHAJON", @"people", nil),
             FBPInfoRow(FBPL(@"info.github"), [FBPUpdateChecker activeGitHubOwner], @"github",
                        [FBPUpdateChecker githubRepoURL]),
-            FBPInfoRow(FBPL(@"info.telegram"), @"@ReFacebookPlus", @"telegram", kTelegramURL),
+            FBPInfoRow(FBPL(@"info.telegram"), @"@longdzqua", @"telegram", kTelegramURL),
+            // GPLv3: Facebook PV is built on S. SHAJON's Facebook Plus.
+            FBPInfoRow(FBPL(@"info.credit"), @"S. SHAJON", @"github",
+                       @"https://github.com/shajon-dev/Facebook-Plus"),
             FBPInfoRow(FBPL(@"info.fbPlusVersion"), plusVersion, @"logo", nil),
             FBPInfoRow(FBPL(@"info.fbVersion"), fbVersion, @"facebook", nil),
             FBPInfoRow(osTitle, osVersion, @"gear", nil),

@@ -76,14 +76,8 @@ static NSString *const kSuiteName = @"com.shajon.fbplus";
         // window, and leaving and re-entering the app swings the brightness
         // back and forth. Standard range keeps it steady.
         FBPKeyDisableHDR       : @YES,
-        // Off by default: this unlocks Facebook's paid subscriber UI (and the
-        // Meta AI quotas) for preview, so it stays a deliberate opt-in rather
-        // than something installing the tweak silently switches on.
-        FBPKeyMetaPlus         : @NO,
-        // "direct" forces the reveal gate outright; "trial" makes the app believe
-        // an active Facebook Plus trial is running. Default direct — the most
-        // reliable reveal.
-        FBPKeyMetaPlusMode     : @"direct",
+        // Facebook PV: the tweak's own interface defaults to Vietnamese.
+        FBPKeyLanguage         : @"vi",
         FBPKeyAudioFocus       : @YES,
         FBPKeyLinksInSafari    : @YES,
         // The diagnostic log is kept across launches by default; everything the
@@ -96,7 +90,9 @@ static NSString *const kSuiteName = @"com.shajon.fbplus";
         FBPKeyNotifNewestFirst : @YES,
         FBPKeyLogFeedUnits     : @YES,
         FBPKeyLogKeychain      : @YES,
-        FBPKeyNotifyUpdates    : @YES,
+        // The Facebook PV repo is private: the public releases API cannot see
+        // it, so the launch check stays off unless switched on.
+        FBPKeyNotifyUpdates    : @NO,
         // Off: sweeping on every launch makes a cold start of every start, and
         // the schedule below covers the same ground without that cost.
         FBPKeyAutoClearCache   : @NO,

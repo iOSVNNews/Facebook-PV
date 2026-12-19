@@ -1,6 +1,3 @@
-"alert.metaplus.confirm" = "Enable";
-"alert.metaplus.message" = "This unlocks paid features for preview only. If you use features that interact with Facebook servers (such as diamond or heart reactions on stories), your account may be suspended.";
-"alert.metaplus.title" = "Enable Facebook Plus?";
 
 
 "appicon.applied" = "%@ icon applied";
@@ -23,8 +20,6 @@
 "cat.logs.title" = "Logs";
 "cat.notify.summary" = "Check why notifications arrive generic";
 "cat.notify.title" = "Notifications";
-"cat.plus.summary" = "Preview paid subscriber features";
-"cat.plus.title" = "Facebook Plus";
 "cat.reels.summary" = "Clean up and control Reels";
 "cat.reels.title" = "Reels";
 "cat.sidebar.summary" = "Tidy the left menu";
@@ -57,7 +52,7 @@
 "confirm.share.verb" = "Share";
 
 
-"download.appName" = "Facebook Plus";
+"download.appName" = "Facebook PV";
 "download.convert.failed" = "Couldn’t convert this video for Photos.\n%@";
 "download.convert.unsupported" = "This iPhone can’t convert this quality. Try a different one.";
 "download.error.unknown" = "Unknown error";
@@ -130,15 +125,13 @@
 
 
 "footer.confirm" = "A prompt appears before the action goes through. Cancel stops it.";
-"footer.metaplus" = "Preview only. Server-side features will not work.";
-"footer.plusmode" = "Direct forces the features on outright.\nTrial makes the app simulate an active trial.";
 
 
 "footer.notifyexport" = "Writes everything above to a JSON file, entitlement keys and all, so a bug report can carry the readings rather than a description of them.";
 "info.bundleID" = "Bundle Identifier";
 "info.developer" = "Developer Name";
 "info.deviceName" = "Device";
-"info.fbPlusVersion" = "Facebook Plus Version";
+"info.fbPlusVersion" = "Facebook PV Version";
 "info.fbVersion" = "Facebook Version";
 "info.github" = "GitHub";
 "info.osVersion" = "%@ Version";
@@ -300,8 +293,6 @@
 "row.logkeychain.title" = "Log Keychain Calls";
 "row.logskeep.desc" = "Keep the diagnostic log when the app restarts.";
 "row.logskeep.title" = "Keep Logs Across Launches";
-"row.metaplus.desc" = "Preview every paid feature without subscribing.";
-"row.metaplus.title" = "Enable Facebook Plus";
 "row.noads.desc" = "Removes ads from the feed, video and stories.";
 "row.noads.title" = "Remove Ads";
 "row.noautonext.title" = "Disable Auto-Advance";
@@ -343,17 +334,13 @@
 "row.oleddividers.title" = "Show Post Dividers";
 "row.oledgreydiag.desc" = "Logs large surfaces OLED left grey, for bug reports. Diagnostic builds only.";
 "row.oledgreydiag.title" = "Log Grey Surfaces";
-"row.plusmode.desc" = "How the Plus features are unlocked. If one does not work, try the other.";
-"row.plusmode.direct" = "Direct hook";
-"row.plusmode.title" = "Unlock Method";
-"row.plusmode.trial" = "Trial";
 "row.reset.title" = "Reset All Settings";
 "row.suspend.desc" = "Force-close Facebook; reopen it to apply changes.";
 "row.suspend.title" = "Suspend App";
 "row.welcome.title" = "Show Welcome Screen";
 
 
-"save.photos.denied" = "Facebook Plus needs permission to add to Photos. Turn it on in Settings.";
+"save.photos.denied" = "Facebook PV needs permission to add to Photos. Turn it on in Settings.";
 
 
 "toast.cacheCleared" = "Cache cleared";
@@ -387,3 +374,4 @@
 "vp9.error.undecodable" = "This video couldn’t be read on this iPhone.";
 "vp9.error.unreadable" = "The downloaded video couldn’t be read.";
 "vp9.error.write" = "The encoder rejected a frame.";
+"info.credit" = "Based on Facebook Plus";

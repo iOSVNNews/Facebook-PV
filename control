@@ -1,10 +1,10 @@
-Package: com.shajon.fbplus
-Name: Facebook Plus
-Version: 1.1.3
+Package: com.iosvn.facebookpv
+Name: Facebook PV
+Version: 1.0.0
 Architecture: iphoneos-arm64
-Description: Browse stories privately, confirm before liking, and quieten the feed.
-Maintainer: S. SHAJON
-Author: S. SHAJON
+Description: Facebook thuần Việt: chặn quảng cáo, tải video/ảnh HD, xem tin ẩn danh, dọn bảng tin. Dựa trên Facebook Plus của S. SHAJON (GPLv3).
+Maintainer: iOSVN
+Author: iOSVN, dựa trên Facebook Plus của S. SHAJON
 Section: Tweaks
 Depends: mobilesubstrate (>= 0.9.5000)
 Tag: role::hacker
