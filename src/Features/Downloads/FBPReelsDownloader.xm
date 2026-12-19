@@ -1771,7 +1771,7 @@ static BOOL FBPViewControllerTreeContainsClass(UIViewController *vc, Class targe
     return NO;
 }
 
-static BOOL FBPPlusSettingsIsPresented(UIWindow *window) {
+static BOOL FBPSettingsIsPresented(UIWindow *window) {
     Class settingsClass = objc_getClass("FBPSettingsController");
     return settingsClass && window &&
            FBPViewControllerTreeContainsClass(window.rootViewController, settingsClass);
@@ -1819,10 +1819,10 @@ static BOOL FBPPlusSettingsIsPresented(UIWindow *window) {
     // the floating buttons while Facebook PV settings is presented over the
     // still-live Reels hierarchy (long-press tab case).
     if ((!downloaderEnabled && !hideEnabled && !pipEnabled) ||
-        FBPPlusSettingsIsPresented(window)) {
+        FBPSettingsIsPresented(window)) {
         // Keep the tab bar faded while settings sits over an active cinema-mode
         // reel (so returning looks unchanged); otherwise restore it.
-        if (gOverlayHidden && hideEnabled && FBPPlusSettingsIsPresented(window)) {
+        if (gOverlayHidden && hideEnabled && FBPSettingsIsPresented(window)) {
             FBPReassertHiddenTabBars();
         } else {
             FBPShowTabBars();
@@ -1905,7 +1905,7 @@ static BOOL FBPPlusSettingsIsPresented(UIWindow *window) {
     // with cinema mode, and restore it when neither wants it gone. Without the
     // cinema term this else ran on every tick and put the bar straight back,
     // which is why the toggle looked dead.
-    BOOL cinemaWantsBarGone = FBPCinemaWanted() && !FBPPlusSettingsIsPresented(window);
+    BOOL cinemaWantsBarGone = FBPCinemaWanted() && !FBPSettingsIsPresented(window);
     if ((gOverlayHidden && hideEnabled) || cinemaWantsBarGone) {
         if (!gHiddenTabBars || gHiddenTabBars.count == 0) FBPHideTabBars(window);
         else FBPReassertHiddenTabBars();

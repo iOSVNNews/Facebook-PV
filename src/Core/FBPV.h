@@ -96,10 +96,6 @@ extern NSString *const FBPKeyDisableHDR;        // Force SDR rendering (clamp HD
 extern NSString *const FBPKeyFont;              // Chosen UI font family ("" / unset = original)
 extern NSString *const FBPKeyFontScale;         // Custom-font size multiplier ("" / unset = 1.0)
 
-// Facebook PV
-extern NSString *const FBPKeyMetaPlus;          // Unlock paid subscriber benefits for preview
-extern NSString *const FBPKeyMetaPlusMode;      // Unlock method: "direct" (force gates) or "trial" (simulate an active trial)
-
 // Audio
 extern NSString *const FBPKeyAudioFocus;        // Leave other apps' audio alone during passive playback
 

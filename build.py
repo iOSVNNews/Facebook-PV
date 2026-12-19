@@ -249,7 +249,7 @@ class TweakBuilder:
     # manager expects.
     SCHEME_VALUES: ClassVar[dict] = {
         "rootless": ("rootless", None, None),
-        "rootfull": ("", None, None),
+        "rootfull": ("", "iphoneos-arm", None),
         "roothide": ("rootless", "iphoneos-arm64e", ""),
     }
 

@@ -58,7 +58,7 @@ static NSInteger FBPVersionCompare(NSString *a, NSString *b) {
 }
 
 + (NSString *)githubReleasesURL {
-    return [NSString stringWithFormat:@"https://github.com/%@/%@/releases/latest/",
+    return [NSString stringWithFormat:@"https://github.com/%@/%@/releases/latest",
             [self activeGitHubOwner], kRepoName];
 }
 
@@ -115,7 +115,7 @@ static NSInteger FBPVersionCompare(NSString *a, NSString *b) {
             [self setResolvedOwner:kGitHubOwner];
             reply(tag, body, nil);
         } else {
-            reply(nil, nil, error ?: [NSError errorWithDomain:@"FBPUpdate" code:2 userInfo:nil]);
+            reply(nil, nil, error ?: [NSError errorWithDomain:@"FBPUpdate" code:status userInfo:nil]);
         }
     }];
 }
@@ -159,6 +159,18 @@ static NSInteger FBPVersionCompare(NSString *a, NSString *b) {
 + (void)checkManuallyFromViewController:(UIViewController *)controller {
     [self fetchLatest:^(NSString *version, NSString *changelog, NSError *error) {
         if (error || !version) {
+            // Unauthenticated API calls cannot see a private repository.
+            // Let GitHub handle sign-in only after a manual update request.
+            if ([error.domain isEqualToString:@"FBPUpdate"] &&
+                (error.code == 404 || error.code == 401)) {
+                NSURL *url = [NSURL URLWithString:[self githubReleasesURL]];
+                if (url) {
+                    [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL opened) {
+                        if (!opened) [FBPToastManager.shared showMessage:FBPL(@"update.failed") success:NO];
+                    }];
+                    return;
+                }
+            }
             FBPDiagFail(@"update", @"manual check failed: %@",
                         error.localizedDescription ?: @"no version in response");
             [FBPToastManager.shared showMessage:FBPL(@"update.failed") success:NO];
