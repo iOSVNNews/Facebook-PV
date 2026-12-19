@@ -13,7 +13,8 @@
 #define FBPPiPDiag(fmt, ...) FBPLog(@"[pip] " fmt, ##__VA_ARGS__)
 
 static BOOL FBPPiPWanted(void) {
-    return [FBPPrefs.shared boolForKey:FBPKeyReelsPiPEnabled];
+    return [FBPPrefs.shared boolForKey:FBPKeyReelsPiPEnabled] ||
+           [FBPPrefs.shared boolForKey:FBPKeyBackgroundPlay];
 }
 
 // Swift classes, so the name carries its module.

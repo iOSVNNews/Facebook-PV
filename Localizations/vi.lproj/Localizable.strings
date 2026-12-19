@@ -383,3 +383,5 @@
 "menu.about" = "Thông tin";
 "info.telegramGroup" = "Nhóm Telegram";
 "welcome.telegramGroup" = "Tham gia nhóm Telegram";
+"row.bgplay.title" = "Hình trong hình & phát nền";
+"row.bgplay.desc" = "Video, Reels tiếp tục phát tiếng khi thoát ra màn hình chính hoặc khóa máy, và tự thu nhỏ thành cửa sổ nổi. Mở lại Facebook để áp dụng.";

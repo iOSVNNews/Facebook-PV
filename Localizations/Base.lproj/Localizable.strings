@@ -417,3 +417,5 @@
 "menu.about" = "About";
 "info.telegramGroup" = "Telegram Group";
 "welcome.telegramGroup" = "Join the Telegram group";
+"row.bgplay.title" = "Picture-in-picture & background audio";
+"row.bgplay.desc" = "Videos and Reels keep their sound when you leave Facebook or lock the phone, and shrink into a floating window. Reopen Facebook to apply.";

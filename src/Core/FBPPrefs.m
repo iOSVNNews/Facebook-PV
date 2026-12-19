@@ -63,6 +63,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyDownloadQualityPicker : @YES,
         FBPKeyReelsHideOverlay : @YES,
         FBPKeyReelsPiPEnabled  : @NO,
+        FBPKeyBackgroundPlay   : @NO,
         FBPKeyReelsCinema      : @NO,
         FBPKeyAnonymousStories : @YES,
         FBPKeyNoAutoNext       : @YES,

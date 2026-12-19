@@ -88,6 +88,8 @@ static void FBPResetPlaybackIntent(BOOL armGuard) {
 // the category is left alone so a call that follows finds it untouched.
 static void FBPHandBackAudio(void) {
     if (!gHeldFocus || !FBPEnabled(FBPKeyAudioFocus)) return;
+    // Playing on in the background is the point of that setting; leave it be.
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     gHeldFocus = NO;
     AVAudioSession *session = AVAudioSession.sharedInstance;
     if (!FBPIsPlayback(session.category)) return;
@@ -257,7 +259,7 @@ void FBPInitAudioFocus(void) {
             addObserverForName:UIApplicationDidEnterBackgroundNotification
                         object:nil
                          queue:NSOperationQueue.mainQueue
-                    usingBlock:^(NSNotification *note) { FBPResetPlaybackIntent(NO); FBPHandBackAudio(); }];
+                    usingBlock:^(NSNotification *note) { FBPResetPlaybackIntent(NO); }];
     }
 
     if (objc_getClass("FBNewsFeedViewController")) {

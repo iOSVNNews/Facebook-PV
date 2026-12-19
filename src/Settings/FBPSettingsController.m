@@ -1023,6 +1023,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPSwitchRow(FBPKeyNoReelsFollow, FBPL(@"row.noreelsfollow.title"), FBPL(@"row.noreelsfollow.desc"), @"reels"),
             ]),
             FBPSection(nil, @[
+                FBPSwitchRow(FBPKeyBackgroundPlay, FBPL(@"row.bgplay.title"), FBPL(@"row.bgplay.desc"), @"pip.enter"),
                 FBPSwitchRow(FBPKeyReelsPiPEnabled, FBPL(@"row.reelspip.title"), FBPL(@"row.reelspip.desc"), @"pip.enter"),
                 FBPSwitchRow(FBPKeyReelsCinema, FBPL(@"row.reelscinema.title"), FBPL(@"row.reelscinema.desc"), @"reels"),
             ]),
@@ -1736,6 +1737,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
             FBPSwitchRow(FBPKeyNoRecs, FBPL(@"row.norecs.title"), nil, @"magic"),
             FBPSwitchRow(FBPKeyAnonymousStories, FBPL(@"row.anonstories.title"), nil, @"incognito"),
             FBPSwitchRow(FBPKeyReelsAutoScroll, FBPL(@"row.reelsautoscroll.title"), nil, @"reels"),
+            FBPSwitchRow(FBPKeyBackgroundPlay, FBPL(@"row.bgplay.title"), nil, @"pip.enter"),
         ],
         // Every category as a grid of tiles instead of a list.
         @[ @{ kRowType : kTypeGrid } ],

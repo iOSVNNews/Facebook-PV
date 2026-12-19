@@ -118,6 +118,10 @@ static void FBPBackgroundPlayClaimLockScreen(void) {
 }
 
 void FBPInitBackgroundPlay(void) {
+    // Facebook PV: opt-in. Always on, the forced background flags kept the
+    // player "alive" with its layer detached, so a video left and reopened came
+    // back black. Read at launch: the forced getters cannot be undone live.
+    if (!FBPEnabled(FBPKeyBackgroundPlay)) return;
     // Own latches: these arrive with different images than the flags below.
     FBPBackgroundPlayHoldPlayerAwake();
     FBPBackgroundPlayClaimLockScreen();
