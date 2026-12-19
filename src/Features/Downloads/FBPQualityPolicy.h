@@ -17,10 +17,9 @@ static inline bool FBPPreferQuality(FBPQuality candidate, FBPQuality current) {
     return candidate.bitrate > current.bitrate;
 }
 
-// An expiring link does not authorize a different resolution, a lower quality
-// label, or a switch from stream copy to lossy encoding.
+// An expiring link does not authorize a different resolution or quality label.
+// The same rung re-encoded is still accepted: keeping the expired link would
+// only make the download fail.
 static inline bool FBPRefreshCompatible(FBPQuality fresh, FBPQuality selected) {
-    if (fresh.edge != selected.edge || fresh.label != selected.label) return false;
-    if (!selected.convert && fresh.convert) return false;
-    return true;
+    return fresh.edge == selected.edge && fresh.label == selected.label;
 }

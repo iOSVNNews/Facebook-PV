@@ -42,6 +42,18 @@ static BOOL FBPIntentActive(void) {
            gFeedVideoUntil > now || gReelsUntil > now || gStoryUntil > now;
 }
 
+static BOOL FBPNoActiveCall(void) {
+    static CXCallObserver *observer;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ observer = [CXCallObserver new]; });
+    for (CXCall *call in observer.calls) {
+        if (!call.hasEnded) return NO;
+    }
+    return YES;
+}
+
+static BOOL gHeldFocus = NO; // a deliberate tap let Facebook take exclusive playback
+
 // A call may still be dialling while the audio category is Playback. Conversely
 // an in-app call or recording may use the microphone without a CallKit call.
 static BOOL FBPAllowsMediaAdjustment(AVAudioSession *session,
@@ -55,13 +67,7 @@ static BOOL FBPAllowsMediaAdjustment(AVAudioSession *session,
         ![current isEqualToString:AVAudioSessionCategoryAmbient] &&
         ![current isEqualToString:AVAudioSessionCategorySoloAmbient]) return NO;
 
-    static CXCallObserver *observer;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ observer = [CXCallObserver new]; });
-    for (CXCall *call in observer.calls) {
-        if (!call.hasEnded) return NO;
-    }
-    return ![FBPReelsPiP isActive];
+    return FBPNoActiveCall() && ![FBPReelsPiP isActive];
 }
 
 static BOOL FBPShouldDowngrade(AVAudioSession *session) {
@@ -74,6 +80,22 @@ static BOOL FBPShouldDowngrade(AVAudioSession *session) {
 static void FBPResetPlaybackIntent(BOOL armGuard) {
     gGuardUntil = armGuard ? FBPNow() + kReleaseGuard : 0.0;
     gLastContentTap = gFeedVideoUntil = gReelsUntil = gStoryUntil = 0.0;
+}
+
+// Hand the music back to other apps after a deliberate video, but only from
+// plain media playback: never during a CallKit call, never from a recording or
+// call category or a non-default mode, never while PiP plays. Deactivation only;
+// the category is left alone so a call that follows finds it untouched.
+static void FBPHandBackAudio(void) {
+    if (!gHeldFocus || !FBPEnabled(FBPKeyAudioFocus)) return;
+    gHeldFocus = NO;
+    AVAudioSession *session = AVAudioSession.sharedInstance;
+    if (!FBPIsPlayback(session.category)) return;
+    if (![session.mode isEqualToString:AVAudioSessionModeDefault]) return;
+    if (!FBPNoActiveCall() || [FBPReelsPiP isActive]) return;
+    [session setActive:NO
+           withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+                 error:nil];
 }
 
 /// Classify a finished tap. Only the video/story content surfaces grant intent;
@@ -111,8 +133,10 @@ static void FBPClassifyTap(UIView *view) {
 %hook AVAudioSession
 
 - (BOOL)setCategory:(AVAudioSessionCategory)category error:(NSError **)error {
-    if (FBPAllowsMediaAdjustment(self, category, nil) && FBPShouldDowngrade(self))
-        return %orig(AVAudioSessionCategoryAmbient, error);
+    if (FBPAllowsMediaAdjustment(self, category, nil)) {
+        if (FBPShouldDowngrade(self)) return %orig(AVAudioSessionCategoryAmbient, error);
+        if (FBPIntentActive()) gHeldFocus = YES;
+    }
     return %orig;
 }
 
@@ -123,7 +147,7 @@ static void FBPClassifyTap(UIView *view) {
     if (FBPShouldDowngrade(self))
         return %orig(AVAudioSessionCategoryAmbient,
                      options | AVAudioSessionCategoryOptionMixWithOthers, error);
-    if (FBPIntentActive()) options &= ~AVAudioSessionCategoryOptionMixWithOthers;
+    if (FBPIntentActive()) { options &= ~AVAudioSessionCategoryOptionMixWithOthers; gHeldFocus = YES; }
     return %orig(category, options, error);
 }
 
@@ -135,7 +159,7 @@ static void FBPClassifyTap(UIView *view) {
     if (FBPShouldDowngrade(self))
         return %orig(AVAudioSessionCategoryAmbient, mode,
                      options | AVAudioSessionCategoryOptionMixWithOthers, error);
-    if (FBPIntentActive()) options &= ~AVAudioSessionCategoryOptionMixWithOthers;
+    if (FBPIntentActive()) { options &= ~AVAudioSessionCategoryOptionMixWithOthers; gHeldFocus = YES; }
     return %orig(category, mode, options, error);
 }
 
@@ -148,7 +172,7 @@ static void FBPClassifyTap(UIView *view) {
     if (FBPShouldDowngrade(self))
         return %orig(AVAudioSessionCategoryAmbient, mode, policy,
                      options | AVAudioSessionCategoryOptionMixWithOthers, error);
-    if (FBPIntentActive()) options &= ~AVAudioSessionCategoryOptionMixWithOthers;
+    if (FBPIntentActive()) { options &= ~AVAudioSessionCategoryOptionMixWithOthers; gHeldFocus = YES; }
     return %orig(category, mode, policy, options, error);
 }
 
@@ -196,6 +220,7 @@ static void FBPClassifyTap(UIView *view) {
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     FBPResetPlaybackIntent(YES);
+    FBPHandBackAudio();
 }
 
 %end
@@ -213,7 +238,7 @@ static void FBPClassifyTap(UIView *view) {
 
 - (void)viewDidDisappear:(BOOL)animated {
     %orig;
-    if (((UIViewController *)self).isBeingDismissed) FBPResetPlaybackIntent(YES);
+    if (((UIViewController *)self).isBeingDismissed) { FBPResetPlaybackIntent(YES); FBPHandBackAudio(); }
 }
 
 %end
@@ -232,7 +257,7 @@ void FBPInitAudioFocus(void) {
             addObserverForName:UIApplicationDidEnterBackgroundNotification
                         object:nil
                          queue:NSOperationQueue.mainQueue
-                    usingBlock:^(NSNotification *note) { FBPResetPlaybackIntent(NO); }];
+                    usingBlock:^(NSNotification *note) { FBPResetPlaybackIntent(NO); FBPHandBackAudio(); }];
     }
 
     if (objc_getClass("FBNewsFeedViewController")) {

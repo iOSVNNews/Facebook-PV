@@ -18,7 +18,7 @@ int main(void) {
     assert(FBPPreferQuality(uhd,full));
     assert(!FBPRefreshCompatible(hd,full));
     assert(!FBPRefreshCompatible(lowerLabel,full));
-    assert(!FBPRefreshCompatible(convert,full));
+    assert(FBPRefreshCompatible(convert,full));
     assert(FBPRefreshCompatible(full,convert));
     assert(FBPRefreshCompatible(full,full));
     puts("12 quality checks passed");

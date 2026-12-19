@@ -613,6 +613,8 @@ static FBPQuality FBPVariantQuality(FBPDownloadVariant *v) {
 
 static FBPDownloadVariant *FBPBestVariant(NSArray<FBPDownloadVariant *> *variants) {
     FBPDownloadVariant *best = variants.firstObject;
+    // A 360° video's spherical rendition is the content itself; keep it first.
+    if (best.tier == FBPDownloadVariantTierSpherical) return best;
     for (FBPDownloadVariant *candidate in variants) {
         // Unmeasured progressive/360 pairs retain their existing order.
         if (candidate.pixelHeight > 0 &&
