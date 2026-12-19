@@ -1,0 +1,16 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const load = path => fs.readFileSync('src/Features/' + path, 'utf8').replace(/\/\/[^\n]*/g, '');
+const audio = load('Audio/FBPAudioFocus.xm');
+const calls = load('Calls/FBPCallBlocker.xm');
+assert.doesNotMatch(audio, /setActive\s*:|gExclusive|\[\w+\s+setCategory\s*:/);
+assert.doesNotMatch(calls, /%hook\s+CX|completion\s*\(|CXEndCallAction/);
+assert.match(calls, /FBPEnabled\(FBPKeyBlockCalls\) && \[desiredPushTypes/);
+assert.match(calls, /%orig\(desiredPushTypes\)/);
+assert.equal((audio.match(/FBPAllowsMediaAdjustment\(self, category,/g)||[]).length,4);
+assert.match(audio, /if \(!call\.hasEnded\) return NO/);
+assert.match(audio, /if \(!FBPIsPlayback\(requested\)/);
+assert.match(audio, /if \(!\[session.mode isEqualToString:AVAudioSessionModeDefault\]\) return NO/);
+const reset = audio.split('static void FBPResetPlaybackIntent')[1].split('}')[0];
+assert.doesNotMatch(reset, /AVAudioSession|%orig/);
+console.log('Call audio source checks passed');

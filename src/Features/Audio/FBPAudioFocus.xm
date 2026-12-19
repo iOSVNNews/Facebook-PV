@@ -1,19 +1,14 @@
 %config(generator=internal);
 
-// Audio focus. Passive feed autoplay must leave other apps' audio (music,
-// podcasts, video) playing; a deliberate tap on a video, a Reel, or a Story may
-// take exclusive focus. Leaving a video for the feed or backgrounding the app
-// releases that focus, so nothing keeps playing after the video is gone.
-//
-// Facebook sets its session category through AVAudioSession. The four setters
-// are all hooked: a Playback request that is not backed by a deliberate tap and
-// would talk over other audio is rewritten to Ambient, which mixes.
+// Only adapt ordinary media playback. Facebook and CallKit exclusively own
+// activation/deactivation, recording and the entire call audio lifecycle.
 
 #import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPReelsPiP.h"
 
 #import <AVFoundation/AVFoundation.h>
+#import <CallKit/CallKit.h>
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
@@ -30,7 +25,6 @@ static NSTimeInterval gFeedVideoUntil = 0.0;
 static NSTimeInterval gReelsUntil     = 0.0;
 static NSTimeInterval gStoryUntil     = 0.0;
 static NSTimeInterval gGuardUntil     = 0.0;
-static BOOL           gExclusive      = NO; // Facebook currently holds focus we allowed
 
 static NSMapTable<UITouch *, NSValue *>  *gTouchPoint; // touch -> began location
 static NSMapTable<UITouch *, NSNumber *> *gTouchTime;  // touch -> began uptime
@@ -48,39 +42,38 @@ static BOOL FBPIntentActive(void) {
            gFeedVideoUntil > now || gReelsUntil > now || gStoryUntil > now;
 }
 
-/// YES: rewrite this Playback request to Ambient so other audio keeps playing.
-static BOOL FBPShouldDowngrade(AVAudioSession *session, AVAudioSessionCategory category) {
-    if (!FBPEnabled(FBPKeyAudioFocus)) return NO;
-    if (!FBPIsPlayback(category)) return NO;
-    // A floating window is the user watching on purpose, and Ambient would mute
-    // it. Never downgrade the session PIP is playing through.
-    if ([FBPReelsPiP isActive]) return NO;
-    if (FBPIntentActive()) return NO;           // deliberate: allow it to take focus
-    if (gGuardUntil > FBPNow()) return YES;      // just released: hold autoplay off briefly
-    return session.isOtherAudioPlaying;          // passive: yield only to real audio
+// A call may still be dialling while the audio category is Playback. Conversely
+// an in-app call or recording may use the microphone without a CallKit call.
+static BOOL FBPAllowsMediaAdjustment(AVAudioSession *session,
+                                     AVAudioSessionCategory requested,
+                                     AVAudioSessionMode mode) {
+    if (!FBPIsPlayback(requested) || !FBPEnabled(FBPKeyAudioFocus)) return NO;
+    if (mode && ![mode isEqualToString:AVAudioSessionModeDefault]) return NO;
+    if (![session.mode isEqualToString:AVAudioSessionModeDefault]) return NO;
+    AVAudioSessionCategory current = session.category;
+    if (!FBPIsPlayback(current) &&
+        ![current isEqualToString:AVAudioSessionCategoryAmbient] &&
+        ![current isEqualToString:AVAudioSessionCategorySoloAmbient]) return NO;
+
+    static CXCallObserver *observer;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ observer = [CXCallObserver new]; });
+    for (CXCall *call in observer.calls) {
+        if (!call.hasEnded) return NO;
+    }
+    return ![FBPReelsPiP isActive];
 }
 
-/// Force Ambient + deactivate, so audio stops and other apps are told to resume.
-/// Re-enters the hooks through the Ambient branch, which forwards unchanged.
-static void FBPRelease(BOOL armGuard) {
-    if (!FBPEnabled(FBPKeyAudioFocus) || !gExclusive) return;
-    // Deactivating the session is what the system reads as "this app has
-    // stopped playing", and it closes picture-in-picture with it — so
-    // backgrounding the app took the floating window down with it. While PIP
-    // holds the audio there is nothing to release.
-    if ([FBPReelsPiP isActive]) return;
-    gExclusive = NO;
-    if (armGuard) {
-        gGuardUntil = FBPNow() + kReleaseGuard;
-        gLastContentTap = gFeedVideoUntil = gReelsUntil = gStoryUntil = 0.0;
-    }
-    AVAudioSession *session = AVAudioSession.sharedInstance;
-    [session setCategory:AVAudioSessionCategoryAmbient
-             withOptions:AVAudioSessionCategoryOptionMixWithOthers
-                   error:nil];
-    [session setActive:NO
-           withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
-                 error:nil];
+static BOOL FBPShouldDowngrade(AVAudioSession *session) {
+    if (FBPIntentActive()) return NO;
+    return gGuardUntil > FBPNow() || session.isOtherAudioPlaying;
+}
+
+// Leaving a player invalidates UI intent only. A stale playback request must
+// never cause setActive:NO or a category change after a call takes over.
+static void FBPResetPlaybackIntent(BOOL armGuard) {
+    gGuardUntil = armGuard ? FBPNow() + kReleaseGuard : 0.0;
+    gLastContentTap = gFeedVideoUntil = gReelsUntil = gStoryUntil = 0.0;
 }
 
 /// Classify a finished tap. Only the video/story content surfaces grant intent;
@@ -118,21 +111,19 @@ static void FBPClassifyTap(UIView *view) {
 %hook AVAudioSession
 
 - (BOOL)setCategory:(AVAudioSessionCategory)category error:(NSError **)error {
-    if (FBPShouldDowngrade(self, category)) return %orig(AVAudioSessionCategoryAmbient, error);
-    if (FBPEnabled(FBPKeyAudioFocus) && FBPIsPlayback(category)) gExclusive = YES;
+    if (FBPAllowsMediaAdjustment(self, category, nil) && FBPShouldDowngrade(self))
+        return %orig(AVAudioSessionCategoryAmbient, error);
     return %orig;
 }
 
 - (BOOL)setCategory:(AVAudioSessionCategory)category
         withOptions:(AVAudioSessionCategoryOptions)options
               error:(NSError **)error {
-    if (FBPShouldDowngrade(self, category))
+    if (!FBPAllowsMediaAdjustment(self, category, nil)) return %orig;
+    if (FBPShouldDowngrade(self))
         return %orig(AVAudioSessionCategoryAmbient,
                      options | AVAudioSessionCategoryOptionMixWithOthers, error);
-    if (FBPEnabled(FBPKeyAudioFocus) && FBPIsPlayback(category)) {
-        gExclusive = YES;
-        if (FBPIntentActive()) options &= ~AVAudioSessionCategoryOptionMixWithOthers;
-    }
+    if (FBPIntentActive()) options &= ~AVAudioSessionCategoryOptionMixWithOthers;
     return %orig(category, options, error);
 }
 
@@ -140,13 +131,11 @@ static void FBPClassifyTap(UIView *view) {
                mode:(AVAudioSessionMode)mode
             options:(AVAudioSessionCategoryOptions)options
               error:(NSError **)error {
-    if (FBPShouldDowngrade(self, category))
+    if (!FBPAllowsMediaAdjustment(self, category, mode)) return %orig;
+    if (FBPShouldDowngrade(self))
         return %orig(AVAudioSessionCategoryAmbient, mode,
                      options | AVAudioSessionCategoryOptionMixWithOthers, error);
-    if (FBPEnabled(FBPKeyAudioFocus) && FBPIsPlayback(category)) {
-        gExclusive = YES;
-        if (FBPIntentActive()) options &= ~AVAudioSessionCategoryOptionMixWithOthers;
-    }
+    if (FBPIntentActive()) options &= ~AVAudioSessionCategoryOptionMixWithOthers;
     return %orig(category, mode, options, error);
 }
 
@@ -155,13 +144,11 @@ static void FBPClassifyTap(UIView *view) {
  routeSharingPolicy:(AVAudioSessionRouteSharingPolicy)policy
             options:(AVAudioSessionCategoryOptions)options
               error:(NSError **)error {
-    if (FBPShouldDowngrade(self, category))
+    if (!FBPAllowsMediaAdjustment(self, category, mode)) return %orig;
+    if (FBPShouldDowngrade(self))
         return %orig(AVAudioSessionCategoryAmbient, mode, policy,
                      options | AVAudioSessionCategoryOptionMixWithOthers, error);
-    if (FBPEnabled(FBPKeyAudioFocus) && FBPIsPlayback(category)) {
-        gExclusive = YES;
-        if (FBPIntentActive()) options &= ~AVAudioSessionCategoryOptionMixWithOthers;
-    }
+    if (FBPIntentActive()) options &= ~AVAudioSessionCategoryOptionMixWithOthers;
     return %orig(category, mode, policy, options, error);
 }
 
@@ -201,14 +188,14 @@ static void FBPClassifyTap(UIView *view) {
 %end
 %end // FBPAudioIntent
 
-#pragma mark - Release on feed return
+#pragma mark - Reset intent on feed return
 
 %group FBPAudioFeedRelease
 %hook FBNewsFeedViewController
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    FBPRelease(YES);
+    FBPResetPlaybackIntent(YES);
 }
 
 %end
@@ -226,7 +213,7 @@ static void FBPClassifyTap(UIView *view) {
 
 - (void)viewDidDisappear:(BOOL)animated {
     %orig;
-    if (((UIViewController *)self).isBeingDismissed) FBPRelease(YES);
+    if (((UIViewController *)self).isBeingDismissed) FBPResetPlaybackIntent(YES);
 }
 
 %end
@@ -240,13 +227,12 @@ void FBPInitAudioFocus(void) {
         gTouchTime = [NSMapTable weakToStrongObjectsMapTable];
         %init(FBPAudioSession);
         %init(FBPAudioIntent);
-        // Releasing when Facebook is backgrounded stops audio that would
-        // otherwise keep playing after a video is left on screen.
+        // Clear only local tap state, including when a call backgrounds Facebook.
         [NSNotificationCenter.defaultCenter
             addObserverForName:UIApplicationDidEnterBackgroundNotification
                         object:nil
                          queue:NSOperationQueue.mainQueue
-                    usingBlock:^(NSNotification *note) { FBPRelease(NO); }];
+                    usingBlock:^(NSNotification *note) { FBPResetPlaybackIntent(NO); }];
     }
 
     if (objc_getClass("FBNewsFeedViewController")) {

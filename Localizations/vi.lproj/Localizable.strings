@@ -81,6 +81,8 @@
 "download.quality.badge.best" = "Tốt nhất";
 "download.quality.badge.smallest" = "Nhỏ nhất";
 "download.quality.badge.spherical" = "360°";
+"download.quality.copy" = "Giữ nguyên video";
+"download.quality.convert" = "Mã hóa lại";
 "download.quality.original" = "Bản gốc";
 "download.quality.progressive.hd" = "HD";
 "download.quality.progressive.sd" = "SD";

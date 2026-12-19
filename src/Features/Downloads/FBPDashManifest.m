@@ -16,6 +16,7 @@
 // compiles against desktop Foundation.
 
 #import "FBPDashManifest.h"
+#import "FBPQualityPolicy.h"
 
 #import <math.h>
 
@@ -374,8 +375,10 @@ static BOOL FBPDashCodecsLookLikeAudio(NSString *codecs) {
 /// -qualityRank, because Meta's CRF ladder puts 480p, 540p, 640p and 720p rungs
 /// all at 1280x720: naming those from dimensions would print "720p" four times.
 - (NSString *)displayLabel {
-    if (_qualityLabel.length > 0) return _qualityLabel;
     NSInteger rank = self.qualityRank;
+    // Keep distinct CRF labels, but never advertise more pixels than the frame.
+    if (_qualityLabel.length > 0 && (_width <= 0 || _height <= 0 ||
+        FBPDashRankFromQualityLabel(_qualityLabel) <= rank)) return _qualityLabel;
     if (rank > 0) return [NSString stringWithFormat:@"%ldp", (long)rank];
     return nil;
 }
@@ -1097,8 +1100,8 @@ FBPDashDedupeVideo(NSArray<FBPDashRepresentation *> *candidates) {
         // The label as written is the key, so two spellings of the same rung
         // ("720p" twice, in an AVC and an HEVC AdaptationSet) collapse; an
         // unlabelled rung keys on the rank its dimensions imply.
-        NSString *key = candidate.qualityLabel.length > 0
-            ? [@"q" stringByAppendingString:candidate.qualityLabel.lowercaseString]
+        NSString *key = candidate.displayLabel.length > 0
+            ? [@"q" stringByAppendingString:candidate.displayLabel.lowercaseString]
             : [NSString stringWithFormat:@"r%ld", (long)candidate.qualityRank];
 
         FBPDashRepresentation *incumbent = best[key];
@@ -1106,10 +1109,12 @@ FBPDashDedupeVideo(NSArray<FBPDashRepresentation *> *candidates) {
             best[key] = candidate;
             continue;
         }
-        if (candidate.codecRank < incumbent.codecRank) {
-            best[key] = candidate;
-        } else if (candidate.codecRank == incumbent.codecRank &&
-                   candidate.bandwidth > incumbent.bandwidth) {
+        // An AVC stream marked "1080p" can be smaller than another rendition
+        // with the same label. Prefer the real frame before codec convenience.
+        FBPQuality next = {candidate.qualityRank, 0, candidate.needsConversion, candidate.bandwidth};
+        FBPQuality old = {incumbent.qualityRank, 0, incumbent.needsConversion, incumbent.bandwidth};
+        if (FBPPreferQuality(next, old) ||
+            (!FBPPreferQuality(old, next) && candidate.codecRank < incumbent.codecRank)) {
             best[key] = candidate;
         }
     }

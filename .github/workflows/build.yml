@@ -49,6 +49,12 @@ jobs:
       - name: Check public nickname examples
         run: node tests/public-alias.cjs
 
+      - name: Check audio guards and video quality selection
+        run: |
+          node tests/call-audio.cjs
+          cc -std=c11 -Wall -Wextra -Werror tests/media-quality.c -o "$RUNNER_TEMP/check-quality"
+          "$RUNNER_TEMP/check-quality"
+
       - name: Set up Theos
         uses: ./.github/actions/setup-theos
 

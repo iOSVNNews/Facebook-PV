@@ -4,6 +4,7 @@
 #import "FBPDownloadVariants.h"
 
 #import "FBPDashManifest.h"
+#import "FBPQualityPolicy.h"
 #import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
@@ -405,6 +406,9 @@ FBPDownloadMergeDashLadder(id item,
         // Always an estimate here — a bitrate x a duration either way, never a
         // real length — so every one of these rows wears the "~".
         NSString *detail = FBPDownloadSizeDetail(shown, YES);
+        NSString *encoding = representation.needsConversion
+            ? FBPL(@"download.quality.convert") : FBPL(@"download.quality.copy");
+        detail = detail.length ? [NSString stringWithFormat:@"%@ · %@", detail, encoding] : encoding;
 
         FBPDownloadVariant *variant =
             [[FBPDownloadVariant alloc] initWithURL:representation.url
@@ -602,6 +606,21 @@ FBPDownloadSource *FBPDownloadSourceFromPlaybackController(id playbackController
 
 #pragma mark - Picker
 
+static FBPQuality FBPVariantQuality(FBPDownloadVariant *v) {
+    return (FBPQuality){v.pixelHeight, FBPDashRankFromQualityLabel(v.title),
+                        v.needsConversion, v.bitRate};
+}
+
+static FBPDownloadVariant *FBPBestVariant(NSArray<FBPDownloadVariant *> *variants) {
+    FBPDownloadVariant *best = variants.firstObject;
+    for (FBPDownloadVariant *candidate in variants) {
+        // Unmeasured progressive/360 pairs retain their existing order.
+        if (candidate.pixelHeight > 0 &&
+            FBPPreferQuality(FBPVariantQuality(candidate), FBPVariantQuality(best))) best = candidate;
+    }
+    return best;
+}
+
 /// The same rendition from a freshly resolved list, or @c picked unchanged. The
 /// fresh entry is taken whole, so a DASH variant's audio URL is renewed with its
 /// video URL: both carry the same `oe=` signature, and half a refreshed pair is
@@ -640,7 +659,8 @@ static FBPDownloadVariant *FBPDownloadFreshenVariant(
         }
         if (hits == 1) match = only;
     }
-    if (!match || !match.url) return picked;
+    if (!match || !match.url || match.tier != picked.tier ||
+        !FBPRefreshCompatible(FBPVariantQuality(match), FBPVariantQuality(picked))) return picked;
 
     BOOL sameAudio = (match.audioURL == picked.audioURL) ||
                      [match.audioURL.absoluteString
@@ -693,8 +713,7 @@ static void FBPDownloadShowSheet(NSArray<FBPDownloadVariant *> *variants,
     NSMutableArray<FBPSheetAction *> *actions =
         [NSMutableArray arrayWithCapacity:variants.count];
 
-    // The list is best-first by construction (see FBPDownloadVariantsForItem),
-    // so the top row is the recommendation and needs no second ranking pass.
+    FBPDownloadVariant *recommended = FBPBestVariant(variants);
     NSUInteger smallest = FBPDownloadSmallestIndex(variants);
 
     for (NSUInteger i = 0; i < variants.count; i++) {
@@ -707,7 +726,7 @@ static void FBPDownloadShowSheet(NSArray<FBPDownloadVariant *> *variants,
         NSString *badge = nil;
         if (pick.tier == FBPDownloadVariantTierSpherical) {
             badge = FBPL(@"download.quality.badge.spherical");
-        } else if (i == 0) {
+        } else if (pick == recommended) {
             badge = FBPL(@"download.quality.badge.best");
         } else if (i == smallest) {
             badge = FBPL(@"download.quality.badge.smallest");
@@ -742,38 +761,9 @@ void FBPDownloadPresentPicker(NSArray<FBPDownloadVariant *> *variants,
                               void (^chosen)(FBPDownloadVariant *variant)) {
     if (!chosen) return;
 
-    FBPDownloadVariant *best = variants.firstObject;
-    if (!best) return;
-
-    // One option, or the picker switched off: start immediately, no sheet, as
-    // the downloaders did before this existed. The best variant that needs no
-    // extra work is taken rather than the best outright, which is what "don't
-    // ask me, just save it" asks for. A conversion weighs far more heavily than
-    // a merge — minutes of encoding and a battery cost nobody agreed to — so the
-    // search prefers neither, then no conversion, then the top rung. With an
-    // all-AV1 ladder there is nothing cheaper and the top rung is converted.
+    if (!variants.count) return;
     if (variants.count < 2 || !FBPEnabled(FBPKeyDownloadQualityPicker)) {
-        // Facebook PV: "don't ask me" means the sharpest file, not the cheapest
-        // one. Facebook encodes its 1080p rungs mostly in AV1/VP9 and stops
-        // H.264 at 720p, so preferring "no conversion" silently saved 720p.
-        // Take the highest resolution; only among rungs of that resolution
-        // prefer one that needs no conversion, then no merge.
-        FBPDownloadVariant *direct = best;
-        NSInteger top = 0;
-        for (FBPDownloadVariant *candidate in variants)
-            if (candidate.pixelHeight > top) top = candidate.pixelHeight;
-        if (top > 0) {
-            FBPDownloadVariant *pick = nil;
-            for (FBPDownloadVariant *candidate in variants) {
-                if (candidate.pixelHeight != top) continue;
-                if (!pick) { pick = candidate; continue; }
-                BOOL better = (pick.needsConversion && !candidate.needsConversion) ||
-                              (pick.needsConversion == candidate.needsConversion &&
-                               pick.needsMux && !candidate.needsMux);
-                if (better) pick = candidate;
-            }
-            if (pick) direct = pick;
-        }
+        FBPDownloadVariant *direct = FBPBestVariant(variants);
         FBPLog(@"[quality] auto pick: %@ (%ldp%@)", direct.title,
                (long)direct.pixelHeight, direct.needsConversion ? @", converted" : @"");
         chosen(direct);

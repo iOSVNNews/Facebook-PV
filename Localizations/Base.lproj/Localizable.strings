@@ -91,6 +91,8 @@
 "download.quality.badge.best" = "Best";
 "download.quality.badge.smallest" = "Smallest";
 "download.quality.badge.spherical" = "360°";
+"download.quality.copy" = "Stream copy";
+"download.quality.convert" = "Re-encoded";
 "download.quality.original" = "Original";
 "download.quality.progressive.hd" = "HD";
 "download.quality.progressive.sd" = "SD";
