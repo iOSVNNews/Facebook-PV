@@ -370,9 +370,14 @@
 "welcome.f5.desc" = "Nhấn giữ chữ “facebook” hoặc mở menu ☰ để vào Facebook PV.";
 "welcome.dontshow" = "Không hiện lại màn hình này";
 "welcome.start" = "Bắt đầu";
-"welcome.footer" = "Mã nguồn mở GPLv3, xây dựng trên Facebook Plus.";
+"welcome.footer" = "Mã nguồn mở (GPLv3) · iOSVN";
 "story.markseen.title" = "Đánh dấu đã xem";
 "story.markseen.message" = "Gửi xác nhận đã xem Tin này ngay bây giờ?";
 "story.markseen.detail" = "Gửi xác nhận đã xem Tin này ngay.";
 "story.markseen.done" = "Đã đánh dấu đã xem";
 "story.markseen.failed" = "Đã xảy ra lỗi";
+"menu.quick" = "Bật nhanh";
+"menu.features" = "Tính năng";
+"menu.about" = "Thông tin";
+"info.telegramGroup" = "Nhóm Telegram";
+"welcome.telegramGroup" = "Tham gia nhóm Telegram";

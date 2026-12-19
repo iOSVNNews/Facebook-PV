@@ -474,10 +474,6 @@ static const CGFloat kFBPFooterInsetBottom = 8.0;
         self.tableView.tableHeaderView = FBPBrandHeaderView(self.tableView.bounds.size.width);
     }
 
-    // The repository sits opposite the back button on every page, so it is
-    // reachable from wherever the user happens to be.
-    self.navigationItem.rightBarButtonItem =
-        FBPRepositoryBarButtonItem(self, @selector(openRepository));
 }
 
 - (void)openRepository {
@@ -1424,6 +1420,169 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
 
 @end
 
+#pragma mark - Facebook PV category grid
+
+static NSString *const kTypeGrid = @"pvgrid";
+static NSString *const kGridCellIdentifier = @"FBPCategoryGridCell";
+
+static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
+    return [UIColor colorWithRed:((hex >> 16) & 0xFF) / 255.0 green:((hex >> 8) & 0xFF) / 255.0
+                            blue:(hex & 0xFF) / 255.0 alpha:alpha];
+}
+
+/// One category as a square-ish card: orange icon tile, title, one-line summary.
+@interface FBPCategoryTile : UIControl
+@property (nonatomic, strong) NSDictionary *category;
+@end
+
+@implementation FBPCategoryTile
+- (instancetype)initWithCategory:(NSDictionary *)category {
+    if ((self = [super initWithFrame:CGRectZero])) {
+        _category = category;
+        self.backgroundColor = FBPGridColor(0x1B1B1F, 1);
+        self.layer.cornerRadius = 18;
+        self.layer.cornerCurve = kCACornerCurveContinuous;
+        self.layer.borderWidth = 1;
+        self.layer.borderColor = FBPGridColor(0x34343C, 1).CGColor;
+        self.accessibilityLabel = category[kRowTitle];
+        self.accessibilityTraits = UIAccessibilityTraitButton;
+
+        UIView *tile = [[UIView alloc] init];
+        tile.userInteractionEnabled = NO;
+        tile.translatesAutoresizingMaskIntoConstraints = NO;
+        tile.backgroundColor = [FBPTintColor() colorWithAlphaComponent:0.16];
+        tile.layer.cornerRadius = 11;
+        tile.layer.cornerCurve = kCACornerCurveContinuous;
+        [self addSubview:tile];
+
+        UIImageView *glyph = [[UIImageView alloc] initWithImage:FBPSettingsIcon(category[kRowIcon])];
+        glyph.translatesAutoresizingMaskIntoConstraints = NO;
+        glyph.contentMode = UIViewContentModeScaleAspectFit;
+        glyph.tintColor = FBPTintColor();
+        [tile addSubview:glyph];
+
+        UILabel *title = [[UILabel alloc] init];
+        title.translatesAutoresizingMaskIntoConstraints = NO;
+        title.text = category[kRowTitle];
+        title.font = FBPFont(15, UIFontWeightSemibold);
+        title.textColor = UIColor.whiteColor;
+        title.numberOfLines = 2;
+        title.adjustsFontSizeToFitWidth = YES;
+        title.minimumScaleFactor = 0.8;
+        [self addSubview:title];
+
+        UILabel *desc = [[UILabel alloc] init];
+        desc.translatesAutoresizingMaskIntoConstraints = NO;
+        desc.text = category[kRowDesc];
+        desc.font = FBPFont(12, UIFontWeightRegular);
+        desc.textColor = FBPGridColor(0xA8A8B3, 1);
+        desc.numberOfLines = 2;
+        [self addSubview:desc];
+
+        [NSLayoutConstraint activateConstraints:@[
+            [tile.topAnchor constraintEqualToAnchor:self.topAnchor constant:14],
+            [tile.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:14],
+            [tile.widthAnchor constraintEqualToConstant:38],
+            [tile.heightAnchor constraintEqualToConstant:38],
+            [glyph.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],
+            [glyph.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
+            [glyph.widthAnchor constraintEqualToConstant:20],
+            [glyph.heightAnchor constraintEqualToConstant:20],
+            [title.topAnchor constraintEqualToAnchor:tile.bottomAnchor constant:12],
+            [title.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:14],
+            [title.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-12],
+            [desc.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:3],
+            [desc.leadingAnchor constraintEqualToAnchor:title.leadingAnchor],
+            [desc.trailingAnchor constraintEqualToAnchor:title.trailingAnchor],
+            [desc.bottomAnchor constraintLessThanOrEqualToAnchor:self.bottomAnchor constant:-14],
+            [self.heightAnchor constraintGreaterThanOrEqualToConstant:136],
+        ]];
+    }
+    return self;
+}
+- (void)setHighlighted:(BOOL)highlighted {
+    [super setHighlighted:highlighted];
+    // A soft spring: in quickly on touch, back with a little bounce on release.
+    UIViewPropertyAnimator *spring = [[UIViewPropertyAnimator alloc]
+        initWithDuration:highlighted ? 0.18 : 0.42
+            dampingRatio:highlighted ? 1.0 : 0.62
+              animations:^{
+        self.transform = highlighted ? CGAffineTransformMakeScale(0.955, 0.955) : CGAffineTransformIdentity;
+        self.backgroundColor = highlighted ? FBPGridColor(0x26262C, 1) : FBPGridColor(0x1B1B1F, 1);
+    }];
+    [spring startAnimation];
+    self.layer.borderColor = (highlighted ? [FBPTintColor() colorWithAlphaComponent:0.6]
+                                          : FBPGridColor(0x34343C, 1)).CGColor;
+}
+@end
+
+/// Every category as a two-column grid of tiles, in one table row.
+@interface FBPCategoryGridCell : UITableViewCell
+@property (nonatomic, copy) void (^onSelect)(NSDictionary *category);
+- (void)playEntrance;
+- (void)setCategories:(NSArray<NSDictionary *> *)categories;
+@end
+
+@implementation FBPCategoryGridCell {
+    UIStackView *_rows;
+}
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
+    if ((self = [super initWithStyle:style reuseIdentifier:reuseIdentifier])) {
+        self.backgroundColor = UIColor.clearColor;
+        self.backgroundView = [[UIView alloc] init];
+        self.selectionStyle = UITableViewCellSelectionStyleNone;
+        _rows = [[UIStackView alloc] init];
+        _rows.axis = UILayoutConstraintAxisVertical;
+        _rows.spacing = 12;
+        _rows.translatesAutoresizingMaskIntoConstraints = NO;
+        [self.contentView addSubview:_rows];
+        [NSLayoutConstraint activateConstraints:@[
+            [_rows.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
+            [_rows.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
+            [_rows.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+            [_rows.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        ]];
+    }
+    return self;
+}
+- (void)setCategories:(NSArray<NSDictionary *> *)categories {
+    for (UIView *v in _rows.arrangedSubviews) { [_rows removeArrangedSubview:v]; [v removeFromSuperview]; }
+    for (NSUInteger i = 0; i < categories.count; i += 2) {
+        UIStackView *line = [[UIStackView alloc] init];
+        line.axis = UILayoutConstraintAxisHorizontal;
+        line.spacing = 12;
+        line.distribution = UIStackViewDistributionFillEqually;
+        line.alignment = UIStackViewAlignmentFill;
+        for (NSUInteger j = i; j < MIN(i + 2, categories.count); j++) {
+            FBPCategoryTile *tile = [[FBPCategoryTile alloc] initWithCategory:categories[j]];
+            [tile addTarget:self action:@selector(tileTapped:) forControlEvents:UIControlEventTouchUpInside];
+            [line addArrangedSubview:tile];
+        }
+        if (line.arrangedSubviews.count == 1) [line addArrangedSubview:[[UIView alloc] init]];
+        [_rows addArrangedSubview:line];
+    }
+}
+- (void)playEntrance {
+    NSUInteger index = 0;
+    for (UIStackView *line in _rows.arrangedSubviews) {
+        for (UIView *tile in line.arrangedSubviews) {
+            if (![tile isKindOfClass:FBPCategoryTile.class]) continue;
+            tile.alpha = 0;
+            tile.transform = CGAffineTransformMakeTranslation(0, 18);
+            [UIView animateWithDuration:0.55 delay:0.05 + 0.045 * index
+                 usingSpringWithDamping:0.82 initialSpringVelocity:0.4
+                                options:UIViewAnimationOptionAllowUserInteraction
+                             animations:^{ tile.alpha = 1; tile.transform = CGAffineTransformIdentity; }
+                             completion:nil];
+            index++;
+        }
+    }
+}
+- (void)tileTapped:(FBPCategoryTile *)tile {
+    if (self.onSelect) self.onSelect(tile.category);
+}
+@end
+
 #pragma mark - Top-level menu
 
 @interface FBPSettingsMenuController : FBPTableController
@@ -1434,6 +1593,8 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
     NSArray<NSArray<NSDictionary *> *> *_sections;  // menu sections of rows
     NSString *_query;                               // live search text, empty when idle
     FBPSearchBar *_search;                          // floats over the list, not inside it
+    NSArray<NSString *> *_sectionTitles;            // Facebook PV group headers (root only)
+    BOOL _gridAnimated;                             // entrance plays once per presentation
 }
 
 - (void)viewDidLoad {
@@ -1487,6 +1648,7 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
 /// Every row of every category whose title or description carries the query,
 /// each tagged with the page it came from so a tap can land there.
 - (void)rebuildSearchResults {
+    _sectionTitles = nil;
     NSStringCompareOptions options = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
     NSMutableArray *results = [NSMutableArray array];
 
@@ -1566,14 +1728,22 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
     NSString *osTitle = [NSString stringWithFormat:FBPL(@"info.osVersion"), osName];
     NSString *osVersion = UIDevice.currentDevice.systemVersion ?: @"";
 
+    _sectionTitles = @[FBPL(@"menu.quick"), FBPL(@"menu.features"), FBPL(@"menu.about"), @""];
     _sections = @[
-        categoryRows,
+        // Facebook PV: the switches people reach for most, right on the front page.
+        @[
+            FBPSwitchRow(FBPKeyNoAds, FBPL(@"row.noads.title"), nil, @"ads"),
+            FBPSwitchRow(FBPKeyNoRecs, FBPL(@"row.norecs.title"), nil, @"magic"),
+            FBPSwitchRow(FBPKeyAnonymousStories, FBPL(@"row.anonstories.title"), nil, @"incognito"),
+            FBPSwitchRow(FBPKeyReelsAutoScroll, FBPL(@"row.reelsautoscroll.title"), nil, @"reels"),
+        ],
+        // Every category as a grid of tiles instead of a list.
+        @[ @{ kRowType : kTypeGrid } ],
         // One about card: who made it, where to reach it, and the versions and
         // device a bug report needs.
         @[
             FBPInfoRow(FBPL(@"info.developer"), @"iOSVN", @"people", nil),
-            FBPInfoRow(FBPL(@"info.github"), [FBPUpdateChecker activeGitHubOwner], @"github",
-                       [FBPUpdateChecker githubRepoURL]),
+            FBPInfoRow(FBPL(@"info.telegramGroup"), @"@ioscrackvn", @"telegram", @"https://t.me/ioscrackvn"),
             FBPInfoRow(FBPL(@"info.fbPVVersion"), pvVersion, @"logo", nil),
             FBPInfoRow(FBPL(@"info.fbVersion"), fbVersion, @"facebook", nil),
             FBPInfoRow(osTitle, osVersion, @"gear", nil),
@@ -1597,14 +1767,59 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
     return (NSInteger)_sections[section].count;
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSDictionary *row = _sections[indexPath.section][indexPath.row];
+    if ([row[kRowType] isEqualToString:kTypeGrid]) {
+        FBPCategoryGridCell *grid = [tableView dequeueReusableCellWithIdentifier:kGridCellIdentifier];
+        if (!grid) grid = [[FBPCategoryGridCell alloc] initWithStyle:UITableViewCellStyleDefault
+                                                     reuseIdentifier:kGridCellIdentifier];
+        [grid setCategories:_categories];
+        __weak __typeof(self) weakSelf = self;
+        grid.onSelect = ^(NSDictionary *category) {
+            NSDictionary *nav = @{ kRowType : kTypeCategory, kRowTitle : category[kRowTitle],
+                                   kRowDesc : category[kRowDesc] ?: @"", kRowIcon : category[kRowIcon],
+                                   kRowCategory : category[kRowCategory] };
+            [weakSelf.navigationController pushViewController:
+                [[FBPSettingsDetailController alloc] initWithCategory:nav] animated:YES];
+        };
+        if (!_gridAnimated && !UIAccessibilityIsReduceMotionEnabled()) {
+            _gridAnimated = YES;
+            [grid layoutIfNeeded];
+            [grid playEntrance];
+        }
+        return grid;
+    }
     FBPSettingsCell *cell = [tableView dequeueReusableCellWithIdentifier:kCellIdentifier forIndexPath:indexPath];
-    [self configureCell:cell withRow:_sections[indexPath.section][indexPath.row]];
+    [self configureCell:cell withRow:row];
     return cell;
+}
+
+// Facebook PV: a small title over each group on the front page.
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
+    NSString *title = section < (NSInteger)_sectionTitles.count ? _sectionTitles[section] : nil;
+    if (title.length) return 36;
+    return [super tableView:tableView heightForHeaderInSection:section];
+}
+- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
+    NSString *title = section < (NSInteger)_sectionTitles.count ? _sectionTitles[section] : nil;
+    if (!title.length) return [super tableView:tableView viewForHeaderInSection:section];
+    UIView *header = [[UIView alloc] init];
+    UILabel *label = [[UILabel alloc] init];
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+    label.text = title.uppercaseString;
+    label.font = FBPFont(13, UIFontWeightBold);
+    label.textColor = FBPTintColor();
+    [header addSubview:label];
+    [NSLayoutConstraint activateConstraints:@[
+        [label.leadingAnchor constraintEqualToAnchor:header.layoutMarginsGuide.leadingAnchor constant:4],
+        [label.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-8],
+    ]];
+    return header;
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     NSDictionary *row = _sections[indexPath.section][indexPath.row];
+    if ([row[kRowType] isEqualToString:kTypeGrid]) return;
 
     if ([row[kRowType] isEqualToString:kTypeCategory]) {
         [self.navigationController pushViewController:

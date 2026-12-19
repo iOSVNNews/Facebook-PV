@@ -404,9 +404,14 @@
 "welcome.f5.desc" = "Long-press the “facebook” wordmark or open the ☰ menu to reach Facebook PV.";
 "welcome.dontshow" = "Don’t show this again";
 "welcome.start" = "Get started";
-"welcome.footer" = "Open source under GPLv3, built on Facebook Plus.";
+"welcome.footer" = "Open source (GPLv3) · iOSVN";
 "story.markseen.title" = "Mark as seen";
 "story.markseen.message" = "Send the read receipt for this story now?";
 "story.markseen.detail" = "Send the read receipt for this story now.";
 "story.markseen.done" = "Marked as seen";
 "story.markseen.failed" = "Something went wrong";
+"menu.quick" = "Quick switches";
+"menu.features" = "Features";
+"menu.about" = "About";
+"info.telegramGroup" = "Telegram Group";
+"welcome.telegramGroup" = "Join the Telegram group";

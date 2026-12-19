@@ -661,7 +661,7 @@ static NSError *FBPReelError(NSString *message) {
 /// second would delete the first's file out from under it.
 - (NSURL *)outputURL {
     NSString *filename =
-        [NSString stringWithFormat:@"FBP-Reel-%@-%@.mp4",
+        [NSString stringWithFormat:@"FBPV-Reel-%@-%@.mp4",
                                    self.videoID ?: @"unknown",
                                    self.job.identifier ?: NSUUID.UUID.UUIDString];
 

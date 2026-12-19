@@ -39,13 +39,19 @@ static UIColor *FBPWColor(uint32_t hex, CGFloat alpha) {
 }
 - (void)setHighlighted:(BOOL)highlighted {
     [super setHighlighted:highlighted];
-    self.alpha = highlighted ? 0.82 : 1.0;
+    UIViewPropertyAnimator *spring = [[UIViewPropertyAnimator alloc]
+        initWithDuration:highlighted ? 0.16 : 0.4 dampingRatio:highlighted ? 1.0 : 0.6 animations:^{
+        self.transform = highlighted ? CGAffineTransformMakeScale(0.97, 0.97) : CGAffineTransformIdentity;
+        self.alpha = highlighted ? 0.9 : 1.0;
+    }];
+    [spring startAnimation];
 }
 @end
 
 @interface FBPWelcomeController ()
-@property (nonatomic, strong) UISwitch *dontShowSwitch;
 @property (nonatomic, strong) CAGradientLayer *glow;
+@property (nonatomic, copy) NSArray<UIView *> *animatedViews;
+@property (nonatomic) BOOL entrancePlayed;
 @end
 
 @implementation FBPWelcomeController
@@ -107,7 +113,6 @@ static UIColor *FBPWColor(uint32_t hex, CGFloat alpha) {
         [stack addArrangedSubview:[self cardWithSymbol:f[0] title:FBPL(f[1]) detail:FBPL(f[2])]];
     [stack setCustomSpacing:20 afterView:stack.arrangedSubviews.lastObject];
 
-    [stack addArrangedSubview:[self dontShowCard]];
 
     FBPWelcomeGradientButton *start = [[FBPWelcomeGradientButton alloc] init];
     [start setTitle:FBPL(@"welcome.start") forState:UIControlStateNormal];
@@ -125,6 +130,14 @@ static UIColor *FBPWColor(uint32_t hex, CGFloat alpha) {
     foot.numberOfLines = 0;
     [stack addArrangedSubview:foot];
 
+    UIButton *group = [UIButton buttonWithType:UIButtonTypeSystem];
+    [group setTitle:FBPL(@"welcome.telegramGroup") forState:UIControlStateNormal];
+    [group setTitleColor:FBPWColor(0xFF6A13, 1) forState:UIControlStateNormal];
+    group.titleLabel.font = FBPFont(14, UIFontWeightSemibold);
+    [group addTarget:self action:@selector(openGroup) forControlEvents:UIControlEventTouchUpInside];
+    [stack addArrangedSubview:group];
+    self.animatedViews = stack.arrangedSubviews;
+
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
         [scroll.topAnchor constraintEqualToAnchor:self.view.topAnchor],
@@ -138,6 +151,30 @@ static UIColor *FBPWColor(uint32_t hex, CGFloat alpha) {
         [stack.widthAnchor constraintLessThanOrEqualToConstant:560],
         [stack.topAnchor constraintGreaterThanOrEqualToAnchor:safe.topAnchor constant:12],
     ]];
+}
+
+// Hero first, then each card rises in turn, the M7C10 way: short, springy, never blocking.
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    if (self.entrancePlayed || UIAccessibilityIsReduceMotionEnabled()) return;
+    for (UIView *v in self.animatedViews) {
+        v.alpha = 0;
+        v.transform = CGAffineTransformMakeTranslation(0, 22);
+    }
+}
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    if (self.entrancePlayed) return;
+    self.entrancePlayed = YES;
+    NSUInteger i = 0;
+    for (UIView *v in self.animatedViews) {
+        [UIView animateWithDuration:0.6 delay:0.06 * i
+             usingSpringWithDamping:0.8 initialSpringVelocity:0.3
+                            options:UIViewAnimationOptionAllowUserInteraction
+                         animations:^{ v.alpha = 1; v.transform = CGAffineTransformIdentity; }
+                         completion:nil];
+        i++;
+    }
 }
 
 - (void)viewDidLayoutSubviews {
@@ -272,39 +309,16 @@ static UIColor *FBPWColor(uint32_t hex, CGFloat alpha) {
     return card;
 }
 
-- (UIView *)dontShowCard {
-    UIView *card = [self surfaceCard];
-
-    UILabel *label = [[UILabel alloc] init];
-    label.translatesAutoresizingMaskIntoConstraints = NO;
-    label.text = FBPL(@"welcome.dontshow");
-    label.font = FBPFont(15, UIFontWeightMedium);
-    label.textColor = UIColor.whiteColor;
-    label.numberOfLines = 0;
-    [card addSubview:label];
-
-    _dontShowSwitch = [[UISwitch alloc] init];
-    _dontShowSwitch.translatesAutoresizingMaskIntoConstraints = NO;
-    _dontShowSwitch.onTintColor = FBPWColor(0xFF6A13, 1);
-    _dontShowSwitch.on = NO;
-    [card addSubview:_dontShowSwitch];
-
-    [NSLayoutConstraint activateConstraints:@[
-        [label.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
-        [label.topAnchor constraintEqualToAnchor:card.topAnchor constant:14],
-        [label.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-14],
-        [_dontShowSwitch.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
-        [_dontShowSwitch.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
-        [_dontShowSwitch.leadingAnchor constraintGreaterThanOrEqualToAnchor:label.trailingAnchor constant:10],
-    ]];
-    return card;
-}
-
 #pragma mark - Actions
 
+- (void)openGroup {
+    NSURL *url = [NSURL URLWithString:@"https://t.me/ioscrackvn"];
+    if (url) [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
+}
+
 - (void)continueTapped {
-    // On = never auto-show again; it is still reachable from Settings.
-    [FBPPrefs.shared setBool:self.dontShowSwitch.isOn forKey:FBPKeyIntroduced];
+    // Shown once: "Get started" marks it seen. It is still reachable from Settings.
+    [FBPPrefs.shared setBool:YES forKey:FBPKeyIntroduced];
     [FBPPrefs.shared commit];
     [self dismissViewControllerAnimated:YES completion:nil];
 }

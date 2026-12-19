@@ -74,6 +74,24 @@ static NSString *FBPBundleBesideCode(void) {
 @implementation UIImage (FBPV)
 
 + (UIImage *)fbp_imageNamed:(NSString *)name {
+    // Facebook PV: its own glyph set (SF Symbols) instead of the bundled one.
+    static NSDictionary<NSString *, NSString *> *symbols;
+    static dispatch_once_t symbolsOnce;
+    dispatch_once(&symbolsOnce, ^{
+        symbols = @{ @"ads" : @"megaphone.fill", @"alert" : @"exclamationmark.bubble.fill",
+                     @"at" : @"at", @"download" : @"arrow.down.circle.fill", @"eye" : @"eye.fill",
+                     @"github" : @"chevron.left.forwardslash.chevron.right", @"group" : @"person.3.fill",
+                     @"incognito" : @"eye.slash.fill", @"magic" : @"wand.and.stars",
+                     @"people" : @"person.2.fill", @"reels" : @"play.rectangle.on.rectangle.fill",
+                     @"setting" : @"gearshape.fill" };
+    });
+    NSString *symbol = symbols[name];
+    if (symbol) {
+        UIImage *sf = [UIImage systemImageNamed:symbol
+                              withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20
+                                                                                                weight:UIImageSymbolWeightSemibold]];
+        if (sf) return [sf imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    }
     UIImage *image = [UIImage imageNamed:name
                                 inBundle:NSBundle.fbp_resourceBundle
            compatibleWithTraitCollection:nil];

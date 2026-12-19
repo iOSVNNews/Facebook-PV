@@ -55,7 +55,7 @@ static NSString *FBPStoryLogPath(void) {
     NSString *docs = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,
                                                            NSUserDomainMask,
                                                            YES) firstObject];
-    return [docs stringByAppendingPathComponent:@"FBP-StoryDownload.txt"];
+    return [docs stringByAppendingPathComponent:@"FBPV-StoryDownload.txt"];
 }
 
 static void FBPStoryLog(NSString *format, ...) {
@@ -328,7 +328,7 @@ didFinishDownloadingToURL:(NSURL *)location {
     }
 
     NSString *extension = self.isVideo ? @"mp4" : @"jpg";
-    NSString *tmpName = [NSString stringWithFormat:@"FBP-Story-%@-%@.%@",
+    NSString *tmpName = [NSString stringWithFormat:@"FBPV-Story-%@-%@.%@",
                          gStoryVideoID ?: (self.isVideo ? @"video" : @"photo"),
                          NSUUID.UUID.UUIDString,
                          extension];
@@ -507,7 +507,7 @@ static void FBPStoryStartDashDownload(FBPDownloadVariant *variant,
     // Same name shape and directory as the single-file story path, so the asset
     // Photos ends up with is indistinguishable from one saved before the DASH
     // tier existed.
-    NSString *tmpName = [NSString stringWithFormat:@"FBP-Story-%@-%@.mp4",
+    NSString *tmpName = [NSString stringWithFormat:@"FBPV-Story-%@-%@.mp4",
                          gStoryVideoID ?: @"video", NSUUID.UUID.UUIDString];
     NSURL *output = [NSURL fileURLWithPath:
         [NSTemporaryDirectory() stringByAppendingPathComponent:tmpName]];
