@@ -185,11 +185,15 @@ typedef struct {
     double defaultBPP;
 } FBPConvertRatePolicy;
 
+// Facebook PV: a re-encode is a second generation of loss on top of Meta's own,
+// and the old 3x / 0.012 bpp floor put a 1080p30 file at ~0.75 Mbit/s of H.264,
+// which reads as "compressed" on a phone screen. The floors below keep 1080p30
+// at >= 3.7 Mbit/s (H.264) / 2.5 Mbit/s (HEVC) whatever the source claims.
 static FBPConvertRatePolicy FBPConvertPolicyFor(FBPConverterCodec codec) {
     if (codec == FBPConverterCodecH264) {
-        return (FBPConvertRatePolicy){ 3.0, 0.012, 0.300, 0.060 };
+        return (FBPConvertRatePolicy){ 5.0, 0.060, 0.400, 0.100 };
     }
-    return (FBPConvertRatePolicy){ 2.0, 0.008, 0.200, 0.040 };
+    return (FBPConvertRatePolicy){ 3.5, 0.040, 0.300, 0.070 };
 }
 
 // Absolute backstops for a frame size too small or too large for the per-pixel
@@ -197,7 +201,7 @@ static FBPConvertRatePolicy FBPConvertPolicyFor(FBPConverterCodec codec) {
 // 105 123 bits/s (2x clears the 120 kbit/s floor) and the largest is 4 072 929
 // (3x = 12.2 Mbit/s stays under the 16 Mbit/s ceiling).
 static const long long kFBPConvertMinBitRate =    120000;   // 120 kbit/s
-static const long long kFBPConvertMaxBitRate =  16000000;   //  16 Mbit/s
+static const long long kFBPConvertMaxBitRate =  25000000;   //  25 Mbit/s
 // Assumed when the track declares no frame rate. Meta's rungs are 30 fps (25 in
 // one captured manifest); this only has to keep the arithmetic off zero.
 static const float kFBPConvertAssumedFPS = 30.0f;
