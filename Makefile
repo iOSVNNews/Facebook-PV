@@ -16,10 +16,10 @@ THEOS ?= $(HOME)/theos
 
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME = FacebookPlus
+TWEAK_NAME = FacebookPV
 
-FacebookPlus_FILES = \
-	src/Core/FBPlus.m \
+FacebookPV_FILES = \
+	src/Core/FBPV.m \
 	src/Core/FBPPrefs.m \
 	src/Core/FBPResources.m \
 	src/Core/FBPTrace.m \
@@ -38,6 +38,7 @@ FacebookPlus_FILES = \
 	src/Features/AppIcons/FBPAppIconController.m \
 	src/Features/Language/FBPLanguageController.m \
 	src/Features/Language/FBPLanguagePackHooks.xm \
+	src/Features/Feed/FBPPublicAlias.m \
 	src/Features/Feed/FBPFeedHooks.xm \
 	src/Features/Feed/FBPFeedSurveyHooks.xm \
 	src/Features/Ads/FBPAdsHooks.xm \
@@ -123,7 +124,7 @@ FBP_INCLUDE_DIRS = \
 	src/Features/Update \
 	src/PluginsInject
 
-FacebookPlus_CFLAGS  = -fobjc-arc -Wno-deprecated-declarations \
+FacebookPV_CFLAGS  = -fobjc-arc -Wno-deprecated-declarations \
 	-DFBP_VERSION='@"$(FBP_VERSION)"' \
 	$(addprefix -I,$(FBP_INCLUDE_DIRS))
 # VideoToolbox and CoreVideo are for FBPMediaConverter: the AV1-decoder
@@ -131,13 +132,13 @@ FacebookPlus_CFLAGS  = -fobjc-arc -Wno-deprecated-declarations \
 # side hands back CVPixelBuffers.
 # Diagnostic build. FBP_DIAG=1 compiles in the [FBPDIAG] os_log trace that
 # src/PluginsInject/Header.h declares — the keychain and container decisions, on
-# subsystem com.shajon.fbplus. Off by default, and it must stay off in a release:
+# subsystem com.iosvn.facebookpv. Off by default, and it must stay off in a release:
 # the lines name keychain services. See FBPNotifyBridge/README.md.
 ifeq ($(FBP_DIAG),1)
-FacebookPlus_CFLAGS += -DFBP_DIAG=1
+FacebookPV_CFLAGS += -DFBP_DIAG=1
 endif
 
-FacebookPlus_FRAMEWORKS = UIKit Foundation Photos QuartzCore CoreGraphics CoreText AVFoundation AVKit CoreMedia CoreVideo VideoToolbox Security PushKit CallKit UserNotifications WebKit
+FacebookPV_FRAMEWORKS = UIKit Foundation Photos QuartzCore CoreGraphics CoreText AVFoundation AVKit CoreMedia CoreVideo VideoToolbox Security PushKit CallKit UserNotifications WebKit
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 

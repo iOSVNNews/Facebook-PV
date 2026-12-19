@@ -1,4 +1,4 @@
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPAlert.h"
 #import "FBPHeaders.h"
 #import "FBPPrefs.h"
@@ -251,7 +251,7 @@ static void FBPStorySaveToPhotos(NSURL *fileURL,
 /// is only how it reaches the store, which reads -localizedDescription for
 /// anything outside FBPDashDownload's domain.
 static NSError *FBPStoryError(NSString *message) {
-    return [NSError errorWithDomain:@"com.shajon.fbplus.downloads"
+    return [NSError errorWithDomain:@"com.iosvn.facebookpv.downloads"
                                code:1
                            userInfo:@{
         NSLocalizedDescriptionKey : message ?: FBPL(@"download.reel.failed"),

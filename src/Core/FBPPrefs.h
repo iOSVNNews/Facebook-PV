@@ -1,11 +1,11 @@
-// Preference store backed by the com.shajon.fbplus defaults suite, plus the
+// Preference store backed by the com.iosvn.facebookpv defaults suite, plus the
 // FBPEnabled() shorthand used throughout the hooks.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Preference store, backed by the @c com.shajon.fbplus suite.
+/// Preference store, backed by the @c com.iosvn.facebookpv suite.
 ///
 /// Defaults are registered once at launch so an unset option reads as its
 /// intended value rather than NO.

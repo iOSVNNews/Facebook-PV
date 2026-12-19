@@ -36,13 +36,13 @@
 
 #import "FBPMediaMuxer.h"
 
-#import "FBPlus.h"
+#import "FBPV.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <CoreMedia/CoreMedia.h>
 #import <stdatomic.h>
 
-NSString *const FBPMediaMuxerErrorDomain = @"com.shajon.fbplus.muxer";
+NSString *const FBPMediaMuxerErrorDomain = @"com.iosvn.facebookpv.muxer";
 
 #pragma mark - Error construction
 
@@ -170,11 +170,11 @@ static void FBPMuxEnsureRegistry(void) {
         _outputURL = [outputURL copy];
         _completion = [completion copy];
 
-        _controlQueue = dispatch_queue_create("com.shajon.fbplus.muxer.control",
+        _controlQueue = dispatch_queue_create("com.iosvn.facebookpv.muxer.control",
                                               DISPATCH_QUEUE_SERIAL);
-        _videoQueue = dispatch_queue_create("com.shajon.fbplus.muxer.video",
+        _videoQueue = dispatch_queue_create("com.iosvn.facebookpv.muxer.video",
                                             DISPATCH_QUEUE_SERIAL);
-        _audioQueue = dispatch_queue_create("com.shajon.fbplus.muxer.audio",
+        _audioQueue = dispatch_queue_create("com.iosvn.facebookpv.muxer.audio",
                                             DISPATCH_QUEUE_SERIAL);
 
         atomic_init(&_cancelled, false);

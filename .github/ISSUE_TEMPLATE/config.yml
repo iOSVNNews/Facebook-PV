@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Telegram Community
-    url: https://t.me/ReFacebookPlus
-    about: Ask questions, get help, or join community discussions.
+  - name: Telegram
+    url: https://t.me/longdzqua
+    about: Contact the maintainer.
   - name: Documentation & Builds
-    url: https://github.com/shajon-dev/Facebook-Plus#readme
+    url: https://github.com/iOSVNNews/Facebook-PV#readme
     about: Installation instructions, building from source, and sideloading guide.

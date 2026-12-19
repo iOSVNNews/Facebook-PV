@@ -13,14 +13,14 @@
 /// update screen when newer, or a toast for "up to date" / failure.
 + (void)checkManuallyFromViewController:(UIViewController *)controller;
 
-/// The GitHub owner currently in use ("shajon-dev").
+/// The GitHub owner currently in use ("iOSVNNews").
 + (NSString *)activeGitHubOwner;
 
 /// https://github.com/<owner>                      — the owner's profile.
 + (NSString *)githubProfileURL;
-/// https://github.com/<owner>/Facebook-Plus        — the repository.
+/// https://github.com/<owner>/Facebook-PV        — the repository.
 + (NSString *)githubRepoURL;
-/// https://github.com/<owner>/Facebook-Plus/releases/latest/ — the .deb release.
+/// https://github.com/<owner>/Facebook-PV/releases/latest/ — the .deb release.
 + (NSString *)githubReleasesURL;
 
 /// Probes the primary owner and caches which owner is live. Safe to call at

@@ -15,7 +15,7 @@
 #import <objc/message.h>
 #import <UIKit/UIKit.h>
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import <dlfcn.h>
 
@@ -224,7 +224,7 @@ static void fbpEndBackgroundTask(void) {
 static void fbpBeginBackgroundTask(void) {
 	if (gBackgroundTask != UIBackgroundTaskInvalid) return;
 	gBackgroundTask = [UIApplication.sharedApplication
-	    beginBackgroundTaskWithName:@"FBPlusNotificationSync"
+	    beginBackgroundTaskWithName:@"FBPVNotificationSync"
 	              expirationHandler:^{
 		FBPDiag(@"notify", @"client sync: background time expired");
 		fbpEndBackgroundTask();
@@ -296,7 +296,7 @@ static void fbpRunClientSync(id observer, NSString *pnid) {
 		// Delay 0: the push has arrived. The extra is the pnid; without it the
 		// sync asks for nothing in particular and returns succeeded-but-empty.
 		FBPClientSyncTrigger *trigger =
-			[[triggerClass alloc] initWithName:@"FBPlusBadgeUpdate" withDelay:0 andExtra:pnid];
+			[[triggerClass alloc] initWithName:@"FBPVBadgeUpdate" withDelay:0 andExtra:pnid];
 		FBPDiag(@"notify", @"client sync: trigger extra %@", pnid ?: @"(none)");
 		if (!trigger) return;
 

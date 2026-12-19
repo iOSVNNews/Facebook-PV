@@ -6,7 +6,7 @@
 // Standalone survey feed units never reach this manager; they are dropped at
 // the feed-model chokepoint in FBPFeedHooks.xm.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"

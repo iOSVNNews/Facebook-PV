@@ -5,7 +5,7 @@
 #import "FBPVP9Bridge.h"
 #import "FBPMediaConverter.h"   // error domain + codes, encode-maths C helpers
 #import "FBPMediaMuxer.h"       // pass 2: stream-copy the audio back in
-#import "FBPlus.h"              // FBPLog -> the exportable diagnostic log
+#import "FBPV.h"              // FBPLog -> the exportable diagnostic log
 
 #import <AVFoundation/AVFoundation.h>
 #import <VideoToolbox/VideoToolbox.h>
@@ -92,7 +92,7 @@ static NSData *FBPVP9SampleData(CMSampleBufferRef sb) {
     job->_sourceBitRate = MAX(sourceBitRate, 0LL);
     job->_progress = [progress copy];
     job->_completion = [completion copy];
-    job->_queue = dispatch_queue_create("com.shajon.fbplus.vp9.convert", DISPATCH_QUEUE_SERIAL);
+    job->_queue = dispatch_queue_create("com.iosvn.facebookpv.vp9.convert", DISPATCH_QUEUE_SERIAL);
     job->_lastPercent = -1;
     atomic_init(&job->_cancelled, false);
 

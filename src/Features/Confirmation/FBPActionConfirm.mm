@@ -17,7 +17,7 @@
 // the shared FBPConfirmPromptVisible latch collapses them: the first prompts,
 // the siblings are dropped, and the confirmed replay commits once.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPAlert.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"

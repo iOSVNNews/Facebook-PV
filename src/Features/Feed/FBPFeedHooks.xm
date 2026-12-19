@@ -3,7 +3,7 @@
 // it, so no blank cell is left behind — which is why this is done at the model
 // layer rather than by hiding views.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"
@@ -147,7 +147,7 @@ static os_log_t FBPFeedUnitLog(void) {
     static os_log_t log;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        log = os_log_create("com.shajon.fbplus", "FeedUnits");
+        log = os_log_create("com.iosvn.facebookpv", "FeedUnits");
     });
     return log;
 }

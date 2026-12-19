@@ -1,6 +1,6 @@
 name: Build Facebook PV (.ipa)
 
-# Build a sideloadable Facebook Plus IPA from a decrypted Facebook IPA you supply.
+# Build a sideloadable Facebook PV IPA from a decrypted Facebook IPA you supply.
 #
 # We ship no decrypted Facebook IPA (we cannot, for legal reasons), so you provide
 # a direct download URL to your own. The workflow builds the tweak from source

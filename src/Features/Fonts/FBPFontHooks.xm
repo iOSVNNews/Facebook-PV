@@ -16,7 +16,7 @@
 // through to the original — the tweak UI keeps its look and the hooks never
 // recurse.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import "FBPTrace.h"
@@ -38,7 +38,7 @@ static NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *gUserFiles
 extern "C" NSString *FBPUserFontsDirectoryPath(void) {
     NSString *base = NSSearchPathForDirectoriesInDomains(
         NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
-    NSString *dir = [base stringByAppendingPathComponent:@"FacebookPlusFonts"];
+    NSString *dir = [base stringByAppendingPathComponent:@"FacebookPVFonts"];
     [NSFileManager.defaultManager createDirectoryAtPath:dir
                             withIntermediateDirectories:YES attributes:nil error:NULL];
     return dir;

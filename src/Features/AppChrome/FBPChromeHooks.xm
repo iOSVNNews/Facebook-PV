@@ -1,6 +1,6 @@
 // App chrome: settings entry points, tab-bar tracking, launch bootstrap.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"
@@ -200,7 +200,7 @@ static void FBPApplyTabBarGlass(UIView *bar) {
 
 #pragma mark - Facebook settings button
 
-/// Facebook's own settings button also offers Facebook Plus settings, so the tweak is
+/// Facebook's own settings button also offers Facebook PV settings, so the tweak is
 /// reachable from where a user would look for settings anyway.
 static void FBPInterceptSettingsButton(UIView *root) {
     UIView *button = nil;
@@ -295,7 +295,7 @@ static void FBPReportWordmarkMiss(UIView *bar) {
 #endif
 }
 
-/// Long press on the top "facebook" wordmark opens Facebook Plus settings.
+/// Long press on the top "facebook" wordmark opens Facebook PV settings.
 ///
 /// The wordmark is a decorative @c UIImageView: userInteractionEnabled = NO, no
 /// tap action, inside a ComponentKit top bar under FBNavigationBar and wrapped
@@ -456,7 +456,7 @@ void FBPInitChromeHooks(void) {
         FBP_ONCE(gAppDelegate) { %init(FBPAppDelegate); }
     }
 
-    // Long-press the top "facebook" wordmark to open Facebook Plus settings. The
+    // Long-press the top "facebook" wordmark to open Facebook PV settings. The
     // wordmark is a ComponentKit image view inside FBNavigationBar, so re-scan on
     // that bar's layout (it also fires for the NSKVONotifying_ KVO subclass).
     if (objc_getClass("FBNavigationBar")) {

@@ -1,7 +1,7 @@
-// Definitions of the shared constants declared in FBPlus.h: notification
+// Definitions of the shared constants declared in FBPV.h: notification
 // names, preference keys, and Facebook accessibility identifiers.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 
 // Shared latch: a confirmation is on screen. Both confirmation paths read and
 // set this so a second prompt never stacks on the first.
@@ -9,16 +9,16 @@ static BOOL gFBPConfirmPromptVisible = NO;
 BOOL FBPConfirmPromptVisible(void) { return gFBPConfirmPromptVisible; }
 void FBPSetConfirmPromptVisible(BOOL visible) { gFBPConfirmPromptVisible = visible; }
 
-// Font-replacement self-exclusion guard (see FBPlus.h). Thread-local so building
+// Font-replacement self-exclusion guard (see FBPV.h). Thread-local so building
 // a replacement font on one thread never disables replacement on another.
 static _Thread_local BOOL gFBPFontScopeActive = NO;
 BOOL FBPFontScopeActive(void) { return gFBPFontScopeActive; }
 void FBPSetFontScopeActive(BOOL active) { gFBPFontScopeActive = active; }
 
 NSNotificationName const FBPSettingsDidChangeNotification =
-    @"FBPlusSettingsDidChangeNotification";
+    @"FBPVSettingsDidChangeNotification";
 NSNotificationName const FBPTabBarVisibilityDidChangeNotification =
-    @"FBPlusTabBarVisibilityDidChangeNotification";
+    @"FBPVTabBarVisibilityDidChangeNotification";
 NSString *const FBPTabBarFractionKey = @"fraction";
 NSString *const FBPKeyNoAds            = @"noAds";
 NSString *const FBPKeyNoRecs           = @"noRecs";
@@ -48,6 +48,7 @@ NSString *const FBPKeyReelsHideOverlay = @"reelsHideOverlay";
 NSString *const FBPKeyReelsPiPEnabled = @"reelsPiPEnabled";
 NSString *const FBPKeyReelsCinema     = @"reelsCinema";
 NSString *const FBPKeyAnonymousStories = @"anonymousStories";
+NSString *const FBPKeyPublicAlias = @"publicAlias";
 NSString *const FBPKeyNoCommentEmojiBar = @"noCommentEmojiBar";
 NSString *const FBPKeyAllComments = @"allComments";
 NSString *const FBPKeyNoAutoNext       = @"noAutoNext";
@@ -60,8 +61,8 @@ NSString *const FBPKeyGlassTabBar      = @"glassTabBar";
 NSString *const FBPKeyDisableHDR       = @"disableHDR";
 NSString *const FBPKeyFont             = @"uiFont";
 NSString *const FBPKeyFontScale        = @"uiFontScale";
-NSString *const FBPKeyMetaPlus         = @"metaFacebookPlus";
-NSString *const FBPKeyMetaPlusMode     = @"metaFacebookPlusMode";
+NSString *const FBPKeyMetaPlus         = @"metaFacebookPV";
+NSString *const FBPKeyMetaPlusMode     = @"metaFacebookPVMode";
 NSString *const FBPKeyAudioFocus       = @"audioFocus";
 NSString *const FBPKeyLinksInSafari    = @"linksInSafari";
 NSString *const FBPKeyLogsKeep         = @"logsKeep";

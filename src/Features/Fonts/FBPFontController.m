@@ -3,7 +3,7 @@
 // Mirrors the app-icon picker's look and flow.
 
 #import "FBPFontController.h"
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPAlert.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"

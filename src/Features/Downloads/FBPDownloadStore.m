@@ -12,7 +12,7 @@ extern NSString *FBPLocalizedString(NSString *key);
 #define FBPStoreL(key) FBPLocalizedString(key)
 
 NSNotificationName const FBPDownloadStoreDidChangeNotification =
-    @"com.shajon.fbplus.downloads.storeDidChange";
+    @"com.iosvn.facebookpv.downloads.storeDidChange";
 
 // A session's history, not a forever log. Finished jobs are trimmed oldest-
 // first past this; running ones are never trimmed, however many, because

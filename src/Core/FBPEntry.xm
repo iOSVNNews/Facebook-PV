@@ -1,12 +1,13 @@
 // Single constructor. Each hook group confirms its target class and selector
 // exist in this build first, so a missing target costs one feature, not the tweak.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "../Features/Audio/FBPBackgroundPlay.h"
 
 #import <mach-o/dyld.h>
 
+extern "C" void FBPInstallPublicAlias(void);
 extern void FBPInitFeedHooks(void);
 extern void FBPInitLanguagePackHooks(void);
 extern void FBPInitFeedSurveyHooks(void);
@@ -82,7 +83,7 @@ static void FBPReportDuplicateLoads(void) {
         NSString *path = @(name);
         // By file name, not path prefix: a stale copy in an IPA's Frameworks/
         // keeps the same name under a different directory.
-        if ([path.lastPathComponent rangeOfString:@"FacebookPlus"
+        if ([path.lastPathComponent rangeOfString:@"FacebookPV"
                                           options:NSCaseInsensitiveSearch].location != NSNotFound) {
             [copies addObject:path];
         }
@@ -111,6 +112,7 @@ static void FBPReportDuplicateLoads(void) {
         _dyld_register_func_for_add_image(&FBPImageDidLoad);
 
         // Outside FBPInstallHooks, which dyld repeats for every image.
+        FBPInstallPublicAlias();
         FBPMediaConversionPrewarm();
         FBPVP9BridgePrewarm();
 

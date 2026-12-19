@@ -8,7 +8,7 @@
 #import <mach-o/loader.h>
 #import <mach-o/fat.h>
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPResources.h"
 #import "FBPTrace.h"
 // fbpProcessHoldsAppGroup(), which already knows whether this process holds
@@ -566,7 +566,7 @@ static NSString *FBPNotifyPushEnvironment(void) {
     }
 
     NSString *device = FBPDeviceDisplayName() ?: @"";
-    NSString *name = [NSString stringWithFormat:@"Facebook-Plus-NSE-Diag-%@.json",
+    NSString *name = [NSString stringWithFormat:@"Facebook-PV-NSE-Diag-%@.json",
                                [device stringByReplacingOccurrencesOfString:@" "
                                                                  withString:@"-"]];
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:name];

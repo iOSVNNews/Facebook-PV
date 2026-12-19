@@ -46,6 +46,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Check public nickname examples
+        run: node tests/public-alias.cjs
+
       - name: Set up Theos
         uses: ./.github/actions/setup-theos
 
@@ -56,9 +59,9 @@ jobs:
       - name: Upload built packages
         uses: actions/upload-artifact@v4
         with:
-          name: Facebook-Plus
+          name: Facebook-PV
           path: |
-            packages/Facebook-Plus-v*.deb
-            packages/Facebook-Plus-v*.zip
+            packages/Facebook-PV-v*.deb
+            packages/Facebook-PV-v*.zip
           if-no-files-found: error
           retention-days: 30

@@ -2,7 +2,7 @@
 
 **No published release may carry an `.ipa` file. Ever.**
 
-Draft releases are a different thing and are fine. The **Build Facebook Plus
+Draft releases are a different thing and are fine. The **Build Facebook PV
 (.ipa)** workflow writes its output to a draft release on whoever's fork ran it,
 and a draft is visible only to that person. That is how someone gets their own
 build back, from their own copy of Facebook. The line is publishing.
@@ -24,10 +24,10 @@ anyone who sideloads can build their own IPA in about fifteen minutes.
 
 | Allowed | Not allowed |
 |---|---|
-| `Facebook-Plus-v<version>-rootless.deb` | any `.ipa` |
-| `Facebook-Plus-v<version>-rootfull.deb` | any archive containing an `.ipa` |
-| `Facebook-Plus-v<version>-roothide.deb` | a link in the release notes to an `.ipa` hosted anywhere |
-| `Facebook-Plus-v<version>-TrollFools.zip` (our dylib + bundle only) | |
+| `Facebook-PV-v<version>-rootless.deb` | any `.ipa` |
+| `Facebook-PV-v<version>-rootfull.deb` | any archive containing an `.ipa` |
+| `Facebook-PV-v<version>-roothide.deb` | a link in the release notes to an `.ipa` hosted anywhere |
+| `Facebook-PV-v<version>-TrollFools.zip` (our dylib + bundle only) | |
 | `FBPNotifyBridge.dylib` | |
 | release notes, checksums | |
 
@@ -52,7 +52,7 @@ rely on it: the asset exists publicly until the run finishes.
 ## If you are publishing a release
 
 Upload the `.deb` files and the bridge dylib. Point sideloaders at
-**Actions → Build Facebook Plus (.ipa)**, which gives them a draft release on
+**Actions → Build Facebook PV (.ipa)**, which gives them a draft release on
 their own fork, built from their own copy. Do not paste a link to an IPA hosted
 elsewhere either; the objection is to distributing the application, not to the
 hosting.

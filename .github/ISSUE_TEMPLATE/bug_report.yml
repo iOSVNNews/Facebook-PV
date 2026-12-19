@@ -1,5 +1,5 @@
 name: Bug Report
-description: Create a report to help us improve Facebook Plus
+description: Create a report to help us improve Facebook PV
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -15,7 +15,7 @@ body:
       options:
         - label: I confirmed there are no duplicate issues reported.
           required: true
-        - label: I am using the latest version of Facebook Plus.
+        - label: I am using the latest version of Facebook PV.
           required: true
 
   - type: input

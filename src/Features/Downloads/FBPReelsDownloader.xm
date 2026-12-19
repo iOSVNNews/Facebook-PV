@@ -1,4 +1,4 @@
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPHeaders.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
@@ -538,7 +538,7 @@ static void FBPReelTrackTask(FBPReelDownloadTask *task, BOOL live) {
 /// an NSError is only how they travel to the store, which reads
 /// -localizedDescription for anything outside FBPDashDownload's own domain.
 static NSError *FBPReelError(NSString *message) {
-    return [NSError errorWithDomain:@"com.shajon.fbplus.downloads"
+    return [NSError errorWithDomain:@"com.iosvn.facebookpv.downloads"
                                code:1
                            userInfo:@{
         NSLocalizedDescriptionKey : message ?: FBPL(@"download.reel.failed"),
@@ -1740,7 +1740,7 @@ FBPGetOrCreatePiPButton(
     if (view != window) return NO;
 
     // A modal presented over the Reel (comment sheet, share sheet, the "..." menu,
-    // or Facebook Plus settings) does not hide the sidebar in the view tree — it
+    // or Facebook PV settings) does not hide the sidebar in the view tree — it
     // just sits on top of it. Facebook hides its own like/comment/share controls
     // in that state, so the download button should hide too. Detect it: if the
     // window's top-most presented controller is a modal that does not contain the
@@ -1816,7 +1816,7 @@ static BOOL FBPPlusSettingsIsPresented(UIWindow *window) {
     }
 
     // Production gate: both features OFF means no overlay at all. Also suppress
-    // the floating buttons while Facebook Plus settings is presented over the
+    // the floating buttons while Facebook PV settings is presented over the
     // still-live Reels hierarchy (long-press tab case).
     if ((!downloaderEnabled && !hideEnabled && !pipEnabled) ||
         FBPPlusSettingsIsPresented(window)) {

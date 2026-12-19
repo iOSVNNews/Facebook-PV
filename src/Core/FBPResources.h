@@ -1,14 +1,14 @@
-#import "FBPlus.h"
+#import "FBPV.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
 /// Located by absolute path; on rootless jailbreaks it is relative to the
 /// jbroot, so several candidates are tried in order.
-@interface NSBundle (FBPlus)
+@interface NSBundle (FBPV)
 @property (class, readonly) NSBundle *fbp_resourceBundle;
 @end
 
-@interface UIImage (FBPlus)
+@interface UIImage (FBPV)
 + (nullable UIImage *)fbp_imageNamed:(NSString *)name;
 + (nullable UIImage *)fbp_symbolNamed:(NSString *)name size:(CGFloat)size;
 + (nullable UIImage *)fbp_symbolNamed:(NSString *)name

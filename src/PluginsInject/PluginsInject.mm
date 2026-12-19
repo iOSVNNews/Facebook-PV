@@ -3,7 +3,7 @@
 
 #import "Header.h"
 #if !FBP_NOTIFY_BRIDGE
-#import "../Core/FBPlus.h"
+#import "../Core/FBPV.h"
 #endif
 
 NSString *bundleId;
@@ -18,7 +18,7 @@ void FBPDiagLogv(NSString *format, ...) {
 	static os_log_t log;
 	static dispatch_once_t onceToken;
 	dispatch_once(&onceToken, ^{
-		log = os_log_create("com.shajon.fbplus", "FBPDIAG");
+		log = os_log_create("com.iosvn.facebookpv", "FBPDIAG");
 	});
 
 	va_list args;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Facebook Plus build driver. Self-contained: it builds every packaging scheme
+# Facebook PV build driver. Self-contained: it builds every packaging scheme
 # with theos, injects the rootless build into a decrypted Facebook IPA with cyan
 # (custom icons, the keychain patch, the Safari web extensions and the NSE
 # session bridge), and signs + installs the result over USB or SSH. The only
@@ -156,7 +156,7 @@ class IpaVersion:
 class IconPlist:
     # Builds the CFBundleIcons merge plist cyan's -l needs. cyan's -l does a
     # shallow top-level overwrite, so a bare CFBundleIcons would wipe Facebook's
-    # own icons; the target's real CFBundleIcons are read and the fbplus_* logos
+    # own icons; the target's real CFBundleIcons are read and the fbpv_* logos
     # are added as alternates, leaving the originals in place.
     VARIANT_SUFFIXES = ("@2x", "@3x", "-iPad@2x", "-iPadPro@2x")
 
@@ -180,7 +180,7 @@ class IconPlist:
         # { base -> [existing CFBundleIconFiles entries] }. The base is the plain
         # iPhone @2x file; the -iPad@2x / -iPadPro@2x files are idiom variants.
         icons = {}
-        for path in sorted(self.logo_dir.glob("fbplus_*@2x.png")):
+        for path in sorted(self.logo_dir.glob("fbpv_*@2x.png")):
             stem = path.name[: -len("@2x.png")]
             if stem.endswith(("-iPad", "-iPadPro")):
                 continue
@@ -193,7 +193,7 @@ class IconPlist:
         info = self._read_info(target)
         custom = self._discover_icons()
         if not custom:
-            raise SystemExit("error: no fbplus_* logos in resources/logo/")
+            raise SystemExit("error: no fbpv_* logos in resources/logo/")
         merged = {}
         for key in ("CFBundleIcons", "CFBundleIcons~ipad"):
             if key not in info:
@@ -229,7 +229,7 @@ def build_suffix(debug):
 
 class TweakBuilder:
     # Per-scheme `make package` + the versioned rename to
-    # packages/Facebook-Plus-v<version>-<label>.deb. Each entry is
+    # packages/Facebook-PV-v<version>-<label>.deb. Each entry is
     # (THEOS_PACKAGE_SCHEME, Architecture-override, install-prefix-override).
     #
     # The three layouts differ in two independent ways, and a package is only
@@ -316,10 +316,10 @@ class TweakBuilder:
         # time. App extensions (Safari, the NSE bridge) cannot ride along this way
         # — they live in the app's PlugIns — so this variant is tweak-only.
         obj = self.paths.root / ".theos" / "obj"
-        dylib = obj / "FacebookPlus.dylib"
-        bundle = obj / "FacebookPlus.bundle"
+        dylib = obj / "FacebookPV.dylib"
+        bundle = obj / "FacebookPV.bundle"
         if not dylib.is_file() or not bundle.is_dir():
-            raise SystemExit("error: .theos/obj/FacebookPlus.{dylib,bundle} missing — "
+            raise SystemExit("error: .theos/obj/FacebookPV.{dylib,bundle} missing — "
                              "build a scheme before the TrollFools zip.")
         out = self.paths.packages / ("Facebook-PV-v" + self.version + "-TrollFools" +
                                      build_suffix(self.debug) + ".zip")
@@ -329,12 +329,12 @@ class TweakBuilder:
         Log.info("Packaging TrollFools (dylib + bundle)")
         with tempfile.TemporaryDirectory() as td:
             staged = Path(td)
-            shutil.copy2(dylib, staged / "FacebookPlus.dylib")
-            shutil.copytree(bundle, staged / "FacebookPlus.bundle", symlinks=True)
+            shutil.copy2(dylib, staged / "FacebookPV.dylib")
+            shutil.copytree(bundle, staged / "FacebookPV.bundle", symlinks=True)
             # The `zip` CLI keeps the bundle's symlinks intact, which a naive
             # zipfile walk would flatten.
             subprocess.run(
-                ["zip", "-qry", "-X", str(out), "FacebookPlus.dylib", "FacebookPlus.bundle"],
+                ["zip", "-qry", "-X", str(out), "FacebookPV.dylib", "FacebookPV.bundle"],
                 cwd=str(staged), check=True,
             )
         Log.info("TrollFools: " + str(out))
@@ -575,7 +575,7 @@ class Inspector:
     def _get(url, timeout, token=None):
         # A generic agent: GitHub rejects an API request that sends none, and
         # nothing about this machine or its owner belongs in the header.
-        headers = {"User-Agent": "facebook-plus-build"}
+        headers = {"User-Agent": "facebook-pv-build"}
         # Only on the API call. An asset download redirects to GitHub's storage
         # host, and urllib carries headers across a redirect.
         if token:
@@ -681,7 +681,7 @@ class IpaInjector:
         if ipa_out.exists():
             ipa_out.unlink()
 
-        logos = sorted(self.paths.logo_dir.glob("fbplus_*.png")) if self.paths.logo_dir.is_dir() else []
+        logos = sorted(self.paths.logo_dir.glob("fbpv_*.png")) if self.paths.logo_dir.is_dir() else []
         icon_merge = None
         if logos:
             fd, icon_merge = tempfile.mkstemp(suffix=".plist")
@@ -1156,25 +1156,25 @@ class SSHInstaller:
                 Log.error("dpkg -i failed with exit code " + str(res.returncode))
                 return 1
 
-            check = self._ssh("for d in " + " ".join(self.DYLIB_DIRS) + "; do ls -la \"$d\"/ 2>/dev/null | grep -iE 'fbplus|facebook'; done", capture=True)
+            check = self._ssh("for d in " + " ".join(self.DYLIB_DIRS) + "; do ls -la \"$d\"/ 2>/dev/null | grep -iE 'fbpv|facebook'; done", capture=True)
             out = (check.stdout or "").strip()
             if out:
                 Log.info("Active tweak files:")
                 print(out)
             else:
-                Log.warn("No Facebook Plus files found under MobileSubstrate — the install may not have taken.")
+                Log.warn("No Facebook PV files found under MobileSubstrate — the install may not have taken.")
 
             if not self.no_restart:
                 Log.section()
                 Log.info("Restarting Facebook")
                 self._ssh("killall -9 Facebook 2>/dev/null")
-                Log.info("Facebook restarted — Facebook Plus is active.")
+                Log.info("Facebook restarted — Facebook PV is active.")
             return 0
         finally:
             self._stop_iproxy()
 
 
-class FacebookPlus:
+class FacebookPV:
     def __init__(self):
         self.paths = Paths()
         self.control = Control(self.paths)
@@ -1442,7 +1442,7 @@ class FacebookPlus:
         pkgs = self.paths.packages
         if not pkgs.is_dir():
             return None
-        debs = sorted(pkgs.glob("Facebook-Plus-*" + scheme + "*.deb"), key=lambda p: p.stat().st_mtime, reverse=True)
+        debs = sorted(pkgs.glob("Facebook-PV-*" + scheme + "*.deb"), key=lambda p: p.stat().st_mtime, reverse=True)
         if not debs:
             debs = sorted(pkgs.glob("*" + scheme + "*.deb"), key=lambda p: p.stat().st_mtime, reverse=True)
         return debs[0] if debs else None
@@ -1477,4 +1477,4 @@ class FacebookPlus:
 
 if __name__ == "__main__":
     load_dotenv(os.path.join(ROOT, ".env"))
-    sys.exit(FacebookPlus().run(sys.argv[1:]))
+    sys.exit(FacebookPV().run(sys.argv[1:]))

@@ -3,7 +3,7 @@
 // resolve a Reel/post/photo/story.
 //
 // Three sources arrive in two shapes: the Safari extension's own route
-// (fb://fbplusbridge?url=<https url>), a FaceWeb deep link carrying an embedded
+// (fb://fbpvbridge?url=<https url>), a FaceWeb deep link carrying an embedded
 // web URL (fb://faceweb…?href=…), and a plain Facebook universal link, possibly
 // wrapped in LinkShim (l.facebook.com/l.php?u=…). All are normalized to a
 // canonical https://www.facebook.com URL and fed to the app's browsing-web
@@ -12,7 +12,7 @@
 // Structured native deep links (fb://story?…, fb://group?id=…, notification
 // routing) already resolve correctly and are passed straight through.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPTrace.h"
 
 #import <UIKit/UIKit.h>
@@ -21,7 +21,7 @@
 
 /// The fb scheme is already registered by the app, so only the host is claimed.
 static NSString *const kFBPBridgeScheme = @"fb";
-static NSString *const kFBPBridgeHost   = @"fbplusbridge";
+static NSString *const kFBPBridgeHost   = @"fbpvbridge";
 
 static BOOL FBPIsFacebookHost(NSString *host) {
     if (!host.length) return NO;

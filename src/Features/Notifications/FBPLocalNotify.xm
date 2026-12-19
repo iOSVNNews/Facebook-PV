@@ -45,7 +45,7 @@
 #import <UIKit/UIKit.h>
 #import <UserNotifications/UserNotifications.h>
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import <dlfcn.h>
 
@@ -105,7 +105,7 @@ static NSString *fbpNotifyPropertyNames(id object) {
 // Mirrors kSuiteName in src/Core/FBPPrefs.m, read directly because this
 // persists an array, which that store does not carry — and a push-woken process
 // is a fresh one, so an in-memory set forgets between pushes.
-static NSString *const kFBPNotifySuite = @"com.shajon.fbplus";
+static NSString *const kFBPNotifySuite = @"com.iosvn.facebookpv";
 static NSString *const kFBPNotifyPostedKey = @"localNotifyPostedIDs";
 
 static const NSUInteger kFBPNotifyPostedLimit = 200;
@@ -244,7 +244,7 @@ static void fbpNotifyClearPlaceholder(NSString *ours) {
 		NSMutableArray<NSString *> *stale = [NSMutableArray array];
 		for (UNNotification *shown in delivered) {
 			NSString *identifier = shown.request.identifier ?: @"(nil)";
-			if ([identifier hasPrefix:@"fbplus."]) continue;
+			if ([identifier hasPrefix:@"fbpv."]) continue;
 			UNNotificationContent *content = shown.request.content;
 			id meta = content.userInfo[@"pim"];
 			id kind = [meta isKindOfClass:NSDictionary.class] ? meta[@"nt"] : nil;
@@ -299,7 +299,7 @@ static void fbpNotifyPost(NSString *identifier, NSString *title, NSString *body,
 		// nil trigger delivers immediately. The prefix only keeps the
 		// identifier distinct; the claim above is what stops a duplicate.
 		UNNotificationRequest *request =
-			[UNNotificationRequest requestWithIdentifier:[@"fbplus." stringByAppendingString:identifier]
+			[UNNotificationRequest requestWithIdentifier:[@"fbpv." stringByAppendingString:identifier]
 			                                    content:content
 			                                    trigger:nil];
 
@@ -713,7 +713,7 @@ static void fbpNotifyConsiderRowsRetrying(id syncManager, NSString *source, BOOL
          withCompletionHandler:(void (^)(NSError *))completionHandler {
 	NSString *identifier = request.identifier;
 	// Our own posts arrive here too, already claimed; claiming twice is a no-op.
-	if (identifier.length > 0 && ![identifier hasPrefix:@"fbplus."]) {
+	if (identifier.length > 0 && ![identifier hasPrefix:@"fbpv."]) {
 		// Facebook posting at all means its pipeline works, so log every one.
 		FBPDiag(@"notify", @"facebook posted its own request id=%@ (claimed=%d)", identifier,
 		        fbpNotifyClaim(identifier));
@@ -737,7 +737,7 @@ static void fbpNotifyConsiderRowsRetrying(id syncManager, NSString *source, BOOL
        willPresentNotification:(UNNotification *)notification
          withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler {
 	// The prefix is ours to set, in fbpNotifyPost, so recognition is certain.
-	if ([notification.request.identifier hasPrefix:@"fbplus."]) {
+	if ([notification.request.identifier hasPrefix:@"fbpv."]) {
 		FBPDiag(@"notify", @"presenting our own id=%@, the app being in the foreground",
 		        notification.request.identifier);
 		if (completionHandler) {

@@ -47,10 +47,10 @@ static BOOL FBPIsProtectedComponent(NSString *name) {
 
             // This tweak's own state, the log mirror included: deleting a file
             // an open descriptor is writing to leaves it logging to nothing.
-            @"FacebookPlus",
-            @"FacebookPlusFonts",
-            @"facebook-plus-trace.log",
-            @"facebook-plus-trace.log.day",
+            @"FacebookPV",
+            @"FacebookPVFonts",
+            @"facebook-pv-trace.log",
+            @"facebook-pv-trace.log.day",
 
             @".com.apple.mobile_container_manager.metadata.plist",
         ]];
@@ -86,7 +86,7 @@ static BOOL FBPIsProtectedPath(NSString *path) {
 /// Scratch this tweak owns, so the temporary-directory sweep cannot take a
 /// download or a log export out from under its own feature.
 static BOOL FBPIsOurScratch(NSString *name) {
-    return [name hasPrefix:@"FBP"] || [name hasPrefix:@"Facebook-Plus-"];
+    return [name hasPrefix:@"FBP"] || [name hasPrefix:@"Facebook-PV-"];
 }
 
 #pragma mark - Measuring, staging and deleting

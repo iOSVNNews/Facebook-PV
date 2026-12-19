@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Facebook Plus doctor — find bugs in the repository's tracked sources.
+"""Facebook PV doctor — find bugs in the repository's tracked sources.
 
     doctor.py                    every check
     doctor.py --only compile     one or more checks by name
@@ -545,7 +545,7 @@ class PrefCheck(Check):
 
         # A key read nowhere but its own definition is a switch wired to
         # nothing: the UI offers it and no code consults it.
-        core = {repo.root / "src" / "Core" / "FBPlus.m", repo.root / "src" / "Core" / "FBPlus.h"}
+        core = {repo.root / "src" / "Core" / "FBPV.m", repo.root / "src" / "Core" / "FBPV.h"}
         for name, (_, path) in sorted(defined.items()):
             readers = uses.get(name, set()) - core
             if not readers:
@@ -1287,7 +1287,7 @@ class Doctor:
 
     def run(self) -> int:
         divider()
-        plus("FACEBOOK PLUS DOCTOR")
+        plus("FACEBOOK PV DOCTOR")
         divider()
 
         if not self.sources:

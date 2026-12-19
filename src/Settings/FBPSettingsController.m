@@ -762,7 +762,7 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
     [FBPPrefs.shared commit];
 
     // Rows this switch gates have to redraw now, not on the next time the page
-    // is opened: turning Facebook Plus off has to grey the unlock-method row
+    // is opened: turning Facebook PV off has to grey the unlock-method row
     // while the user is looking at it.
     if (FBPRowGatesOtherRows(key)) [self.tableView reloadData];
 }
@@ -1002,6 +1002,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPSwitchRow(FBPKeyNoSurveys, FBPL(@"row.nosurveys.title"), FBPL(@"row.nosurveys.desc"), @"magic"),
                 FBPSwitchRow(FBPKeyNoCommentProductBanner, FBPL(@"row.nocommentbanner.title"), FBPL(@"row.nocommentbanner.desc"), @"ads"),
                 FBPSwitchRow(FBPKeyNoCommentEmojiBar, FBPL(@"row.nocommentemojibar.title"), FBPL(@"row.nocommentemojibar.desc"), @"ads"),
+                FBPSwitchRow(FBPKeyPublicAlias, FBPL(@"row.publicalias.title"), FBPL(@"row.publicalias.desc"), @"people"),
                 FBPSwitchRow(FBPKeyAllComments, FBPL(@"row.allcomments.title"), FBPL(@"row.allcomments.desc"), @"eye"),
             ]),
         ]},
@@ -1538,7 +1539,7 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         [NSBundle.mainBundle objectForInfoDictionaryKey:@"FBAppVersion"]
         ?: [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]
         ?: FBPL(@"common.unknown");
-    NSString *plusVersion = FBP_VERSION;
+    NSString *pvVersion = FBP_VERSION;
 
     // The system names itself: iOS, iPadOS, visionOS, tvOS. Taking the name
     // from the device rather than writing one in means the row is right on
@@ -1553,14 +1554,11 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         // One about card: who made it, where to reach it, and the versions and
         // device a bug report needs.
         @[
-            FBPInfoRow(FBPL(@"info.developer"), @"S. SHAJON", @"people", nil),
+            FBPInfoRow(FBPL(@"info.developer"), @"iOSVN", @"people", nil),
             FBPInfoRow(FBPL(@"info.github"), [FBPUpdateChecker activeGitHubOwner], @"github",
                        [FBPUpdateChecker githubRepoURL]),
             FBPInfoRow(FBPL(@"info.telegram"), @"@longdzqua", @"telegram", kTelegramURL),
-            // GPLv3: Facebook PV is built on S. SHAJON's Facebook Plus.
-            FBPInfoRow(FBPL(@"info.credit"), @"S. SHAJON", @"github",
-                       @"https://github.com/shajon-dev/Facebook-Plus"),
-            FBPInfoRow(FBPL(@"info.fbPlusVersion"), plusVersion, @"logo", nil),
+            FBPInfoRow(FBPL(@"info.fbPVVersion"), pvVersion, @"logo", nil),
             FBPInfoRow(FBPL(@"info.fbVersion"), fbVersion, @"facebook", nil),
             FBPInfoRow(osTitle, osVersion, @"gear", nil),
             FBPInfoRow(FBPL(@"info.deviceName"), FBPDeviceDisplayName(), @"iphone", nil),

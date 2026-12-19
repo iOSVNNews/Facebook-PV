@@ -32,7 +32,7 @@
 - (NSString *)_identifier;
 @end
 
-static NSString *const kMirrorService = @"com.shajon.fbplus.groupmirror";
+static NSString *const kMirrorService = @"com.iosvn.facebookpv.groupmirror";
 static NSString *const kMirrorPrefix  = @"fkey:";
 
 // A preference is a preference, not a payload. Anything past this is a cache or
@@ -46,7 +46,7 @@ static dispatch_queue_t fbpMirrorQueue(void) {
 	static dispatch_queue_t queue;
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{
-		queue = dispatch_queue_create("com.shajon.fbplus.groupmirror",
+		queue = dispatch_queue_create("com.iosvn.facebookpv.groupmirror",
 		                              DISPATCH_QUEUE_SERIAL);
 	});
 	return queue;

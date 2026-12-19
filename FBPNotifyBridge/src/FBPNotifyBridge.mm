@@ -272,7 +272,7 @@ __attribute__((constructor)) static void FBPNotifyBridgeInit() {
 			return;
 		}
 
-		// Extensions only: in the main app FacebookPlus.dylib installs all of this.
+		// Extensions only: in the main app FacebookPV.dylib installs all of this.
 		if (!fbpIsAppExtensionProcess()) {
 			return;
 		}

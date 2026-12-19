@@ -419,8 +419,8 @@ That is why the device log of 2026-12-12 reads
 
 ```
 list/network: posting id=1797011531054935 state=1 title=0 body=41
-addNotificationRequest id=fbplus.1797011531054935 … body=James Ballard mentioned you in a comment.
-addNotificationRequest fbplus.1797011531054935 -> accepted
+addNotificationRequest id=fbpv.1797011531054935 … body=James Ballard mentioned you in a comment.
+addNotificationRequest fbpv.1797011531054935 -> accepted
 list/network: delivered id=1797011531054935
 ```
 
@@ -432,7 +432,7 @@ route ever posted was lost this way.**
 The fix is `%group FBPLocalNotifyPresent` in
 [`src/Features/Notifications/FBPLocalNotify.xm`](../src/Features/Notifications/FBPLocalNotify.xm):
 the delegate's `willPresent` is hooked, a request whose identifier carries our
-own `fbplus.` prefix is answered with `Banner | List | Sound`, and everything
+own `fbpv.` prefix is answered with `Banner | List | Sound`, and everything
 else goes to `%orig` untouched.
 
 ---
@@ -481,7 +481,7 @@ build cannot reach:
 | Keychain group `T84QZS65DQ.platformFamily` (the extension's own `Info.plist` names it as `FBKeychainAccessGroup`) | Same — it is Meta's team prefix. |
 
 The main app already works around both (`src/PluginsInject/`). The extension
-never saw any of that, because `FacebookPlus.dylib` is injected into the main
+never saw any of that, because `FacebookPV.dylib` is injected into the main
 binary only. This dylib carries the same code into the appex.
 
 It contains only:
@@ -499,7 +499,7 @@ settings, toast, font or feature code, no Cydia Substrate. About **70 KB**.
 
 ### Why it is not just the whole tweak
 
-`FacebookPlus.dylib`'s `%ctor` has no bundle-id gate — it registers preferences
+`FacebookPV.dylib`'s `%ctor` has no bundle-id gate — it registers preferences
 and installs every feature hook unconditionally, and it links UIKit. An extension
 runs under a hard **~24 MB** memory limit and a short execution window. Getting
 killed there makes notifications *worse*, not better: iOS falls back to the stub
@@ -588,9 +588,7 @@ extension gets its own data container, separate from the host app's.)
 | Paid certificate, several registered groups | `group.<yourTeam>.…` × 5 | **Yes.** There is a container to redirect into. |
 | Paid certificate, none registered | `com.apple.security.application-groups` is an empty array | **No.** The bridge loads and does nothing. |
 
-The user-facing way to check is
-[**Check App Groups Support**](https://github.com/SHAJON-404/Facebook-Plus/wiki/Check-App-Groups-Support)
-in the wiki. To read the profile directly instead:
+To read the profile directly, use the following command.
 
 ```bash
 security cms -D -i YourCertificate.mobileprovision > profile.plist
@@ -698,7 +696,7 @@ and the content finally handed back, and the notifications-list load shape:
 make FBP_DIAG=1
 make -C FBPNotifyBridge/src FBP_DIAG=1 FINALPACKAGE=1
 FBP_DIAG=1 python3 build.py --install
-idevicesyslog | grep FBPDIAG     # or Console.app, subsystem com.shajon.fbplus
+idevicesyslog | grep FBPDIAG     # or Console.app, subsystem com.iosvn.facebookpv
 ```
 
 A diagnostic build is ~90 KB instead of 70 KB. **Keep it out of releases** — the

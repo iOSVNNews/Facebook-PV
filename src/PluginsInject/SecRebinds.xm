@@ -23,7 +23,7 @@
 #import "Header.h"
 #import "../Core/fishhook/fishhook.h"
 #if !FBP_NOTIFY_BRIDGE
-#import "../Core/FBPlus.h"
+#import "../Core/FBPV.h"
 #import "../Core/FBPPrefs.h"
 #endif
 
@@ -36,10 +36,10 @@ static OSStatus (*origSecItemDelete)(CFDictionaryRef query);
 
 // Shared with FBPNotifyBridge.dylib, which compiles this with neither UIKit
 // nor the settings code on its include path, so the preference comes straight
-// from the defaults suite. Mirrors FBPPrefs.m and FBPlus.m — keep in step.
-static NSString *const kPrefsSuite = @"com.shajon.fbplus";
+// from the defaults suite. Mirrors FBPPrefs.m and FBPV.m — keep in step.
+static NSString *const kPrefsSuite = @"com.iosvn.facebookpv";
 static NSString *const kPrefKeychainRebind = @"keychainRebind";
-static NSString *const kPrefsDidChange = @"FBPlusSettingsDidChangeNotification";
+static NSString *const kPrefsDidChange = @"FBPVSettingsDidChangeNotification";
 
 // Cached before the rebinds and refreshed on change. READING NSUserDefaults
 // INSIDE A SecItem SHIM COULD RE-ENTER IT, so it is never read on that path.
@@ -71,7 +71,7 @@ static void primeKeychainRebindPref() {
 // The probe item is deliberately AfterFirstUnlock: SecItemAdd defaults to
 // WhenUnlocked, and push delivery routinely happens with the device locked,
 // where such an item is unreadable. ".afu" keeps an older item out of the way.
-static NSString *const kProbeAccount = @"com.shajon.fbplus.accessGroupProbe.afu";
+static NSString *const kProbeAccount = @"com.iosvn.facebookpv.accessGroupProbe.afu";
 
 // Ask the keychain where an item with no explicit access group lands: ground
 // truth, whatever the entitlements say. Calls the ORIGINAL SecItem* functions,

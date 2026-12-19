@@ -6,7 +6,7 @@
 // that already implemented it, and a hide at -initWithFrame: is undone on
 // mount. The Shorts container's own layout runs after every mount.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"

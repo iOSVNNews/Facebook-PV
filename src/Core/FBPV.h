@@ -55,6 +55,7 @@ extern NSString *const FBPKeyNoGroupSuggestions;// Remove "groups you should joi
 extern NSString *const FBPKeyNoSuggestedPages;  // Remove "suggested pages for you"
 extern NSString *const FBPKeyNoSurveys;         // Remove "are you interested in this post?" surveys
 extern NSString *const FBPKeyNoCommentProductBanner; // Remove the affiliate/product link banner in the comment sheet
+extern NSString *const FBPKeyPublicAlias;
 extern NSString *const FBPKeyNoCommentEmojiBar; // Remove the quick reaction emoji bar above the comment composer
 extern NSString *const FBPKeyAllComments;       // Open a post's comments on All comments rather than Most relevant
 extern NSString *const FBPKeyNoReelsRecommended; // Remove the "Recommended" mid-card interstitial in Reels
@@ -95,7 +96,7 @@ extern NSString *const FBPKeyDisableHDR;        // Force SDR rendering (clamp HD
 extern NSString *const FBPKeyFont;              // Chosen UI font family ("" / unset = original)
 extern NSString *const FBPKeyFontScale;         // Custom-font size multiplier ("" / unset = 1.0)
 
-// Facebook Plus
+// Facebook PV
 extern NSString *const FBPKeyMetaPlus;          // Unlock paid subscriber benefits for preview
 extern NSString *const FBPKeyMetaPlusMode;      // Unlock method: "direct" (force gates) or "trial" (simulate an active trial)
 

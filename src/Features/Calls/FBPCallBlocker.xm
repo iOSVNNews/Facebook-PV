@@ -7,7 +7,7 @@
 // hook installed. Nothing in UNUserNotificationCenter or APNs registration is
 // touched, so non-call notifications keep working. Always on.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPTrace.h"
 
 #import <PushKit/PushKit.h>

@@ -4,7 +4,7 @@
 #import "FBPDownloadVariants.h"
 
 #import "FBPDashManifest.h"
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import "FBPSheet.h"
@@ -779,7 +779,7 @@ void FBPDownloadPresentPicker(NSArray<FBPDownloadVariant *> *variants,
 // manifest carries and with what FBQualityLabels, and what the reader dropped.
 //
 // Turn "Log Download Qualities" on in Settings, tap download, then read it back
-// in Console filtered on subsystem com.shajon.fbplus, category
+// in Console filtered on subsystem com.iosvn.facebookpv, category
 // DownloadQualities. The raw substring scans below see the document as it
 // arrived, so a disagreement with the parsed view is the signal worth having.
 
@@ -787,7 +787,7 @@ static os_log_t FBPDownloadQualityLog(void) {
     static os_log_t log;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        log = os_log_create("com.shajon.fbplus", "DownloadQualities");
+        log = os_log_create("com.iosvn.facebookpv", "DownloadQualities");
     });
     return log;
 }

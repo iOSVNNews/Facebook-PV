@@ -1,5 +1,5 @@
 // Removes the affiliate / product-link banner that Facebook pins to the bottom
-// of the comment sheet (https://github.com/shajon-dev/Facebook-Plus/issues/3).
+// of the comment sheet.
 //
 // When a post's author attaches an affiliate / product link (e.g. a Shopee
 // product), Facebook shows a floating CTA — product thumbnail, title, store
@@ -34,7 +34,7 @@
 // both getters are present, so a rename in a future build leaves this one
 // surface unaffected instead of taking the comment sheet down.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"
@@ -214,7 +214,7 @@ static void FBPApplyEmojiBannerPreferenceLive(void) {
 
 // Video posts on Pages marked "Commission eligible" show a product banner directly
 // under the video (thumbnail + title + store name, e.g. Shopee). Tapping it opens
-// the Shopee app through an affiliate tracking link (https://github.com/shajon-dev/Facebook-Plus/issues/13).
+// the Shopee app through an affiliate tracking link.
 //
 // 1. View level: An FDSTouchStateComponentView whose accessibilityLabel or
 //    accessibilityIdentifier is "fig-card-content-landscape-attachment" and has a

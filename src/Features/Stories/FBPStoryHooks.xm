@@ -1,7 +1,7 @@
 // Stories: incognito viewing, manual mark-as-seen, no auto-advance, and
 // removal of the tray at the top of News Feed.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPAlert.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"

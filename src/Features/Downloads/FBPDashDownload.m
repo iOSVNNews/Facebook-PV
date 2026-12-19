@@ -15,7 +15,7 @@ extern BOOL FBPDownloadQualityLoggingEnabled(void);
 
 #define FBPDashL(key) FBPLocalizedString(key)
 
-NSString *const FBPDashDownloadErrorDomain = @"com.shajon.fbplus.dashdownload";
+NSString *const FBPDashDownloadErrorDomain = @"com.iosvn.facebookpv.dashdownload";
 NSString *const FBPDashDownloadStatusCodeKey = @"FBPDashDownloadStatusCode";
 
 #pragma mark - Tuning
@@ -43,7 +43,7 @@ static os_log_t FBPDashDownloadLog(void) {
     static os_log_t log;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        log = os_log_create("com.shajon.fbplus", "DownloadQualities");
+        log = os_log_create("com.iosvn.facebookpv", "DownloadQualities");
     });
     return log;
 }
@@ -209,7 +209,7 @@ static void FBPDashRelease(FBPDashDownload *download) {
     download->_sourceBitRate = MAX(sourceBitRate, 0LL);
     download->_progress = [progress copy];
     download->_completion = [completion copy];
-    download->_control = dispatch_queue_create("com.shajon.fbplus.dashdownload",
+    download->_control = dispatch_queue_create("com.iosvn.facebookpv.dashdownload",
                                                DISPATCH_QUEUE_SERIAL);
     download->_stage = FBPDashDownloadStageFetching;
     download->_lastReportedPercent = -1;

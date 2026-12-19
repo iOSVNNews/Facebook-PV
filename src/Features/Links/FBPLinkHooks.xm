@@ -10,7 +10,7 @@
 //   * -loadInitialURL:config: / -loadInitialURL:  — the public initial loaders
 //   * -viewDidAppear:           — guaranteed fallback, reads the current URL
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"

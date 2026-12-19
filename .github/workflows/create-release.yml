@@ -63,6 +63,9 @@ jobs:
           fi
           echo "No existing $tag release — proceeding to build."
 
+      - name: Check public nickname examples
+        run: node tests/public-alias.cjs
+
       - name: Set up Theos
         uses: ./.github/actions/setup-theos
 
@@ -80,16 +83,20 @@ jobs:
           mkdir -p dist
           # The installable packages (rootless, rootfull, roothide) and the
           # TrollFools zip (our dylib + bundle, no Facebook code). The main tweak
-          # dylib (FacebookPlus.dylib) is deliberately NOT shipped loose: it
+          # dylib (FacebookPV.dylib) is deliberately NOT shipped loose: it
           # already lives inside the .deb.
-          cp packages/Facebook-Plus-v*.deb dist/ 2>/dev/null || true
-          cp packages/Facebook-Plus-v*.zip dist/ 2>/dev/null || true
+          name="Facebook-PV-${{ steps.meta.outputs.tag }}"
+          for scheme in rootless rootfull roothide; do
+            cp "packages/$name-$scheme.deb" dist/
+          done
+          cp "packages/$name-TrollFools.zip" dist/
           # The notification-service bridge dylib, when it built.
           if [ -f FBPNotifyBridge/src/.theos/obj/FBPNotifyBridge.dylib ]; then
             cp FBPNotifyBridge/src/.theos/obj/FBPNotifyBridge.dylib dist/FBPNotifyBridge.dylib
           elif [ -f packages/FBPNotifyBridge.dylib ]; then
             cp packages/FBPNotifyBridge.dylib dist/FBPNotifyBridge.dylib
           fi
+          (cd dist && sha256sum * > SHA256SUMS.txt)
           echo "Assets to attach:"
           ls -la dist/
           if [ -z "$(ls -A dist/)" ]; then
@@ -107,7 +114,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --draft \
-            --title "Facebook Plus $tag" \
+            --title "Facebook PV $tag" \
             --generate-notes
           echo "Draft release $tag created from ${GITHUB_SHA} with $(ls dist | wc -l | tr -d ' ') asset(s)."
           echo "Review and publish it here: ${{ github.server_url }}/${{ github.repository }}/releases"

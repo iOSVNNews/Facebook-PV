@@ -18,7 +18,7 @@
 // Each surface's original value is stashed in an associated object before it is
 // darkened and put back when OLED disengages.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 

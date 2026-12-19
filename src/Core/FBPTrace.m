@@ -49,7 +49,7 @@ os_log_t FBPTraceLog(void) {
     static os_log_t log;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        log = os_log_create("com.shajon.fbplus", "tweak");
+        log = os_log_create("com.iosvn.facebookpv", "tweak");
     });
     return log;
 }
@@ -58,7 +58,7 @@ os_log_t FBPTraceLog(void) {
 
 // Read straight from the defaults suite (never through FBPPrefs/UIKit) so this
 // file stays Foundation-only. Mirrors kSuiteName and the FBPKeyLogs* constants.
-static NSString *const kFBPTraceSuite     = @"com.shajon.fbplus";
+static NSString *const kFBPTraceSuite     = @"com.iosvn.facebookpv";
 static NSString *const kFBPTraceKeepKey   = @"logsKeep";
 
 // READ ONCE, AND NEVER WHILE HOLDING A LOCK.
@@ -128,7 +128,7 @@ static os_unfair_lock gFBPTracePathLock = OS_UNFAIR_LOCK_INIT;
 static NSString *FBPTraceFallbackPath(void) {
     NSString *caches = NSSearchPathForDirectoriesInDomains(
         NSCachesDirectory, NSUserDomainMask, YES).firstObject;
-    return caches.length ? [caches stringByAppendingPathComponent:@"facebook-plus-trace.log"]
+    return caches.length ? [caches stringByAppendingPathComponent:@"facebook-pv-trace.log"]
                          : nil;
 }
 
@@ -157,7 +157,7 @@ static NSString *FBPTracePath(void) {
                            withIntermediateDirectories:YES
                                             attributes:nil
                                                  error:nil];
-    NSString *path = [shared.path stringByAppendingPathComponent:@"facebook-plus-trace.log"];
+    NSString *path = [shared.path stringByAppendingPathComponent:@"facebook-pv-trace.log"];
 
     // Only once: the descriptor is keyed off this exact string.
     os_unfair_lock_lock(&gFBPTracePathLock);
@@ -632,7 +632,7 @@ static NSString *_Nullable FBPDeviceNameCachePath(void) {
     NSString *support = NSSearchPathForDirectoriesInDomains(
         NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
     if (!support.length) return nil;
-    NSString *dir = [support stringByAppendingPathComponent:@"FacebookPlus"];
+    NSString *dir = [support stringByAppendingPathComponent:@"FacebookPV"];
     [NSFileManager.defaultManager createDirectoryAtPath:dir
                             withIntermediateDirectories:YES attributes:nil error:nil];
     return [dir stringByAppendingPathComponent:@"device-name.txt"];
@@ -769,7 +769,7 @@ NSURL *_Nullable FBPLogWriteExportFile(void) {
              parts.tm_hour, parts.tm_min,
              parts.tm_mday, parts.tm_mon + 1, (parts.tm_year + 1900) % 100);
 
-    NSString *name = [NSString stringWithFormat:@"Facebook-Plus-%s.txt", stamp];
+    NSString *name = [NSString stringWithFormat:@"Facebook-PV-%s.txt", stamp];
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
 
     NSError *error = nil;

@@ -3,7 +3,7 @@
 
 #import "FBPPrefs.h"
 
-static NSString *const kSuiteName = @"com.shajon.fbplus";
+static NSString *const kSuiteName = @"com.iosvn.facebookpv";
 
 @implementation FBPPrefs {
     NSUserDefaults *_defaults;
@@ -44,6 +44,7 @@ static NSString *const kSuiteName = @"com.shajon.fbplus";
         FBPKeyNoSuggestedPages : @YES,
         FBPKeyNoSurveys        : @YES,
         FBPKeyNoCommentProductBanner : @YES,
+        FBPKeyPublicAlias : @YES,
         FBPKeyNoCommentEmojiBar : @YES,
         FBPKeyAllComments      : @YES,
         FBPKeyNoReelsRecommended : @YES,

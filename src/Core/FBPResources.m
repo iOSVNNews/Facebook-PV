@@ -9,7 +9,7 @@
 #import <rootless.h>
 #endif
 
-static NSString *const kBundleName = @"FacebookPlus.bundle";
+static NSString *const kBundleName = @"FacebookPV.bundle";
 
 /// The bundle ships beside the dylib in every packaging layout, so asking the
 /// loader where this code came from finds it whatever the jailbreak root is
@@ -20,7 +20,7 @@ static NSString *FBPBundleBesideCode(void) {
     if (!dladdr((const void *)&FBPBundleBesideCode, &info) || !info.dli_fname) return nil;
     NSString *image = @(info.dli_fname);
     if (image.length == 0) return nil;
-    // <root>/Library/MobileSubstrate/DynamicLibraries/FacebookPlus.dylib
+    // <root>/Library/MobileSubstrate/DynamicLibraries/FacebookPV.dylib
     NSString *library = image.stringByDeletingLastPathComponent
                              .stringByDeletingLastPathComponent
                              .stringByDeletingLastPathComponent;
@@ -29,7 +29,7 @@ static NSString *FBPBundleBesideCode(void) {
         [@"Application Support" stringByAppendingPathComponent:kBundleName]];
 }
 
-@implementation NSBundle (FBPlus)
+@implementation NSBundle (FBPV)
 
 + (NSBundle *)fbp_resourceBundle {
     static NSBundle *bundle;
@@ -42,10 +42,10 @@ static NSString *FBPBundleBesideCode(void) {
 
 #if __has_include(<rootless.h>)
         // Rootless / roothide: the real path is prefixed at build time.
-        [candidates addObject:ROOT_PATH_NS(@"/Library/Application Support/FacebookPlus.bundle")];
+        [candidates addObject:ROOT_PATH_NS(@"/Library/Application Support/FacebookPV.bundle")];
 #endif
-        [candidates addObject:@"/var/jb/Library/Application Support/FacebookPlus.bundle"];
-        [candidates addObject:@"/Library/Application Support/FacebookPlus.bundle"];
+        [candidates addObject:@"/var/jb/Library/Application Support/FacebookPV.bundle"];
+        [candidates addObject:@"/Library/Application Support/FacebookPV.bundle"];
 
         for (NSString *path in candidates) {
             if ([NSFileManager.defaultManager fileExistsAtPath:path]) {
@@ -71,7 +71,7 @@ static NSString *FBPBundleBesideCode(void) {
 
 @end
 
-@implementation UIImage (FBPlus)
+@implementation UIImage (FBPV)
 
 + (UIImage *)fbp_imageNamed:(NSString *)name {
     UIImage *image = [UIImage imageNamed:name

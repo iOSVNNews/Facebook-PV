@@ -7,7 +7,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 
 #define FBPPiPDiag(fmt, ...) FBPLog(@"[pip] " fmt, ##__VA_ARGS__)

@@ -14,7 +14,7 @@
 // inherited CK entry point would need a CKComponentLayout / CKSizeRange ABI
 // this tweak does not declare.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"

@@ -214,7 +214,7 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
         ] mutableCopy];
 
         // Custom logos injected by build.py (its cyan step) show up as extra
-        // "fbplus_" entries in the app's own CFBundleAlternateIcons; discover them
+        // "fbpv_" entries in the app's own CFBundleAlternateIcons; discover them
         // at runtime so they only appear when actually present in the bundle.
         [icons addObjectsFromArray:[self customIconEntries]];
 
@@ -223,7 +223,7 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
     return self;
 }
 
-/// The fbplus_* alternate icons declared in the app's Info.plist, as row models.
+/// The fbpv_* alternate icons declared in the app's Info.plist, as row models.
 /// Empty on any build where no custom logo was injected.
 - (NSArray<NSDictionary *> *)customIconEntries {
     NSDictionary *bundleIcons = NSBundle.mainBundle.infoDictionary[@"CFBundleIcons"];
@@ -232,7 +232,7 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
 
     NSMutableArray<NSDictionary *> *entries = [NSMutableArray array];
     for (NSString *name in alternates) {
-        if (![name hasPrefix:@"fbplus_"]) continue;
+        if (![name hasPrefix:@"fbpv_"]) continue;
         entries[entries.count] = @{ kName : name, kImage : name,
                                     kTitle : [self displayNameForIcon:name] };
     }
@@ -243,9 +243,10 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
     return entries;
 }
 
-/// "fbplus_neon_glow" -> "Neon Glow".
+/// "fbpv_neon_glow" -> "Neon Glow".
 - (NSString *)displayNameForIcon:(NSString *)name {
-    NSString *base = [name substringFromIndex:@"fbplus_".length];
+    if ([name isEqualToString:@"fbpv_Facebook-PV"]) return @"Facebook PV";
+    NSString *base = [name substringFromIndex:@"fbpv_".length];
     base = [base stringByReplacingOccurrencesOfString:@"_" withString:@" "];
     base = [base stringByReplacingOccurrencesOfString:@"-" withString:@" "];
     return base.localizedCapitalizedString;

@@ -131,7 +131,7 @@
 "info.bundleID" = "Bundle Identifier";
 "info.developer" = "Developer Name";
 "info.deviceName" = "Device";
-"info.fbPlusVersion" = "Facebook PV Version";
+"info.fbPVVersion" = "Facebook PV Version";
 "info.fbVersion" = "Facebook Version";
 "info.github" = "GitHub";
 "info.osVersion" = "%@ Version";
@@ -299,6 +299,9 @@
 "row.nocommentbanner.desc" = "Hides the affiliate / product link banner pinned in the comment sheet.";
 "row.nocommentbanner.title" = "Remove Comment Product Banner";
 "row.nocommentemojibar.desc" = "Hides the quick reaction emoji strip above the comment box while commenting.";
+"row.publicalias.title" = "Public nickname";
+"row.publicalias.desc" = "Tap the anonymous label on a post or comment with two fingers to read the nickname shown by Facebook.";
+"publicalias.generic" = "Facebook only shows an anonymous label.";
 "row.nocommentemojibar.title" = "Remove Comment Quick Emoji Bar";
 "row.nogroups.title" = "Remove Group Suggestions";
 "row.nomainstories.desc" = "Hides the main horizontal Stories bar at the very top of the feed.";
@@ -374,4 +377,3 @@
 "vp9.error.undecodable" = "This video couldn’t be read on this iPhone.";
 "vp9.error.unreadable" = "The downloaded video couldn’t be read.";
 "vp9.error.write" = "The encoder rejected a frame.";
-"info.credit" = "Based on Facebook Plus";

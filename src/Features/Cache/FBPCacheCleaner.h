@@ -1,7 +1,7 @@
 // Clears Facebook's on-disk caches and nothing else. The protected-names table
 // in the implementation is the authoritative list of what must survive a sweep.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

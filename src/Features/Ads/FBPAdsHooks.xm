@@ -14,7 +14,7 @@
 // build that renames one degrades just that surface. Everything here is gated on
 // the single "Remove Ads" preference (FBPKeyNoAds) — there is no separate toggle.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"

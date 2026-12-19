@@ -11,7 +11,7 @@
 // same forwarder, so one hook guards every one of them; the commit-level hooks
 // (comment and post) live separately because they are not ComponentKit buttons.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPAlert.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"

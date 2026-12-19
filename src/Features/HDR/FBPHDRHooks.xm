@@ -24,7 +24,7 @@
 // crash the host. Each group installs only when every selector it hooks is
 // present, because hooking a missing selector creates it.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPTrace.h"
 

@@ -1,5 +1,5 @@
 // Trace entry points emit at os_log's default level, so they survive into a
-// `log collect` archive; FBPLog (FBPlus.h) uses NSLog under DEBUG only.
+// `log collect` archive; FBPLog (FBPV.h) uses NSLog under DEBUG only.
 
 #import <Foundation/Foundation.h>
 #import <os/log.h>

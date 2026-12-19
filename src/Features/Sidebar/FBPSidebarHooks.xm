@@ -1,5 +1,5 @@
 // Left side menu ("bookmarks"): hides the rows the user has switched off, and
-// adds the tweak's own "Facebook Plus" row above the menu's first row.
+// adds the tweak's own "Facebook PV" row above the menu's first row.
 //
 // Facebook ships the menu in two renderings and a launch gets one or the other:
 // a Bloks panel (BKCollectionView, BKBloksCollectionCell_SyncUpdates) or a
@@ -21,7 +21,7 @@
 // a subview of the list, and the layout opens the space for it: it reports a
 // content size one row taller and pushes everything from the log-out row down.
 
-#import "FBPlus.h"
+#import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"
@@ -30,7 +30,7 @@
 
 #import <objc/runtime.h>
 
-#pragma mark - Facebook Plus row
+#pragma mark - Facebook PV row
 
 // A menu row is a rounded card inset from the row's edges, holding a 24x24
 // glyph and the label beside it. Measured off the row Facebook draws directly

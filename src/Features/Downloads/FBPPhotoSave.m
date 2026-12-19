@@ -8,7 +8,7 @@ extern NSString *FBPLocalizedString(NSString *key);
 
 static NSError *FBPPhotoDeniedError(void) {
     NSString *message = FBPLocalizedString(@"save.photos.denied");
-    return [NSError errorWithDomain:@"com.shajon.fbplus.photosave"
+    return [NSError errorWithDomain:@"com.iosvn.facebookpv.photosave"
                                code:1
                            userInfo:@{ NSLocalizedDescriptionKey:
                                            message ?: @"save.photos.denied" }];

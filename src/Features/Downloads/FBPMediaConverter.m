@@ -12,7 +12,7 @@
 #import "FBPMediaConverter.h"
 
 #import "FBPDav1dBridge.h"
-#import "FBPlus.h"
+#import "FBPV.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <CoreMedia/CoreMedia.h>
@@ -20,7 +20,7 @@
 #import <VideoToolbox/VideoToolbox.h>
 #import <stdatomic.h>
 
-NSString *const FBPMediaConverterErrorDomain = @"com.shajon.fbplus.converter";
+NSString *const FBPMediaConverterErrorDomain = @"com.iosvn.facebookpv.converter";
 
 #pragma mark - Error construction
 
@@ -394,11 +394,11 @@ static void FBPConvertEnsureRegistry(void) {
         _progress = [progress copy];
         _completion = [completion copy];
 
-        _controlQueue = dispatch_queue_create("com.shajon.fbplus.converter.control",
+        _controlQueue = dispatch_queue_create("com.iosvn.facebookpv.converter.control",
                                               DISPATCH_QUEUE_SERIAL);
-        _videoQueue = dispatch_queue_create("com.shajon.fbplus.converter.video",
+        _videoQueue = dispatch_queue_create("com.iosvn.facebookpv.converter.video",
                                             DISPATCH_QUEUE_SERIAL);
-        _audioQueue = dispatch_queue_create("com.shajon.fbplus.converter.audio",
+        _audioQueue = dispatch_queue_create("com.iosvn.facebookpv.converter.audio",
                                             DISPATCH_QUEUE_SERIAL);
 
         _lastReportedPercent = -1;
