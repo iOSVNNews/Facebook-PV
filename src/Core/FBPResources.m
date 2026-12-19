@@ -99,23 +99,30 @@ UIColor *FBPTintColor(void) {
     static UIColor *tint;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        tint = [UIColor colorWithRed:0.710 green:0.855 blue:0.988 alpha:1.0]; // #B5DAFC
+        tint = [UIColor colorWithRed:1.0 green:106.0/255.0 blue:19.0/255.0 alpha:1.0]; // #FF6A13 iOSVN orange (M7C10)
     });
     return tint;
 }
 
-UIColor *FBPPanelColor(void) { return UIColor.blackColor; }
+UIColor *FBPPanelColor(void) {
+    static UIColor *panel;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        panel = [UIColor colorWithRed:17.0/255.0 green:17.0/255.0 blue:19.0/255.0 alpha:1.0]; // #111113 charcoal
+    });
+    return panel;
+}
 
 UIColor *FBPCardColor(void) {
     static UIColor *card;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        card = [UIColor colorWithRed:28.0/255.0 green:28.0/255.0 blue:30.0/255.0 alpha:1.0]; // #1C1C1E
+        card = [UIColor colorWithRed:27.0/255.0 green:27.0/255.0 blue:31.0/255.0 alpha:1.0]; // #1B1B1F surface
     });
     return card;
 }
 
-UIColor *FBPIconColor(void) { return UIColor.whiteColor; }
+UIColor *FBPIconColor(void) { return FBPTintColor(); }
 
 #pragma mark - Navigation bar
 

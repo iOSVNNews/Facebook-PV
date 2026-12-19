@@ -46,8 +46,10 @@ FacebookPlus_FILES = \
 	src/Features/Comments/FBPCommentHooks.xm \
 	src/Features/Reels/FBPReelsSurveyHooks.xm \
 	src/Features/Reels/FBPReelsMidCardHooks.xm \
+	src/Features/Reels/FBPReelsAutoScrollHooks.xm \
 	src/Features/Reels/FBPReelsOverlayHooks.xm \
 	src/Features/Stories/FBPStoryHooks.xm \
+	src/Features/Stories/FBPLongStorySplitter.m \
 	src/Features/Sidebar/FBPSidebarHooks.xm \
 	src/Features/Confirmation/FBPConfirmHooks.xm \
 	src/Features/Confirmation/FBPActionConfirm.mm \

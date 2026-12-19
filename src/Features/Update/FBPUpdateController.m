@@ -84,9 +84,9 @@ static const CGFloat kButtonHeight = 54.0;
 - (void)buildBackground {
     CAGradientLayer *gradient = [CAGradientLayer layer];
     gradient.colors = @[
-        (id)[UIColor colorWithRed:0.07 green:0.11 blue:0.20 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0.02 green:0.03 blue:0.06 alpha:1.0].CGColor,
-        (id)UIColor.blackColor.CGColor,
+        (id)[UIColor colorWithRed:0.20 green:0.09 blue:0.03 alpha:1.0].CGColor,   // warm iOSVN glow
+        (id)[UIColor colorWithRed:0.08 green:0.08 blue:0.09 alpha:1.0].CGColor,
+        (id)[UIColor colorWithRed:17.0/255.0 green:17.0/255.0 blue:19.0/255.0 alpha:1.0].CGColor,
     ];
     gradient.locations = @[@0.0, @0.55, @1.0];
     [self.view.layer insertSublayer:gradient atIndex:0];

@@ -375,3 +375,16 @@
 "vp9.error.unreadable" = "The downloaded video couldn’t be read.";
 "vp9.error.write" = "The encoder rejected a frame.";
 "info.credit" = "Based on Facebook Plus";
+"row.reelsautoscroll.title" = "Auto-scroll Reels";
+"row.reelsautoscroll.desc" = "Moves on to the next reel when the current one ends. Uses Facebook's own auto-scroll; switch it per reel from the reel's … menu.";
+"row.blockcalls.title" = "Block Incoming Calls";
+"row.blockcalls.desc" = "Stops Facebook ringing for calls, so they ring in Messenger only. Off by default. Reopen the app after changing.";
+"row.longstory.title" = "Split a Long Video for Stories";
+"row.longstory.desc" = "Pick a long video: it is cut into 60-second parts at full quality and saved to Photos in order.";
+"footer.longstory" = "Facebook caps a story video’s length. Add the saved parts to one story together, in order, to post the whole clip.";
+"longstory.preparing" = "Preparing video…";
+"longstory.progress" = "Splitting part %ld of %ld…";
+"longstory.done" = "Saved %ld parts to Photos. Add them to your story in order.";
+"longstory.short" = "This video is 60 seconds or shorter: post it as it is.";
+"longstory.failed" = "Couldn’t split this video.";
+"longstory.cancelled" = "No video selected.";

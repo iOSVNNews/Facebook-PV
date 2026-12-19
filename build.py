@@ -161,6 +161,7 @@ class IconPlist:
     VARIANT_SUFFIXES = ("@2x", "@3x", "-iPad@2x", "-iPadPro@2x")
 
     def __init__(self, paths):
+        self.paths = paths
         self.logo_dir = paths.logo_dir
 
     def _read_info(self, target):
@@ -189,6 +190,10 @@ class IconPlist:
             icons[stem] = files
         return icons
 
+    def primary_icon_files(self):
+        folder = self.paths.root / "resources" / "icon"
+        return sorted(str(p) for p in folder.glob("FBPVIcon*.png"))
+
     def build(self, target):
         info = self._read_info(target)
         custom = self._discover_icons()
@@ -202,6 +207,11 @@ class IconPlist:
             alternates = icons.setdefault("CFBundleAlternateIcons", {})
             for base, files in custom.items():
                 alternates[base] = {"CFBundleIconFiles": files, "UIPrerenderedIcon": False}
+            # Facebook PV: our own home-screen icon. APP_ICON=0 keeps Facebook's.
+            if os.environ.get("APP_ICON", "1") != "0" and self.primary_icon_files():
+                files = ["FBPVIcon60x60"] if key == "CFBundleIcons" else ["FBPVIcon60x60", "FBPVIcon76x76", "FBPVIcon83.5x83.5"]
+                icons["CFBundlePrimaryIcon"] = {"CFBundleIconFiles": files,
+                                                "CFBundleIconName": "FBPVIcon"}
             merged[key] = icons
         if not merged:
             raise SystemExit("error: target Info.plist has no CFBundleIcons — cannot register alternates")
@@ -702,6 +712,9 @@ class IpaInjector:
         # extension(s).
         inject = [str(rootless_deb)]
         inject += [str(logo) for logo in logos]
+        # Facebook PV primary icon PNGs, named in the merged CFBundlePrimaryIcon.
+        if os.environ.get("APP_ICON", "1") != "0":
+            inject += IconPlist(self.paths).primary_icon_files()
         inject += [str(appex) for appex in plugins]
         # A --debug IPA always carries the on-device inspector. FLEX_DEB=<path to
         # a .deb> picks which build of it, and is the only way to get one into a

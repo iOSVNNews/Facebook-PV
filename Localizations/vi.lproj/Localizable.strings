@@ -341,3 +341,16 @@
 "vp9.error.unreadable" = "Không đọc được video đã tải.";
 "vp9.error.write" = "Bộ mã hóa đã từ chối một khung hình.";
 "info.credit" = "Dựa trên Facebook Plus";
+"row.reelsautoscroll.title" = "Tự lướt Reels";
+"row.reelsautoscroll.desc" = "Hết video thì tự chuyển sang reel tiếp theo. Dùng tính năng tự lướt có sẵn của Facebook; bật/tắt nhanh trong menu … của reel.";
+"row.blockcalls.title" = "Chặn cuộc gọi đến";
+"row.blockcalls.desc" = "Facebook không đổ chuông khi có cuộc gọi, để cuộc gọi chỉ đổ về Messenger. Mặc định tắt. Đổi xong hãy mở lại app.";
+"row.longstory.title" = "Chia video dài cho Tin";
+"row.longstory.desc" = "Chọn một video dài: tự cắt thành các đoạn 60 giây, giữ nguyên chất lượng, lưu vào Ảnh theo thứ tự.";
+"footer.longstory" = "Facebook giới hạn độ dài video trong Tin. Chọn tất cả các đoạn đã lưu cùng lúc, đúng thứ tự, để đăng trọn clip.";
+"longstory.preparing" = "Đang chuẩn bị video…";
+"longstory.progress" = "Đang cắt đoạn %ld / %ld…";
+"longstory.done" = "Đã lưu %ld đoạn vào Ảnh. Vào Tin chọn các đoạn theo thứ tự.";
+"longstory.short" = "Video này không quá 60 giây, đăng thẳng được.";
+"longstory.failed" = "Không chia được video này.";
+"longstory.cancelled" = "Chưa chọn video.";

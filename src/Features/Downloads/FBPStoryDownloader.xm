@@ -809,6 +809,46 @@ static void FBPStoryCaptureCurrentVideo(id controller, id mediaView) {
     });
 }
 
+/// Facebook PV: the shown URL is sized for the screen. Look for the original
+/// rendition the model carries (Facebook 590 exposes -imageOriginal) on the
+/// media view, the controller and the models they hold. Read-only, guarded
+/// getters; nil means "keep the shown URL".
+static NSURL *FBPStoryURLFromValue(id value) {
+    if ([value isKindOfClass:NSURL.class]) return value;
+    if ([value isKindOfClass:NSString.class]) return [NSURL URLWithString:value];
+    for (NSString *key in @[@"uri", @"url", @"URL", @"imageURL"]) {
+        id inner = FBPStoryObjectGetter(value, key);
+        if ([inner isKindOfClass:NSURL.class]) return inner;
+        if ([inner isKindOfClass:NSString.class]) return [NSURL URLWithString:inner];
+    }
+    return nil;
+}
+
+static NSURL *FBPStoryOriginalPhotoURL(id controller, id mediaView) {
+    NSMutableArray *holders = [NSMutableArray array];
+    for (id root in @[mediaView ?: NSNull.null, controller ?: NSNull.null]) {
+        if (root == NSNull.null) continue;
+        [holders addObject:root];
+        for (NSString *key in @[@"photo", @"media", @"model", @"storyMedia",
+                                @"snack", @"currentMedia", @"mediaModel", @"image"]) {
+            id child = FBPStoryObjectGetter(root, key);
+            if (child) [holders addObject:child];
+        }
+    }
+    for (id holder in holders) {
+        for (NSString *key in @[@"imageOriginal", @"originalImage", @"imageOriginalURL",
+                                @"originalImageURL", @"imageHighRes", @"highResImage"]) {
+            NSURL *url = FBPStoryURLFromValue(FBPStoryObjectGetter(holder, key));
+            if (url && [url.scheme.lowercaseString hasPrefix:@"http"]) {
+                FBPStoryLog(@"photo original via -%@ on %@", key,
+                            NSStringFromClass([holder class]));
+                return url;
+            }
+        }
+    }
+    return nil;
+}
+
 static void FBPStoryCaptureCurrentPhoto(id controller, id mediaView) {
     Class photoClass = objc_getClass("FBSnacksPhotoView");
     if (!photoClass || !mediaView || ![mediaView isKindOfClass:photoClass]) return;
@@ -818,6 +858,9 @@ static void FBPStoryCaptureCurrentPhoto(id controller, id mediaView) {
     NSURL *url = nil;
     if ([raw isKindOfClass:NSURL.class]) url = raw;
     else if ([raw isKindOfClass:NSString.class]) url = [NSURL URLWithString:raw];
+
+    NSURL *original = FBPStoryOriginalPhotoURL(controller, mediaView);
+    if (original) url = original;
 
     if (!url || ![url.scheme.lowercaseString hasPrefix:@"http"]) {
         FBPStoryLog(@"photo Story has no direct HTTP media URL: %@", raw);
