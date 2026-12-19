@@ -10,7 +10,6 @@
 
 // The .deb lives on GitHub Releases; the patched .ipa lives on Telegram. The
 // GitHub URL is resolved at tap time to whichever owner is live.
-static NSString *const kTelegramURL = @"https://t.me/longdzqua";
 
 static const CGFloat kLogoSize     = 46.0;
 static const CGFloat kSideMargin   = 24.0;
@@ -190,13 +189,10 @@ static const CGFloat kButtonHeight = 54.0;
     // GitHub on top, Telegram below, then Later — all the same card-box style.
     UIButton *github = [self cardButtonWithImage:@"github" title:FBPL(@"update.github")
                                        tintImage:YES action:@selector(openGitHub)];
-    UIButton *telegram = [self cardButtonWithImage:@"telegram" title:FBPL(@"update.telegram")
-                                         tintImage:NO action:@selector(openTelegram)];
     UIButton *later = [self cardButtonWithImage:nil title:FBPL(@"update.later")
                                       tintImage:NO action:@selector(dismissTapped)];
 
     [bar addSubview:github];
-    [bar addSubview:telegram];
     [bar addSubview:later];
 
     [NSLayoutConstraint activateConstraints:@[
@@ -210,12 +206,8 @@ static const CGFloat kButtonHeight = 54.0;
         [github.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-kSideMargin],
         [github.heightAnchor constraintEqualToConstant:kButtonHeight],
 
-        [telegram.topAnchor constraintEqualToAnchor:github.bottomAnchor constant:12],
-        [telegram.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:kSideMargin],
-        [telegram.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-kSideMargin],
-        [telegram.heightAnchor constraintEqualToConstant:kButtonHeight],
 
-        [later.topAnchor constraintEqualToAnchor:telegram.bottomAnchor constant:12],
+        [later.topAnchor constraintEqualToAnchor:github.bottomAnchor constant:12],
         [later.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:kSideMargin],
         [later.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-kSideMargin],
         [later.heightAnchor constraintEqualToConstant:kButtonHeight],
@@ -274,7 +266,6 @@ static const CGFloat kButtonHeight = 54.0;
 
 #pragma mark - Actions
 
-- (void)openTelegram { [self openURLString:kTelegramURL]; }
 - (void)openGitHub   { [self openURLString:[FBPUpdateChecker githubReleasesURL]]; }
 - (void)dismissTapped { [self dismissViewControllerAnimated:YES completion:nil]; }
 

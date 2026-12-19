@@ -37,7 +37,7 @@ static OSStatus (*origSecItemDelete)(CFDictionaryRef query);
 // Shared with FBPNotifyBridge.dylib, which compiles this with neither UIKit
 // nor the settings code on its include path, so the preference comes straight
 // from the defaults suite. Mirrors FBPPrefs.m and FBPV.m — keep in step.
-static NSString *const kPrefsSuite = @"com.iosvn.facebookpv";
+static NSString *const kPrefsSuite = @"com.iosvn.facebookpv.prefs";
 static NSString *const kPrefKeychainRebind = @"keychainRebind";
 static NSString *const kPrefsDidChange = @"FBPVSettingsDidChangeNotification";
 

@@ -3,7 +3,7 @@
 
 #import "FBPPrefs.h"
 
-static NSString *const kSuiteName = @"com.iosvn.facebookpv";
+static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
 
 @implementation FBPPrefs {
     NSUserDefaults *_defaults;
@@ -31,7 +31,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv";
         FBPKeyNoAds            : @YES,
         // Off: which suggested posts are worth seeing is a matter of taste, so
         // the choice stays the user's rather than one the tweak makes for them.
-        FBPKeyNoRecs           : @NO,
+        FBPKeyNoRecs           : @YES,   // Facebook PV: suggested posts hidden by default
         FBPKeyNoPYMK           : @YES,
         FBPKeyNoReels          : @YES,
         FBPKeyNoStories        : @YES,

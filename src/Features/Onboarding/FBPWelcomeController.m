@@ -1,426 +1,312 @@
-// First-run welcome screen: the logo and product name, a short feature list with
-// custom glyphs, contact buttons, a "don't show again" toggle, and a primary
-// button that dismisses. Shown once on launch and again on demand from Settings.
+// Facebook PV welcome screen — its own design in the iOSVN / M7C10 palette:
+// charcoal page with a warm orange glow, the orange app mark, feature cards
+// with orange icon tiles, and an orange gradient "Get started" button. Every
+// string goes through FBPL (Vietnamese by default, English on request). No
+// personal links.
 
 #import "FBPWelcomeController.h"
-#import "FBPUpdateChecker.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import "FBPSheet.h"
 
-static NSString *const kTelegramURL = @"https://t.me/longdzqua";
+static UIColor *FBPWColor(uint32_t hex, CGFloat alpha) {
+    return [UIColor colorWithRed:((hex >> 16) & 0xFF) / 255.0
+                           green:((hex >> 8) & 0xFF) / 255.0
+                            blue:(hex & 0xFF) / 255.0
+                           alpha:alpha];
+}
 
-static const CGFloat kLogoSize      = 46.0;
-static const CGFloat kGlyphColumn   = 52.0;
-static const CGFloat kSideMargin    = 24.0;
-static const CGFloat kButtonHeight  = 54.0;
+@interface FBPWelcomeGradientButton : UIButton
+@property (nonatomic, strong) CAGradientLayer *gradient;
+@end
+
+@implementation FBPWelcomeGradientButton
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        _gradient = [CAGradientLayer layer];
+        _gradient.colors = @[(id)FBPWColor(0xFFA31A, 1).CGColor, (id)FBPWColor(0xFF4D00, 1).CGColor];
+        _gradient.startPoint = CGPointMake(0, 0);
+        _gradient.endPoint = CGPointMake(1, 1);
+        _gradient.cornerRadius = 16;
+        _gradient.cornerCurve = kCACornerCurveContinuous;
+        [self.layer insertSublayer:_gradient atIndex:0];
+    }
+    return self;
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    self.gradient.frame = self.bounds;
+}
+- (void)setHighlighted:(BOOL)highlighted {
+    [super setHighlighted:highlighted];
+    self.alpha = highlighted ? 0.82 : 1.0;
+}
+@end
 
 @interface FBPWelcomeController ()
-@property (nonatomic, strong) CAGradientLayer *backgroundGradient;
 @property (nonatomic, strong) UISwitch *dontShowSwitch;
+@property (nonatomic, strong) CAGradientLayer *glow;
 @end
 
 @implementation FBPWelcomeController
 
 + (void)presentIfNeeded {
     if (FBPEnabled(FBPKeyIntroduced)) return;
-
-    // Give Facebook's own launch UI time to settle; presenting during
-    // -didFinishLaunching lands on a controller that is about to be replaced.
+    // Let Facebook's own launch UI settle first.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{
-        [self present];
-    });
+                   dispatch_get_main_queue(), ^{ [self present]; });
 }
 
 + (void)present {
     UIViewController *host = [FBPSheetPresenter topViewController];
     while (host.presentedViewController) host = host.presentedViewController;
     if (!host) return;
-
     FBPWelcomeController *welcome = [[FBPWelcomeController alloc] init];
     welcome.modalPresentationStyle = UIModalPresentationOverFullScreen;
     [host presentViewController:welcome animated:YES completion:nil];
 }
 
+#pragma mark - Layout
+
 - (void)viewDidLoad {
     [super viewDidLoad];
-
-    // A self-contained dark look, independent of the app's current appearance.
-    // The colours below are pinned (static white / white-alpha, not the dynamic
-    // UIColor.whiteColor) so toggling the host app's light/dark/OLED setting
-    // never repaints this screen; the override style only fixes the UISwitch.
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
-    self.view.backgroundColor = UIColor.blackColor;
+    self.view.backgroundColor = FBPWColor(0x111113, 1);
 
-    [self buildBackground];
+    // Warm glow from the top, as on M7C10's screens.
+    _glow = [CAGradientLayer layer];
+    _glow.type = kCAGradientLayerRadial;
+    _glow.colors = @[(id)FBPWColor(0xFF6A13, 0.30).CGColor, (id)FBPWColor(0xFF6A13, 0.0).CGColor];
+    _glow.startPoint = CGPointMake(0.5, 0.0);
+    _glow.endPoint = CGPointMake(1.15, 0.55);
+    [self.view.layer addSublayer:_glow];
 
     UIScrollView *scroll = [[UIScrollView alloc] init];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
     scroll.showsVerticalScrollIndicator = NO;
+    scroll.alwaysBounceVertical = YES;
     [self.view addSubview:scroll];
 
-    UIStackView *content = [[UIStackView alloc] init];
-    content.axis = UILayoutConstraintAxisVertical;
-    content.alignment = UIStackViewAlignmentFill;
-    content.spacing = 20;
-    content.translatesAutoresizingMaskIntoConstraints = NO;
-    [scroll addSubview:content];
+    UIStackView *stack = [[UIStackView alloc] init];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 12;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [scroll addSubview:stack];
 
-    [content addArrangedSubview:[self headerView]];
-    [content setCustomSpacing:30 afterView:content.arrangedSubviews.lastObject];
+    [stack addArrangedSubview:[self heroView]];
+    [stack setCustomSpacing:26 afterView:stack.arrangedSubviews.lastObject];
 
-    for (NSDictionary *page in [self pages]) {
-        [content addArrangedSubview:[self featureRowWithImage:page[@"image"]
-                                                        title:page[@"title"]
-                                                  description:page[@"desc"]]];
-    }
+    NSArray<NSArray<NSString *> *> *features = @[
+        @[@"nosign",                   @"welcome.f1.title", @"welcome.f1.desc"],
+        @[@"arrow.down.circle.fill",   @"welcome.f2.title", @"welcome.f2.desc"],
+        @[@"eye.slash.fill",           @"welcome.f3.title", @"welcome.f3.desc"],
+        @[@"play.square.stack.fill",   @"welcome.f4.title", @"welcome.f4.desc"],
+        @[@"slider.horizontal.3",      @"welcome.f5.title", @"welcome.f5.desc"],
+    ];
+    for (NSArray<NSString *> *f in features)
+        [stack addArrangedSubview:[self cardWithSymbol:f[0] title:FBPL(f[1]) detail:FBPL(f[2])]];
+    [stack setCustomSpacing:20 afterView:stack.arrangedSubviews.lastObject];
 
-    UIView *bottom = [self bottomBar];
-    [self.view addSubview:bottom];
+    [stack addArrangedSubview:[self dontShowCard]];
 
+    FBPWelcomeGradientButton *start = [[FBPWelcomeGradientButton alloc] init];
+    [start setTitle:FBPL(@"welcome.start") forState:UIControlStateNormal];
+    [start setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    start.titleLabel.font = FBPFont(17, UIFontWeightBold);
+    [start addTarget:self action:@selector(continueTapped) forControlEvents:UIControlEventTouchUpInside];
+    [start.heightAnchor constraintEqualToConstant:54].active = YES;
+    [stack addArrangedSubview:start];
+
+    UILabel *foot = [[UILabel alloc] init];
+    foot.text = FBPL(@"welcome.footer");
+    foot.font = FBPFont(12, UIFontWeightRegular);
+    foot.textColor = FBPWColor(0xA8A8B3, 1);
+    foot.textAlignment = NSTextAlignmentCenter;
+    foot.numberOfLines = 0;
+    [stack addArrangedSubview:foot];
+
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [scroll.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [scroll.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
         [scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [scroll.bottomAnchor constraintEqualToAnchor:bottom.topAnchor],
-
-        [content.topAnchor constraintEqualToAnchor:scroll.topAnchor constant:28],
-        [content.bottomAnchor constraintEqualToAnchor:scroll.bottomAnchor constant:-24],
-        [content.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:kSideMargin],
-        [content.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-kSideMargin],
-
-        [bottom.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [bottom.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [bottom.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:28],
+        [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],
+        [stack.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:20],
+        [stack.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-20],
+        [stack.widthAnchor constraintLessThanOrEqualToConstant:560],
+        [stack.topAnchor constraintGreaterThanOrEqualToAnchor:safe.topAnchor constant:12],
     ]];
 }
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    self.backgroundGradient.frame = self.view.bounds;
+    self.glow.frame = CGRectMake(0, 0, self.view.bounds.size.width, 420);
 }
 
-#pragma mark - Background
+- (UIView *)heroView {
+    UIView *hero = [[UIView alloc] init];
 
-- (void)buildBackground {
-    // A deep, tinted top fading to black — a branded backdrop rather than a plain
-    // blur, with a faint accent glow up top.
-    CAGradientLayer *gradient = [CAGradientLayer layer];
-    gradient.colors = @[
-        (id)[UIColor colorWithRed:0.20 green:0.09 blue:0.03 alpha:1.0].CGColor,   // warm iOSVN glow
-        (id)[UIColor colorWithRed:0.08 green:0.08 blue:0.09 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:17.0/255.0 green:17.0/255.0 blue:19.0/255.0 alpha:1.0].CGColor,
-    ];
-    gradient.locations = @[@0.0, @0.55, @1.0];
-    [self.view.layer insertSublayer:gradient atIndex:0];
-    self.backgroundGradient = gradient;
-}
+    UIImageView *logo = [[UIImageView alloc] initWithImage:
+        [[UIImage fbp_imageNamed:@"logo"] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal]];
+    logo.translatesAutoresizingMaskIntoConstraints = NO;
+    logo.layer.cornerRadius = 24;
+    logo.layer.cornerCurve = kCACornerCurveContinuous;
+    logo.clipsToBounds = YES;
+    [hero addSubview:logo];
 
-#pragma mark - Header
-
-- (UIView *)headerView {
-    UIStackView *row = [[UIStackView alloc] init];
-    row.axis = UILayoutConstraintAxisHorizontal;
-    row.alignment = UIStackViewAlignmentCenter;
-    row.spacing = 12;
-
-    UIImage *logo = [[UIImage imageNamed:@"logo"
-                               inBundle:NSBundle.fbp_resourceBundle
-          compatibleWithTraitCollection:nil]
-                       imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
-    if (logo) {
-        UIImageView *logoView = [[UIImageView alloc] initWithImage:logo];
-        logoView.contentMode = UIViewContentModeScaleAspectFit;
-        logoView.layer.cornerRadius = 10;
-        logoView.layer.cornerCurve = kCACornerCurveContinuous;
-        logoView.clipsToBounds = YES;
-        logoView.translatesAutoresizingMaskIntoConstraints = NO;
-        [NSLayoutConstraint activateConstraints:@[
-            [logoView.widthAnchor constraintEqualToConstant:kLogoSize],
-            [logoView.heightAnchor constraintEqualToConstant:kLogoSize],
-        ]];
-        [row addArrangedSubview:logoView];
-    }
+    UILabel *hello = [[UILabel alloc] init];
+    hello.translatesAutoresizingMaskIntoConstraints = NO;
+    hello.text = FBPL(@"welcome.hello");
+    hello.font = FBPFont(15, UIFontWeightMedium);
+    hello.textColor = FBPWColor(0xA8A8B3, 1);
+    [hero addSubview:hello];
 
     UILabel *name = [[UILabel alloc] init];
-    // Facebook PV: name plus the "Made in Vietnam" line, iOSVN palette.
-    NSMutableAttributedString *nameText = [[NSMutableAttributedString alloc]
-        initWithString:@"Facebook PV"
-            attributes:@{ NSFontAttributeName : [UIFont systemFontOfSize:30 weight:UIFontWeightBold],
-                          NSForegroundColorAttributeName : UIColor.whiteColor }];
-    [nameText appendAttributedString:[[NSAttributedString alloc]
-        initWithString:@"\nMade in Vietnam 🇻🇳"
-            attributes:@{ NSFontAttributeName : [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold],
-                          NSForegroundColorAttributeName : FBPTintColor() }]];
-    name.numberOfLines = 2;
-    name.attributedText = nameText;
-    [row addArrangedSubview:name];
+    name.translatesAutoresizingMaskIntoConstraints = NO;
+    name.text = @"Facebook PV";
+    name.font = FBPFont(32, UIFontWeightHeavy);
+    name.textColor = UIColor.whiteColor;
+    [hero addSubview:name];
 
-    // Wrap so the logo+name group is centred as a unit.
-    UIView *wrap = [[UIView alloc] init];
-    row.translatesAutoresizingMaskIntoConstraints = NO;
-    [wrap addSubview:row];
-    [NSLayoutConstraint activateConstraints:@[
-        [row.centerXAnchor constraintEqualToAnchor:wrap.centerXAnchor],
-        [row.topAnchor constraintEqualToAnchor:wrap.topAnchor],
-        [row.bottomAnchor constraintEqualToAnchor:wrap.bottomAnchor],
-        [row.leadingAnchor constraintGreaterThanOrEqualToAnchor:wrap.leadingAnchor],
-        [row.trailingAnchor constraintLessThanOrEqualToAnchor:wrap.trailingAnchor],
-    ]];
-    return wrap;
-}
-
-#pragma mark - Feature rows
-
-- (UIView *)featureRowWithImage:(NSString *)imageName
-                          title:(NSString *)title
-                    description:(NSString *)description {
-    UIView *rowView = [[UIView alloc] init];
-
-    UIImageView *glyph = [[UIImageView alloc] initWithImage:[UIImage fbp_imageNamed:imageName]];
-    glyph.contentMode = UIViewContentModeScaleAspectFit;
-    glyph.tintColor = UIColor.whiteColor;
-    glyph.translatesAutoresizingMaskIntoConstraints = NO;
-    [rowView addSubview:glyph];
-
-    UILabel *titleLabel = [[UILabel alloc] init];
-    titleLabel.text = title;
-    titleLabel.font = [UIFont systemFontOfSize:19 weight:UIFontWeightSemibold];
-    titleLabel.textColor = UIColor.whiteColor;
-    titleLabel.numberOfLines = 0;
-    titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    [rowView addSubview:titleLabel];
-
-    UILabel *descLabel = [[UILabel alloc] init];
-    descLabel.text = description;
-    descLabel.font = [UIFont systemFontOfSize:15];
-    descLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.62];
-    descLabel.numberOfLines = 0;
-    descLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    [rowView addSubview:descLabel];
-
-    [NSLayoutConstraint activateConstraints:@[
-        [glyph.leadingAnchor constraintEqualToAnchor:rowView.leadingAnchor],
-        [glyph.widthAnchor constraintEqualToConstant:kGlyphColumn],
-        [glyph.heightAnchor constraintEqualToConstant:34],
-        [glyph.topAnchor constraintEqualToAnchor:rowView.topAnchor constant:3],
-
-        [titleLabel.leadingAnchor constraintEqualToAnchor:glyph.trailingAnchor constant:10],
-        [titleLabel.trailingAnchor constraintEqualToAnchor:rowView.trailingAnchor],
-        [titleLabel.topAnchor constraintEqualToAnchor:rowView.topAnchor],
-
-        [descLabel.leadingAnchor constraintEqualToAnchor:titleLabel.leadingAnchor],
-        [descLabel.trailingAnchor constraintEqualToAnchor:rowView.trailingAnchor],
-        [descLabel.topAnchor constraintEqualToAnchor:titleLabel.bottomAnchor constant:3],
-        [descLabel.bottomAnchor constraintEqualToAnchor:rowView.bottomAnchor],
-    ]];
-    return rowView;
-}
-
-#pragma mark - Bottom bar
-
-- (UIView *)bottomBar {
     UIView *bar = [[UIView alloc] init];
-    bar.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.35];
     bar.translatesAutoresizingMaskIntoConstraints = NO;
+    CAGradientLayer *barGradient = [CAGradientLayer layer];
+    barGradient.colors = @[(id)FBPWColor(0xFFA31A, 1).CGColor, (id)FBPWColor(0xFF4D00, 1).CGColor];
+    barGradient.startPoint = CGPointMake(0, 0.5);
+    barGradient.endPoint = CGPointMake(1, 0.5);
+    barGradient.frame = CGRectMake(0, 0, 52, 4);
+    barGradient.cornerRadius = 2;
+    [bar.layer addSublayer:barGradient];
+    [hero addSubview:bar];
 
-    UIView *hairline = [[UIView alloc] init];
-    hairline.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.12];
-    hairline.translatesAutoresizingMaskIntoConstraints = NO;
-    [bar addSubview:hairline];
-
-    // Card 1 — a dedicated card for the "don't show again" toggle.
-    UIView *toggleCard = [self cardView];
-    [bar addSubview:toggleCard];
-
-    UILabel *dontShowLabel = [[UILabel alloc] init];
-    dontShowLabel.text = @"Don't show this popup again";
-    dontShowLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
-    dontShowLabel.textColor = UIColor.whiteColor;
-    dontShowLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    [toggleCard addSubview:dontShowLabel];
-
-    _dontShowSwitch = [[UISwitch alloc] init];
-    _dontShowSwitch.onTintColor = FBPTintColor();
-    _dontShowSwitch.on = NO;
-    _dontShowSwitch.translatesAutoresizingMaskIntoConstraints = NO;
-    [toggleCard addSubview:_dontShowSwitch];
-
-    // Card 2 — a separate card holding the two contact buttons, split down the middle.
-    UIView *footerCard = [self cardView];
-    [bar addSubview:footerCard];
-
-    UIButton *telegram = [self contactButtonWithImage:@"telegram" title:@"Telegram"
-                                             tintImage:NO action:@selector(openTelegram)];
-    UIButton *github = [self contactButtonWithImage:@"github" title:@"GitHub"
-                                          tintImage:YES action:@selector(openGitHub)];
-    [footerCard addSubview:telegram];
-    [footerCard addSubview:github];
-
-    UIView *divider = [[UIView alloc] init];
-    divider.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.14];
-    divider.translatesAutoresizingMaskIntoConstraints = NO;
-    [footerCard addSubview:divider];
-
-    // Primary button.
-    UIButton *continueButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    [continueButton setTitle:@"Get Started" forState:UIControlStateNormal];
-    continueButton.titleLabel.font = [UIFont systemFontOfSize:18 weight:UIFontWeightSemibold];
-    [continueButton setTitleColor:UIColor.whiteColor
-                         forState:UIControlStateNormal];
-    continueButton.backgroundColor = FBPTintColor();
-    continueButton.layer.cornerRadius = kButtonHeight / 2.0;
-    continueButton.layer.cornerCurve = kCACornerCurveContinuous;
-    continueButton.translatesAutoresizingMaskIntoConstraints = NO;
-    [continueButton addTarget:self action:@selector(continueTapped)
-             forControlEvents:UIControlEventTouchUpInside];
-    [bar addSubview:continueButton];
+    UILabel *tagline = [[UILabel alloc] init];
+    tagline.translatesAutoresizingMaskIntoConstraints = NO;
+    tagline.text = FBPL(@"welcome.tagline");
+    tagline.font = FBPFont(14, UIFontWeightSemibold);
+    tagline.textColor = FBPWColor(0xFF6A13, 1);
+    [hero addSubview:tagline];
 
     [NSLayoutConstraint activateConstraints:@[
-        [hairline.topAnchor constraintEqualToAnchor:bar.topAnchor],
-        [hairline.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor],
-        [hairline.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor],
-        [hairline.heightAnchor constraintEqualToConstant:1.0 / UIScreen.mainScreen.scale],
-
-        // Toggle card.
-        [toggleCard.topAnchor constraintEqualToAnchor:bar.topAnchor constant:16],
-        [toggleCard.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:kSideMargin],
-        [toggleCard.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-kSideMargin],
-        [toggleCard.heightAnchor constraintEqualToConstant:56],
-
-        [dontShowLabel.leadingAnchor constraintEqualToAnchor:toggleCard.leadingAnchor constant:16],
-        [dontShowLabel.centerYAnchor constraintEqualToAnchor:toggleCard.centerYAnchor],
-        [_dontShowSwitch.trailingAnchor constraintEqualToAnchor:toggleCard.trailingAnchor constant:-16],
-        [_dontShowSwitch.centerYAnchor constraintEqualToAnchor:toggleCard.centerYAnchor],
-        [_dontShowSwitch.leadingAnchor constraintGreaterThanOrEqualToAnchor:dontShowLabel.trailingAnchor constant:8],
-
-        // Footer card.
-        [footerCard.topAnchor constraintEqualToAnchor:toggleCard.bottomAnchor constant:12],
-        [footerCard.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:kSideMargin],
-        [footerCard.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-kSideMargin],
-        [footerCard.heightAnchor constraintEqualToConstant:56],
-
-        [telegram.leadingAnchor constraintEqualToAnchor:footerCard.leadingAnchor],
-        [telegram.topAnchor constraintEqualToAnchor:footerCard.topAnchor],
-        [telegram.bottomAnchor constraintEqualToAnchor:footerCard.bottomAnchor],
-        [telegram.trailingAnchor constraintEqualToAnchor:footerCard.centerXAnchor],
-
-        [github.trailingAnchor constraintEqualToAnchor:footerCard.trailingAnchor],
-        [github.topAnchor constraintEqualToAnchor:footerCard.topAnchor],
-        [github.bottomAnchor constraintEqualToAnchor:footerCard.bottomAnchor],
-        [github.leadingAnchor constraintEqualToAnchor:footerCard.centerXAnchor],
-
-        [divider.centerXAnchor constraintEqualToAnchor:footerCard.centerXAnchor],
-        [divider.widthAnchor constraintEqualToConstant:1.0 / UIScreen.mainScreen.scale],
-        [divider.topAnchor constraintEqualToAnchor:footerCard.topAnchor constant:12],
-        [divider.bottomAnchor constraintEqualToAnchor:footerCard.bottomAnchor constant:-12],
-
-        // Primary button.
-        [continueButton.topAnchor constraintEqualToAnchor:footerCard.bottomAnchor constant:16],
-        [continueButton.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:kSideMargin],
-        [continueButton.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-kSideMargin],
-        [continueButton.heightAnchor constraintEqualToConstant:kButtonHeight],
-        [continueButton.bottomAnchor constraintEqualToAnchor:bar.safeAreaLayoutGuide.bottomAnchor constant:-14],
+        [logo.topAnchor constraintEqualToAnchor:hero.topAnchor],
+        [logo.centerXAnchor constraintEqualToAnchor:hero.centerXAnchor],
+        [logo.widthAnchor constraintEqualToConstant:92],
+        [logo.heightAnchor constraintEqualToConstant:92],
+        [hello.topAnchor constraintEqualToAnchor:logo.bottomAnchor constant:18],
+        [hello.centerXAnchor constraintEqualToAnchor:hero.centerXAnchor],
+        [name.topAnchor constraintEqualToAnchor:hello.bottomAnchor constant:2],
+        [name.centerXAnchor constraintEqualToAnchor:hero.centerXAnchor],
+        [bar.topAnchor constraintEqualToAnchor:name.bottomAnchor constant:8],
+        [bar.centerXAnchor constraintEqualToAnchor:hero.centerXAnchor],
+        [bar.widthAnchor constraintEqualToConstant:52],
+        [bar.heightAnchor constraintEqualToConstant:4],
+        [tagline.topAnchor constraintEqualToAnchor:bar.bottomAnchor constant:10],
+        [tagline.centerXAnchor constraintEqualToAnchor:hero.centerXAnchor],
+        [tagline.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor],
     ]];
-    return bar;
+    return hero;
 }
 
-/// A rounded, faintly filled container used to group a control into its own card.
-- (UIView *)cardView {
+- (UIView *)surfaceCard {
     UIView *card = [[UIView alloc] init];
-    card.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
-    card.layer.cornerRadius = 16;
+    card.backgroundColor = FBPWColor(0x1B1B1F, 1);
+    card.layer.cornerRadius = 20;
     card.layer.cornerCurve = kCACornerCurveContinuous;
-    card.translatesAutoresizingMaskIntoConstraints = NO;
+    card.layer.borderWidth = 1;
+    card.layer.borderColor = FBPWColor(0x34343C, 1).CGColor;
     return card;
 }
 
-- (UIButton *)contactButtonWithImage:(NSString *)imageName
-                               title:(NSString *)title
-                           tintImage:(BOOL)tintImage
-                              action:(SEL)action {
-    // A brand icon shows in its own colours; a monochrome one is tinted white.
-    UIImage *icon = tintImage
-        ? [UIImage fbp_imageNamed:imageName]
-        : [[UIImage imageNamed:imageName
-                     inBundle:NSBundle.fbp_resourceBundle
-          compatibleWithTraitCollection:nil]
-             imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
-    // Scale the bundled glyph down to a button-appropriate size.
-    if (icon) {
-        UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat preferredFormat];
-        fmt.opaque = NO;
-        CGSize target = CGSizeMake(20, 20);
-        UIGraphicsImageRenderer *renderer =
-            [[UIGraphicsImageRenderer alloc] initWithSize:target format:fmt];
-        UIImage *rendered = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-            [icon drawInRect:CGRectMake(0, 0, target.width, target.height)];
-        }];
-        icon = [rendered imageWithRenderingMode:tintImage ? UIImageRenderingModeAlwaysTemplate
-                                                          : UIImageRenderingModeAlwaysOriginal];
-    }
+- (UIView *)cardWithSymbol:(NSString *)symbol title:(NSString *)title detail:(NSString *)detail {
+    UIView *card = [self surfaceCard];
 
-    NSDictionary *attrs = @{ NSFontAttributeName : [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold] };
+    UIView *tile = [[UIView alloc] init];
+    tile.translatesAutoresizingMaskIntoConstraints = NO;
+    tile.backgroundColor = FBPWColor(0xFF6A13, 0.16);
+    tile.layer.cornerRadius = 11;
+    tile.layer.cornerCurve = kCACornerCurveContinuous;
+    [card addSubview:tile];
 
-    UIButton *button;
-    // UIButtonConfiguration lays image + title out reliably (legacy setImage +
-    // setTitle no longer render together on modern iOS).
-    if (@available(iOS 15.0, *)) {
-        UIButtonConfiguration *cfg = [UIButtonConfiguration plainButtonConfiguration];
-        cfg.image = icon;
-        cfg.attributedTitle = [[NSAttributedString alloc] initWithString:title attributes:attrs];
-        cfg.imagePadding = 8;
-        cfg.baseForegroundColor = UIColor.whiteColor;
-        cfg.contentInsets = NSDirectionalEdgeInsetsMake(0, 0, 0, 0);
-        button = [UIButton buttonWithConfiguration:cfg primaryAction:nil];
-    } else {
-        button = [UIButton buttonWithType:UIButtonTypeSystem];
-        [button setImage:icon forState:UIControlStateNormal];
-        [button setTitle:[@"  " stringByAppendingString:title] forState:UIControlStateNormal];
-        [button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-        button.titleLabel.font = attrs[NSFontAttributeName];
-    }
-    button.tintColor = UIColor.whiteColor;
-    button.translatesAutoresizingMaskIntoConstraints = NO;
-    [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
-    return button;
+    UIImageView *glyph = [[UIImageView alloc] initWithImage:
+        [UIImage systemImageNamed:symbol
+                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:18
+                                                                                  weight:UIImageSymbolWeightSemibold]]];
+    glyph.translatesAutoresizingMaskIntoConstraints = NO;
+    glyph.tintColor = FBPWColor(0xFF6A13, 1);
+    glyph.contentMode = UIViewContentModeScaleAspectFit;
+    [tile addSubview:glyph];
+
+    UILabel *titleLabel = [[UILabel alloc] init];
+    titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    titleLabel.text = title;
+    titleLabel.font = FBPFont(16, UIFontWeightSemibold);
+    titleLabel.textColor = UIColor.whiteColor;
+    titleLabel.numberOfLines = 0;
+    [card addSubview:titleLabel];
+
+    UILabel *detailLabel = [[UILabel alloc] init];
+    detailLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    detailLabel.text = detail;
+    detailLabel.font = FBPFont(13, UIFontWeightRegular);
+    detailLabel.textColor = FBPWColor(0xA8A8B3, 1);
+    detailLabel.numberOfLines = 0;
+    [card addSubview:detailLabel];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [tile.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:14],
+        [tile.topAnchor constraintEqualToAnchor:card.topAnchor constant:14],
+        [tile.widthAnchor constraintEqualToConstant:40],
+        [tile.heightAnchor constraintEqualToConstant:40],
+        [glyph.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],
+        [glyph.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
+        [titleLabel.leadingAnchor constraintEqualToAnchor:tile.trailingAnchor constant:14],
+        [titleLabel.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
+        [titleLabel.topAnchor constraintEqualToAnchor:card.topAnchor constant:14],
+        [detailLabel.leadingAnchor constraintEqualToAnchor:titleLabel.leadingAnchor],
+        [detailLabel.trailingAnchor constraintEqualToAnchor:titleLabel.trailingAnchor],
+        [detailLabel.topAnchor constraintEqualToAnchor:titleLabel.bottomAnchor constant:3],
+        [detailLabel.bottomAnchor constraintLessThanOrEqualToAnchor:card.bottomAnchor constant:-14],
+        [tile.bottomAnchor constraintLessThanOrEqualToAnchor:card.bottomAnchor constant:-14],
+    ]];
+    return card;
 }
 
-#pragma mark - Content
+- (UIView *)dontShowCard {
+    UIView *card = [self surfaceCard];
 
-- (NSArray<NSDictionary *> *)pages {
-    return @[
-        @{@"image" : @"incognito",
-          @"title" : @"Slip in unseen",
-          @"desc"  : @"Open a story and no read receipt leaves your device — you send it only if and when you decide to."},
-        @{@"image" : @"alert",
-          @"title" : @"No misfires",
-          @"desc"  : @"A short confirm sits between a careless tap and a like you never meant to give."},
-        @{@"image" : @"setting",
-          @"title" : @"One tidy panel",
-          @"desc"  : @"Every switch lives in a single sheet, and each one stays off until you flip it yourself."},
-        @{@"image" : @"magic",
-          @"title" : @"A calmer app",
-          @"desc"  : @"Trim ads and suggestions, switch on a true-black night look, and repaint the icon — small touches, out of your way."},
-    ];
+    UILabel *label = [[UILabel alloc] init];
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+    label.text = FBPL(@"welcome.dontshow");
+    label.font = FBPFont(15, UIFontWeightMedium);
+    label.textColor = UIColor.whiteColor;
+    label.numberOfLines = 0;
+    [card addSubview:label];
+
+    _dontShowSwitch = [[UISwitch alloc] init];
+    _dontShowSwitch.translatesAutoresizingMaskIntoConstraints = NO;
+    _dontShowSwitch.onTintColor = FBPWColor(0xFF6A13, 1);
+    _dontShowSwitch.on = NO;
+    [card addSubview:_dontShowSwitch];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [label.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
+        [label.topAnchor constraintEqualToAnchor:card.topAnchor constant:14],
+        [label.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-14],
+        [_dontShowSwitch.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
+        [_dontShowSwitch.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+        [_dontShowSwitch.leadingAnchor constraintGreaterThanOrEqualToAnchor:label.trailingAnchor constant:10],
+    ]];
+    return card;
 }
 
 #pragma mark - Actions
 
 - (void)continueTapped {
-    // The toggle is the user's choice about future auto-shows: on = never again.
+    // On = never auto-show again; it is still reachable from Settings.
     [FBPPrefs.shared setBool:self.dontShowSwitch.isOn forKey:FBPKeyIntroduced];
     [FBPPrefs.shared commit];
     [self dismissViewControllerAnimated:YES completion:nil];
-}
-
-- (void)openTelegram { [self openURLString:kTelegramURL]; }
-- (void)openGitHub   { [self openURLString:[FBPUpdateChecker githubProfileURL]]; }
-
-- (void)openURLString:(NSString *)string {
-    NSURL *url = [NSURL URLWithString:string];
-    if (url) [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
 }
 
 @end

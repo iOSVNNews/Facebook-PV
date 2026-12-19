@@ -105,7 +105,7 @@ static NSString *fbpNotifyPropertyNames(id object) {
 // Mirrors kSuiteName in src/Core/FBPPrefs.m, read directly because this
 // persists an array, which that store does not carry — and a push-woken process
 // is a fresh one, so an in-memory set forgets between pushes.
-static NSString *const kFBPNotifySuite = @"com.iosvn.facebookpv";
+static NSString *const kFBPNotifySuite = @"com.iosvn.facebookpv.prefs";
 static NSString *const kFBPNotifyPostedKey = @"localNotifyPostedIDs";
 
 static const NSUInteger kFBPNotifyPostedLimit = 200;

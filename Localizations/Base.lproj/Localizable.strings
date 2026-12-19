@@ -141,7 +141,7 @@
 "logs.recordedlines" = "Recorded Lines";
 
 
-"nav.settings" = "Tweak Preference";
+"nav.settings" = "Facebook PV Settings";
 
 
 "notifydiag.bundleid.detail" = "A push is addressed to the app's bundle identifier, not to the certificate it was signed with. Facebook pushes to com.facebook.Facebook, so a build installed under an identifier of its own, to sit beside the real app, registers for an address Meta never sends to. Nothing arrives then, however well the rest of this page reads.";
@@ -390,3 +390,23 @@
 "longstory.short" = "This video is 60 seconds or shorter: post it as it is.";
 "longstory.failed" = "Couldn’t split this video.";
 "longstory.cancelled" = "No video selected.";
+"welcome.hello" = "Welcome to";
+"welcome.tagline" = "Made in Vietnam 🇻🇳  ·  iOSVN";
+"welcome.f1.title" = "No ads";
+"welcome.f1.desc" = "Sponsored posts and ads gone from the feed, videos, Reels and stories.";
+"welcome.f2.title" = "Save in top quality";
+"welcome.f2.desc" = "Download videos, Reels, stories and photos at the best quality Facebook offers.";
+"welcome.f3.title" = "Watch stories privately";
+"welcome.f3.desc" = "Open a story without telling its owner you saw it.";
+"welcome.f4.title" = "Auto-scroll Reels";
+"welcome.f4.desc" = "The next reel starts on its own when one ends.";
+"welcome.f5.title" = "Everything in one place";
+"welcome.f5.desc" = "Long-press the “facebook” wordmark or open the ☰ menu to reach Facebook PV.";
+"welcome.dontshow" = "Don’t show this again";
+"welcome.start" = "Get started";
+"welcome.footer" = "Open source under GPLv3, built on Facebook Plus.";
+"story.markseen.title" = "Mark as seen";
+"story.markseen.message" = "Send the read receipt for this story now?";
+"story.markseen.detail" = "Send the read receipt for this story now.";
+"story.markseen.done" = "Marked as seen";
+"story.markseen.failed" = "Something went wrong";

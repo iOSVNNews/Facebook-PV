@@ -58,7 +58,7 @@ os_log_t FBPTraceLog(void) {
 
 // Read straight from the defaults suite (never through FBPPrefs/UIKit) so this
 // file stays Foundation-only. Mirrors kSuiteName and the FBPKeyLogs* constants.
-static NSString *const kFBPTraceSuite     = @"com.iosvn.facebookpv";
+static NSString *const kFBPTraceSuite     = @"com.iosvn.facebookpv.prefs";
 static NSString *const kFBPTraceKeepKey   = @"logsKeep";
 
 // READ ONCE, AND NEVER WHILE HOLDING A LOCK.

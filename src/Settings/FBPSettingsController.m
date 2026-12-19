@@ -96,7 +96,6 @@ static NSString *const kActionNotifyTest   = @"notifyTest";
 static NSString *const kActionLogClear   = @"logClear";
 
 static NSString *const kCellIdentifier = @"fbp.settings.row";
-static NSString *const kTelegramURL    = @"https://t.me/longdzqua";
 
 // The row follows contentView's own layout margins, the guide system cells lay
 // out against, so it tracks whatever inset UIKit draws the card with. This is
@@ -1575,7 +1574,6 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
             FBPInfoRow(FBPL(@"info.developer"), @"iOSVN", @"people", nil),
             FBPInfoRow(FBPL(@"info.github"), [FBPUpdateChecker activeGitHubOwner], @"github",
                        [FBPUpdateChecker githubRepoURL]),
-            FBPInfoRow(FBPL(@"info.telegram"), @"@longdzqua", @"telegram", kTelegramURL),
             FBPInfoRow(FBPL(@"info.fbPVVersion"), pvVersion, @"logo", nil),
             FBPInfoRow(FBPL(@"info.fbVersion"), fbVersion, @"facebook", nil),
             FBPInfoRow(osTitle, osVersion, @"gear", nil),
@@ -1656,7 +1654,8 @@ static UIView *FBPBrandHeaderView(CGFloat width) {
     if (width <= 0) width = UIScreen.mainScreen.bounds.size.width;
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 176)];
 
-    UIImageView *logo = [[UIImageView alloc] initWithImage:[UIImage fbp_imageNamed:@"logo"]];
+    UIImageView *logo = [[UIImageView alloc] initWithImage:
+        [[UIImage fbp_imageNamed:@"logo"] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal]];
     logo.translatesAutoresizingMaskIntoConstraints = NO;
     logo.contentMode = UIViewContentModeScaleAspectFill;
     logo.layer.cornerRadius = 18;
@@ -1673,7 +1672,7 @@ static UIView *FBPBrandHeaderView(CGFloat width) {
 
     UILabel *tagline = [[UILabel alloc] init];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = @"Made in Vietnam 🇻🇳  ·  iOSVN";
+    tagline.text = FBPL(@"welcome.tagline");
     tagline.font = FBPFont(13, UIFontWeightMedium);
     tagline.textColor = [UIColor colorWithRed:168.0/255.0 green:168.0/255.0 blue:179.0/255.0 alpha:1.0]; // #A8A8B3
     [header addSubview:tagline];
