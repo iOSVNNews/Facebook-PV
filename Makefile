@@ -47,8 +47,10 @@ FacebookPV_FILES = \
 	src/Features/Comments/FBPCommentHooks.xm \
 	src/Features/Reels/FBPReelsSurveyHooks.xm \
 	src/Features/Reels/FBPReelsMidCardHooks.xm \
+	src/Features/Reels/FBPReelsAutoScrollHooks.xm \
 	src/Features/Reels/FBPReelsOverlayHooks.xm \
 	src/Features/Stories/FBPStoryHooks.xm \
+	src/Features/Stories/FBPLongStorySplitter.m \
 	src/Features/Sidebar/FBPSidebarHooks.xm \
 	src/Features/Confirmation/FBPConfirmHooks.xm \
 	src/Features/Confirmation/FBPActionConfirm.mm \
@@ -138,7 +140,7 @@ ifeq ($(FBP_DIAG),1)
 FacebookPV_CFLAGS += -DFBP_DIAG=1
 endif
 
-FacebookPV_FRAMEWORKS = UIKit Foundation Photos QuartzCore CoreGraphics CoreText AVFoundation AVKit CoreMedia CoreVideo VideoToolbox Security PushKit CallKit UserNotifications WebKit
+FacebookPV_FRAMEWORKS = UIKit Foundation Photos PhotosUI QuartzCore CoreGraphics CoreText AVFoundation AVKit CoreMedia CoreVideo VideoToolbox Security PushKit CallKit UserNotifications WebKit
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 

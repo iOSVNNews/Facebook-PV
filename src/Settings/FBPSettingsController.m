@@ -28,6 +28,9 @@
 
 #import <objc/runtime.h>
 #import <Security/Security.h>
+
+static UIView *FBPBrandHeaderView(CGFloat width); // Facebook PV brand header, defined below
+extern void FBPLongStoryPresentPicker(UIViewController *presenter); // FBPLongStorySplitter.m
 #import <Photos/Photos.h>
 
 // The tweak's version is injected from the control file at build time
@@ -78,6 +81,7 @@ static NSString *const kActionClearCache  = @"clearCache";
 static NSString *const kActionCacheSchedule = @"cacheSchedule";
 static NSString *const kActionAppIcon     = @"appIcon";
 static NSString *const kActionFonts       = @"fonts";
+static NSString *const kActionLongStory   = @"longStory"; // Facebook PV
 static NSString *const kActionWelcome     = @"welcome";
 static NSString *const kActionReset       = @"reset";
 static NSString *const kActionSuspend     = @"suspend";
@@ -151,13 +155,14 @@ static UIImage *FBPSettingsIcon(NSString *name) {
         self.contentView.clipsToBounds = NO;
 
         UIView *selected = [[UIView alloc] init];
-        selected.backgroundColor = [UIColor colorWithWhite:1 alpha:0.06];
+        selected.backgroundColor = [FBPTintColor() colorWithAlphaComponent:0.10];
         self.selectedBackgroundView = selected;
 
-        // Invisible slot that keeps the glyph aligned and the label indent
-        // consistent; the glyph is monochrome, with no coloured tile.
+        // Facebook PV (M7C10 style): an orange glyph on a soft orange tile.
         _iconTile = [[UIView alloc] init];
-        _iconTile.backgroundColor = UIColor.clearColor;
+        _iconTile.backgroundColor = [FBPTintColor() colorWithAlphaComponent:0.16];
+        _iconTile.layer.cornerRadius = 9;
+        _iconTile.layer.cornerCurve = kCACornerCurveContinuous;
         _iconTile.translatesAutoresizingMaskIntoConstraints = NO;
         [self.contentView addSubview:_iconTile];
 
@@ -257,8 +262,8 @@ static UIImage *FBPSettingsIcon(NSString *name) {
 
             [_iconView.centerXAnchor constraintEqualToAnchor:_iconTile.centerXAnchor],
             [_iconView.centerYAnchor constraintEqualToAnchor:_iconTile.centerYAnchor],
-            [_iconView.widthAnchor constraintEqualToConstant:22],
-            [_iconView.heightAnchor constraintEqualToConstant:22],
+            [_iconView.widthAnchor constraintEqualToConstant:17],
+            [_iconView.heightAnchor constraintEqualToConstant:17],
 
             [_labelStack.leadingAnchor constraintEqualToAnchor:_iconTile.trailingAnchor constant:12],
             _labelCenterYConstraint,
@@ -445,7 +450,7 @@ static const CGFloat kFBPFooterInsetBottom = 8.0;
     panelBackground.backgroundColor = FBPPanelColor();
     self.tableView.backgroundView = panelBackground;
     self.tableView.separatorInset = UIEdgeInsetsZero;      // full-width hairlines
-    self.tableView.separatorColor = [UIColor colorWithWhite:1 alpha:0.08];
+    self.tableView.separatorColor = [UIColor colorWithRed:52.0/255.0 green:52.0/255.0 blue:60.0/255.0 alpha:0.9]; // #34343C
     if (@available(iOS 15.0, *)) self.tableView.sectionHeaderTopPadding = 0;
     [self.tableView registerClass:FBPSettingsCell.class forCellReuseIdentifier:kCellIdentifier];
     self.tableView.rowHeight = UITableViewAutomaticDimension;
@@ -463,6 +468,12 @@ static const CGFloat kFBPFooterInsetBottom = 8.0;
     self.navigationController.navigationBar.scrollEdgeAppearance = appearance;
     self.navigationController.navigationBar.compactAppearance = appearance;
     self.navigationController.navigationBar.tintColor = FBPTintColor();
+
+    // Facebook PV: brand header on the top-level page only.
+    if (self.navigationController.viewControllers.firstObject == self ||
+        !self.navigationController) {
+        self.tableView.tableHeaderView = FBPBrandHeaderView(self.tableView.bounds.size.width);
+    }
 
     // The repository sits opposite the back button on every page, so it is
     // reachable from wherever the user happens to be.
@@ -1010,6 +1021,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
            kRowIcon : @"reels", kRowCategory : @[
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyNoReels, FBPL(@"row.noreels.title"), nil, @"reels"),
+                FBPSwitchRow(FBPKeyReelsAutoScroll, FBPL(@"row.reelsautoscroll.title"), FBPL(@"row.reelsautoscroll.desc"), @"reels"),
                 FBPSwitchRow(FBPKeyNoReelsRecommended, FBPL(@"row.noreelsrecommended.title"), FBPL(@"row.noreelsrecommended.desc"), @"reels"),
                 FBPSwitchRow(FBPKeyNoReelsSearchBar, FBPL(@"row.noreelssearchbar.title"), FBPL(@"row.noreelssearchbar.desc"), @"reels"),
                 FBPSwitchRow(FBPKeyNoReelsCards, FBPL(@"row.noreelscards.title"), FBPL(@"row.noreelscards.desc"), @"reels"),
@@ -1041,6 +1053,9 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPSwitchRow(FBPKeyAnonymousStories, FBPL(@"row.anonstories.title"), FBPL(@"row.anonstories.desc"), @"incognito"),
                 FBPSwitchRow(FBPKeyNoAutoNext, FBPL(@"row.noautonext.title"), nil, @"reels"),
                 FBPSwitchRow(FBPKeyNoStoryPYMK, FBPL(@"row.nostorypymk.title"), FBPL(@"row.nostorypymk.desc"), @"people"),
+            ]),
+            FBPSection(FBPL(@"footer.longstory"), @[
+                FBPActionRow(kActionLongStory, FBPL(@"row.longstory.title"), FBPL(@"row.longstory.desc"), @"film.stack", NO),
             ]),
         ]},
         @{ kRowTitle : FBPL(@"cat.downloads.title"), kRowDesc : FBPL(@"cat.downloads.summary"),
@@ -1084,6 +1099,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
            kRowIcon : @"setting", kRowCategory : @[
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyAudioFocus, FBPL(@"row.audiofocus.title"), FBPL(@"row.audiofocus.desc"), @"speaker.wave.2.fill"),
+                FBPSwitchRow(FBPKeyBlockCalls, FBPL(@"row.blockcalls.title"), FBPL(@"row.blockcalls.desc"), @"phone.down.fill"),
                 FBPSwitchRow(FBPKeyLinksInSafari, FBPL(@"row.linksinsafari.title"), FBPL(@"row.linksinsafari.desc"), @"safari.fill"),
                 FBPActionRow(kActionLanguage, FBPL(@"row.language.title"), nil, @"globe", NO),
             ]),
@@ -1240,6 +1256,8 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         [self clearCache];
     } else if ([action isEqualToString:kActionAppIcon]) {
         [self.navigationController pushViewController:[[FBPAppIconController alloc] init] animated:YES];
+    } else if ([action isEqualToString:kActionLongStory]) {
+        FBPLongStoryPresentPicker(self);
     } else if ([action isEqualToString:kActionFonts]) {
         [self.navigationController pushViewController:[[FBPFontController alloc] init] animated:YES];
     } else if ([action isEqualToString:kActionLanguage]) {
@@ -1300,7 +1318,7 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
     }
     [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel")
                                               style:UIAlertActionStyleCancel handler:nil]];
-    sheet.view.tintColor = UIColor.systemBlueColor;
+    sheet.view.tintColor = FBPTintColor();
 
     // iPad: anchor the popover to the centre of the screen so it does not crash
     // for want of a source view.
@@ -1630,6 +1648,65 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
 @end
 
 #pragma mark - Public entry
+
+#pragma mark - Facebook PV brand header
+
+/// Logo, name and "Made in Vietnam" line, in the M7C10 / iOSVN palette.
+static UIView *FBPBrandHeaderView(CGFloat width) {
+    if (width <= 0) width = UIScreen.mainScreen.bounds.size.width;
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 176)];
+
+    UIImageView *logo = [[UIImageView alloc] initWithImage:[UIImage fbp_imageNamed:@"logo"]];
+    logo.translatesAutoresizingMaskIntoConstraints = NO;
+    logo.contentMode = UIViewContentModeScaleAspectFill;
+    logo.layer.cornerRadius = 18;
+    logo.layer.cornerCurve = kCACornerCurveContinuous;
+    logo.clipsToBounds = YES;
+    [header addSubview:logo];
+
+    UILabel *name = [[UILabel alloc] init];
+    name.translatesAutoresizingMaskIntoConstraints = NO;
+    name.text = @"Facebook PV";
+    name.font = FBPFont(24, UIFontWeightBold);
+    name.textColor = UIColor.whiteColor;
+    [header addSubview:name];
+
+    UILabel *tagline = [[UILabel alloc] init];
+    tagline.translatesAutoresizingMaskIntoConstraints = NO;
+    tagline.text = @"Made in Vietnam 🇻🇳  ·  iOSVN";
+    tagline.font = FBPFont(13, UIFontWeightMedium);
+    tagline.textColor = [UIColor colorWithRed:168.0/255.0 green:168.0/255.0 blue:179.0/255.0 alpha:1.0]; // #A8A8B3
+    [header addSubview:tagline];
+
+    // A short orange bar under the name, the M7C10 accent stroke.
+    UIView *bar = [[UIView alloc] init];
+    bar.translatesAutoresizingMaskIntoConstraints = NO;
+    CAGradientLayer *gradient = [CAGradientLayer layer];
+    gradient.colors = @[(id)[UIColor colorWithRed:1.0 green:163.0/255.0 blue:26.0/255.0 alpha:1.0].CGColor,   // #FFA31A
+                        (id)[UIColor colorWithRed:1.0 green:77.0/255.0 blue:0.0 alpha:1.0].CGColor];          // #FF4D00
+    gradient.startPoint = CGPointMake(0, 0.5);
+    gradient.endPoint = CGPointMake(1, 0.5);
+    gradient.frame = CGRectMake(0, 0, 44, 4);
+    gradient.cornerRadius = 2;
+    [bar.layer addSublayer:gradient];
+    [header addSubview:bar];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [logo.topAnchor constraintEqualToAnchor:header.topAnchor constant:14],
+        [logo.centerXAnchor constraintEqualToAnchor:header.centerXAnchor],
+        [logo.widthAnchor constraintEqualToConstant:76],
+        [logo.heightAnchor constraintEqualToConstant:76],
+        [name.topAnchor constraintEqualToAnchor:logo.bottomAnchor constant:12],
+        [name.centerXAnchor constraintEqualToAnchor:header.centerXAnchor],
+        [bar.topAnchor constraintEqualToAnchor:name.bottomAnchor constant:6],
+        [bar.centerXAnchor constraintEqualToAnchor:header.centerXAnchor],
+        [bar.widthAnchor constraintEqualToConstant:44],
+        [bar.heightAnchor constraintEqualToConstant:4],
+        [tagline.topAnchor constraintEqualToAnchor:bar.bottomAnchor constant:8],
+        [tagline.centerXAnchor constraintEqualToAnchor:header.centerXAnchor],
+    ]];
+    return header;
+}
 
 @implementation FBPSettingsController
 

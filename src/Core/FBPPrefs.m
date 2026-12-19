@@ -47,6 +47,8 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv";
         FBPKeyPublicAlias : @YES,
         FBPKeyNoCommentEmojiBar : @YES,
         FBPKeyAllComments      : @YES,
+        FBPKeyReelsAutoScroll    : @YES,
+        FBPKeyBlockCalls         : @NO,
         FBPKeyNoReelsRecommended : @YES,
         FBPKeyNoReelsSearchBar : @YES,
         FBPKeyNoReelsCards     : @YES,

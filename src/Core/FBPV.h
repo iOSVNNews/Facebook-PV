@@ -58,6 +58,8 @@ extern NSString *const FBPKeyNoCommentProductBanner; // Remove the affiliate/pro
 extern NSString *const FBPKeyPublicAlias;
 extern NSString *const FBPKeyNoCommentEmojiBar; // Remove the quick reaction emoji bar above the comment composer
 extern NSString *const FBPKeyAllComments;       // Open a post's comments on All comments rather than Most relevant
+extern NSString *const FBPKeyBlockCalls;        // Facebook PV: block incoming Facebook calls (opt-in)
+extern NSString *const FBPKeyReelsAutoScroll;    // Facebook PV: auto-advance to the next reel
 extern NSString *const FBPKeyNoReelsRecommended; // Remove the "Recommended" mid-card interstitial in Reels
 extern NSString *const FBPKeyNoReelsSearchBar;  // Remove the search suggestion bar under a reel's description
 extern NSString *const FBPKeyNoReelsCards;      // Remove the full-page cards wedged between reels

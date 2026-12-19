@@ -432,6 +432,20 @@ FBPDownloadMergeDashLadder(id item,
     // BaseURL. Dropping the progressive pair for a ladder that turned out empty
     // would leave nothing to download at all, so this is the last place the old
     // behaviour is handed back intact.
+    // Facebook PV: one line per ladder in the in-app log (Settings → Logs →
+    // Export), so a capped download can be explained without a Mac Console.
+    {
+        NSMutableArray<NSString *> *rungs = [NSMutableArray array];
+        for (FBPDashRepresentation *r in manifest.videoRepresentations) {
+            [rungs addObject:[NSString stringWithFormat:@"%@ %ldx%ld %@%@",
+                r.displayLabel ?: @"?", (long)r.width, (long)r.height,
+                r.codecs ?: @"?", r.needsConversion ? @" (convert)" : @""]];
+        }
+        FBPLog(@"[quality] ladder: %@", [rungs componentsJoinedByString:@" | "]);
+        for (NSString *note in manifest.droppedNotes)
+            FBPLog(@"[quality] dropped: %@", note);
+    }
+
     if (ranked.count == 0) return progressive;
 
     NSMutableArray<FBPDownloadVariant *> *merged =
@@ -739,23 +753,29 @@ void FBPDownloadPresentPicker(NSArray<FBPDownloadVariant *> *variants,
     // search prefers neither, then no conversion, then the top rung. With an
     // all-AV1 ladder there is nothing cheaper and the top rung is converted.
     if (variants.count < 2 || !FBPEnabled(FBPKeyDownloadQualityPicker)) {
+        // Facebook PV: "don't ask me" means the sharpest file, not the cheapest
+        // one. Facebook encodes its 1080p rungs mostly in AV1/VP9 and stops
+        // H.264 at 720p, so preferring "no conversion" silently saved 720p.
+        // Take the highest resolution; only among rungs of that resolution
+        // prefer one that needs no conversion, then no merge.
         FBPDownloadVariant *direct = best;
-        if (direct.needsMux || direct.needsConversion) {
+        NSInteger top = 0;
+        for (FBPDownloadVariant *candidate in variants)
+            if (candidate.pixelHeight > top) top = candidate.pixelHeight;
+        if (top > 0) {
+            FBPDownloadVariant *pick = nil;
             for (FBPDownloadVariant *candidate in variants) {
-                if (!candidate.needsMux && !candidate.needsConversion) {
-                    direct = candidate;
-                    break;
-                }
+                if (candidate.pixelHeight != top) continue;
+                if (!pick) { pick = candidate; continue; }
+                BOOL better = (pick.needsConversion && !candidate.needsConversion) ||
+                              (pick.needsConversion == candidate.needsConversion &&
+                               pick.needsMux && !candidate.needsMux);
+                if (better) pick = candidate;
             }
+            if (pick) direct = pick;
         }
-        if (direct.needsConversion) {
-            for (FBPDownloadVariant *candidate in variants) {
-                if (!candidate.needsConversion) {
-                    direct = candidate;
-                    break;
-                }
-            }
-        }
+        FBPLog(@"[quality] auto pick: %@ (%ldp%@)", direct.title,
+               (long)direct.pixelHeight, direct.needsConversion ? @", converted" : @"");
         chosen(direct);
         return;
     }

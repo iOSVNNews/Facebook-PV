@@ -5,10 +5,16 @@
 // to Messenger (the real fix), and no-op -[CXProvider
 // reportNewIncomingCallWithUUID:…] for a push that slipped through before the
 // hook installed. Nothing in UNUserNotificationCenter or APNs registration is
-// touched, so non-call notifications keep working. Always on.
+// touched, so non-call notifications keep working.
+//
+// Facebook PV: opt-in (FBPKeyBlockCalls, default off). Always-on, it silently
+// swallowed every incoming call, which read as "calls are broken". Off, both
+// hooks call through untouched. VoIP registration happens at launch, so a
+// change takes effect after reopening the app.
 
 #import "FBPV.h"
 #import "FBPTrace.h"
+#import "FBPPrefs.h"
 
 #import <PushKit/PushKit.h>
 #import <CallKit/CallKit.h>
@@ -20,7 +26,7 @@
 
 - (void)setDesiredPushTypes:(NSSet<PKPushType> *)desiredPushTypes {
     FBPTraceFire("calls.PKPushRegistry.setDesiredPushTypes");
-    if ([desiredPushTypes containsObject:PKPushTypeVoIP]) {
+    if (FBPEnabled(FBPKeyBlockCalls) && [desiredPushTypes containsObject:PKPushTypeVoIP]) {
         NSMutableSet *stripped = [desiredPushTypes mutableCopy];
         [stripped removeObject:PKPushTypeVoIP];
         desiredPushTypes = stripped;
@@ -36,6 +42,10 @@
                                update:(CXCallUpdate *)update
                            completion:(void (^)(NSError *error))completion {
     FBPTraceFire("calls.CXProvider.reportNewIncomingCall");
+    if (!FBPEnabled(FBPKeyBlockCalls)) {
+        %orig;
+        return;
+    }
     // Still invoke the completion so Facebook's call setup does not hang on it.
     if (completion) completion(nil);
 }

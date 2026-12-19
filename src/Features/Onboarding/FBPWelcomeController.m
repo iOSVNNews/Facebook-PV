@@ -108,9 +108,9 @@ static const CGFloat kButtonHeight  = 54.0;
     // blur, with a faint accent glow up top.
     CAGradientLayer *gradient = [CAGradientLayer layer];
     gradient.colors = @[
-        (id)[UIColor colorWithRed:0.07 green:0.11 blue:0.20 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0.02 green:0.03 blue:0.06 alpha:1.0].CGColor,
-        (id)UIColor.blackColor.CGColor,
+        (id)[UIColor colorWithRed:0.20 green:0.09 blue:0.03 alpha:1.0].CGColor,   // warm iOSVN glow
+        (id)[UIColor colorWithRed:0.08 green:0.08 blue:0.09 alpha:1.0].CGColor,
+        (id)[UIColor colorWithRed:17.0/255.0 green:17.0/255.0 blue:19.0/255.0 alpha:1.0].CGColor,
     ];
     gradient.locations = @[@0.0, @0.55, @1.0];
     [self.view.layer insertSublayer:gradient atIndex:0];
@@ -144,9 +144,17 @@ static const CGFloat kButtonHeight  = 54.0;
     }
 
     UILabel *name = [[UILabel alloc] init];
-    name.text = @"Facebook PV";
-    name.font = [UIFont systemFontOfSize:30 weight:UIFontWeightBold];
-    name.textColor = UIColor.whiteColor;
+    // Facebook PV: name plus the "Made in Vietnam" line, iOSVN palette.
+    NSMutableAttributedString *nameText = [[NSMutableAttributedString alloc]
+        initWithString:@"Facebook PV"
+            attributes:@{ NSFontAttributeName : [UIFont systemFontOfSize:30 weight:UIFontWeightBold],
+                          NSForegroundColorAttributeName : UIColor.whiteColor }];
+    [nameText appendAttributedString:[[NSAttributedString alloc]
+        initWithString:@"\nMade in Vietnam 🇻🇳"
+            attributes:@{ NSFontAttributeName : [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold],
+                          NSForegroundColorAttributeName : FBPTintColor() }]];
+    name.numberOfLines = 2;
+    name.attributedText = nameText;
     [row addArrangedSubview:name];
 
     // Wrap so the logo+name group is centred as a unit.
@@ -259,7 +267,7 @@ static const CGFloat kButtonHeight  = 54.0;
     UIButton *continueButton = [UIButton buttonWithType:UIButtonTypeSystem];
     [continueButton setTitle:@"Get Started" forState:UIControlStateNormal];
     continueButton.titleLabel.font = [UIFont systemFontOfSize:18 weight:UIFontWeightSemibold];
-    [continueButton setTitleColor:[UIColor colorWithRed:0.04 green:0.08 blue:0.14 alpha:1.0]
+    [continueButton setTitleColor:UIColor.whiteColor
                          forState:UIControlStateNormal];
     continueButton.backgroundColor = FBPTintColor();
     continueButton.layer.cornerRadius = kButtonHeight / 2.0;

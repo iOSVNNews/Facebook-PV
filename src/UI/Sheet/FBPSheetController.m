@@ -68,7 +68,7 @@ static UIColor *FBPSheetCardPressedColor(void) {
 
 /// Badge text colour.
 ///
-/// FBPTintColor() is #B5DAFC, a dark-mode tint: pale blue on the white card of
+/// FBPTintColor() is #FF6A13 (Facebook PV orange); on light on the white card of
 /// light appearance, where the badge stops being readable. Light therefore gets
 /// a darkened version of the same hue — still the tweak's blue, but legible.
 static UIColor *FBPSheetAccentColor(void) {
@@ -78,7 +78,7 @@ static UIColor *FBPSheetAccentColor(void) {
         color = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
             return traits.userInterfaceStyle == UIUserInterfaceStyleDark
                 ? FBPTintColor()
-                : [UIColor colorWithRed:0.09 green:0.40 blue:0.70 alpha:1.0];
+                : [UIColor colorWithRed:0.85 green:0.28 blue:0.06 alpha:1.0];
         }];
     });
     return color;
@@ -92,7 +92,7 @@ static UIColor *FBPSheetAccentFillColor(void) {
         color = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
             return traits.userInterfaceStyle == UIUserInterfaceStyleDark
                 ? [FBPTintColor() colorWithAlphaComponent:0.18]
-                : [[UIColor colorWithRed:0.09 green:0.40 blue:0.70 alpha:1.0]
+                : [[UIColor colorWithRed:0.85 green:0.28 blue:0.06 alpha:1.0]
                        colorWithAlphaComponent:0.12];
         }];
     });
