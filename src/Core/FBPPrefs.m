@@ -79,7 +79,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         // the video is brighter in the app than in the picture-in-picture
         // window, and leaving and re-entering the app swings the brightness
         // back and forth. Standard range keeps it steady.
-        FBPKeyDisableHDR       : @YES,
+        FBPKeyDisableHDR       : @NO,    // Facebook PV: HDR video plays as Facebook ships it; tone-mapping to SDR read as lower quality
         // Facebook PV: the tweak's own interface defaults to Vietnamese.
         FBPKeyLanguage         : @"vi",
         FBPKeyAudioFocus       : @YES,

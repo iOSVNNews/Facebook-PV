@@ -231,7 +231,7 @@
 "row.confirmpost.title" = "Hỏi trước khi đăng bài";
 "row.confirmshare.desc" = "Tránh lỡ tay chia sẻ lên trang cá nhân.";
 "row.confirmshare.title" = "Hỏi trước khi chia sẻ";
-"row.disablehdr.desc" = "Ảnh, video HDR hiển thị độ sáng bình thường, đỡ chói mắt.";
+"row.disablehdr.desc" = "Ảnh, video HDR hiển thị độ sáng bình thường, đỡ chói mắt. Video HDR sẽ trông nhạt và kém nét hơn.";
 "row.disablehdr.title" = "Tắt sáng chói HDR";
 "row.downloadquality.desc" = "Hiện danh sách độ phân giải và dung lượng để bạn chọn. Tắt thì tự lấy bản nét nhất.";
 "row.downloadquality.title" = "Chọn chất lượng khi tải";

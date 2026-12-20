@@ -264,7 +264,7 @@
 "row.confirmpost.title" = "Confirm Posting";
 "row.confirmshare.desc" = "Asks before anything is shared.";
 "row.confirmshare.title" = "Confirm Sharing";
-"row.disablehdr.desc" = "Shows photos and videos in standard range instead of extra-bright HDR.";
+"row.disablehdr.desc" = "HDR photos and videos show at normal brightness. HDR video looks flatter and less sharp.";
 "row.disablehdr.title" = "Disable HDR";
 "row.downloadquality.desc" = "Shows each resolution and size to pick from. Off: the sharpest is saved.";
 "row.downloadquality.title" = "Choose quality when saving";
