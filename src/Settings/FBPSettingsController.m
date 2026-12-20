@@ -384,7 +384,7 @@ static UIImage *FBPSettingsIcon(NSString *name) {
     self.descLabel.text = nil;
     self.descLabel.hidden = YES;
     self.iconView.image = nil;
-    self.iconView.tintColor = FBPIconColor();
+    self.iconView.tintColor = UIColor.whiteColor;
     self.selectionStyle = UITableViewCellSelectionStyleNone;
 }
 
@@ -603,7 +603,10 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
                                             weight:UIImageSymbolWeightSemibold];
         if (status) cell.iconView.image = status;
     }
-    cell.iconView.tintColor = iconTint ?: FBPIconColor();
+    // Facebook PV: white glyph on the orange disc; a status glyph keeps its own
+    // colour on a soft disc of that colour instead.
+    cell.iconView.tintColor = iconTint ?: UIColor.whiteColor;
+    cell.iconTile.backgroundColor = iconTint ? [iconTint colorWithAlphaComponent:0.18] : FBPTintColor();
 
     NSString *type = row[kRowType];
     [cell setSliderMode:[type isEqualToString:kTypeSlider]];
@@ -716,7 +719,8 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
     cell.userInteractionEnabled = !disabled;
     if (disabled) {
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
-        cell.iconView.tintColor = UIColor.tertiaryLabelColor;
+        cell.iconView.tintColor = UIColor.whiteColor;
+        cell.iconTile.backgroundColor = UIColor.tertiaryLabelColor;
     }
 }
 
