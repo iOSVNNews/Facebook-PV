@@ -54,12 +54,38 @@ static BOOL FBPNoActiveCall(void) {
 
 static BOOL gHeldFocus = NO; // a deliberate tap let Facebook take exclusive playback
 
+// Facebook PV: an in-app call (the usual case on a re-signed build, which gets no
+// VoIP push and so no CallKit call) is invisible to CXCallObserver. Any request
+// for a microphone category or a chat mode latches "call in progress": while it
+// holds, and for a while after, nothing here touches the session.
+static NSTimeInterval gCallLatchUntil = 0.0;
+static const NSTimeInterval kCallLatch = 20.0;
+static void FBPNoteCallAudio(AVAudioSessionCategory category, AVAudioSessionMode mode) {
+    BOOL mic = [category isEqualToString:AVAudioSessionCategoryPlayAndRecord] ||
+               [category isEqualToString:AVAudioSessionCategoryRecord] ||
+               [category isEqualToString:AVAudioSessionCategoryMultiRoute];
+    BOOL chat = [mode isEqualToString:AVAudioSessionModeVoiceChat] ||
+                [mode isEqualToString:AVAudioSessionModeVideoChat];
+    if (mic || chat) {
+        gCallLatchUntil = FBPNow() + kCallLatch;
+        gHeldFocus = NO;
+        FBPLog(@"[audio] call audio %@/%@: hands off for %.0fs", category, mode ?: @"-", kCallLatch);
+    }
+}
+static BOOL FBPCallLatched(AVAudioSession *session) {
+    AVAudioSessionCategory c = session.category;
+    if ([c isEqualToString:AVAudioSessionCategoryPlayAndRecord] ||
+        [c isEqualToString:AVAudioSessionCategoryRecord]) gCallLatchUntil = FBPNow() + kCallLatch;
+    return gCallLatchUntil > FBPNow();
+}
+
 // A call may still be dialling while the audio category is Playback. Conversely
 // an in-app call or recording may use the microphone without a CallKit call.
 static BOOL FBPAllowsMediaAdjustment(AVAudioSession *session,
                                      AVAudioSessionCategory requested,
                                      AVAudioSessionMode mode) {
     if (!FBPIsPlayback(requested) || !FBPEnabled(FBPKeyAudioFocus)) return NO;
+    if (FBPCallLatched(session)) return NO;
     if (mode && ![mode isEqualToString:AVAudioSessionModeDefault]) return NO;
     if (![session.mode isEqualToString:AVAudioSessionModeDefault]) return NO;
     AVAudioSessionCategory current = session.category;
@@ -94,7 +120,8 @@ static void FBPHandBackAudio(void) {
     AVAudioSession *session = AVAudioSession.sharedInstance;
     if (!FBPIsPlayback(session.category)) return;
     if (![session.mode isEqualToString:AVAudioSessionModeDefault]) return;
-    if (!FBPNoActiveCall() || [FBPReelsPiP isActive]) return;
+    if (!FBPNoActiveCall() || [FBPReelsPiP isActive] || FBPCallLatched(session)) return;
+    FBPLog(@"[audio] hand back to other apps");
     [session setActive:NO
            withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
                  error:nil];
@@ -135,8 +162,9 @@ static void FBPClassifyTap(UIView *view) {
 %hook AVAudioSession
 
 - (BOOL)setCategory:(AVAudioSessionCategory)category error:(NSError **)error {
+    FBPNoteCallAudio(category, nil);
     if (FBPAllowsMediaAdjustment(self, category, nil)) {
-        if (FBPShouldDowngrade(self)) return %orig(AVAudioSessionCategoryAmbient, error);
+        if (FBPShouldDowngrade(self)) { FBPLog(@"[audio] autoplay mixed with other audio"); return %orig(AVAudioSessionCategoryAmbient, error); }
         if (FBPIntentActive()) gHeldFocus = YES;
     }
     return %orig;
@@ -145,6 +173,7 @@ static void FBPClassifyTap(UIView *view) {
 - (BOOL)setCategory:(AVAudioSessionCategory)category
         withOptions:(AVAudioSessionCategoryOptions)options
               error:(NSError **)error {
+    FBPNoteCallAudio(category, nil);
     if (!FBPAllowsMediaAdjustment(self, category, nil)) return %orig;
     if (FBPShouldDowngrade(self))
         return %orig(AVAudioSessionCategoryAmbient,
@@ -157,6 +186,7 @@ static void FBPClassifyTap(UIView *view) {
                mode:(AVAudioSessionMode)mode
             options:(AVAudioSessionCategoryOptions)options
               error:(NSError **)error {
+    FBPNoteCallAudio(category, mode);
     if (!FBPAllowsMediaAdjustment(self, category, mode)) return %orig;
     if (FBPShouldDowngrade(self))
         return %orig(AVAudioSessionCategoryAmbient, mode,
@@ -170,12 +200,18 @@ static void FBPClassifyTap(UIView *view) {
  routeSharingPolicy:(AVAudioSessionRouteSharingPolicy)policy
             options:(AVAudioSessionCategoryOptions)options
               error:(NSError **)error {
+    FBPNoteCallAudio(category, mode);
     if (!FBPAllowsMediaAdjustment(self, category, mode)) return %orig;
     if (FBPShouldDowngrade(self))
         return %orig(AVAudioSessionCategoryAmbient, mode, policy,
                      options | AVAudioSessionCategoryOptionMixWithOthers, error);
     if (FBPIntentActive()) { options &= ~AVAudioSessionCategoryOptionMixWithOthers; gHeldFocus = YES; }
     return %orig(category, mode, policy, options, error);
+}
+
+- (BOOL)setMode:(AVAudioSessionMode)mode error:(NSError **)error {
+    FBPNoteCallAudio(self.category, mode);
+    return %orig;
 }
 
 %end
