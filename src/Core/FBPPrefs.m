@@ -66,7 +66,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyBackgroundPlay   : @NO,
         FBPKeyReelsCinema      : @NO,
         FBPKeyAnonymousStories : @YES,
-        FBPKeyNoAutoNext       : @YES,
+        FBPKeyNoAutoNext       : @NO,    // Facebook PV: stories advance on their own, as in the app
         FBPKeyFeedLike         : @YES,
         FBPKeyOLED             : @NO,
         FBPKeyOLEDDividers     : @YES,
