@@ -30,6 +30,7 @@
 #import <Security/Security.h>
 
 static UIView *FBPBrandHeaderView(CGFloat width); // Facebook PV brand header, defined below
+static UIView *FBPDetailHeroView(CGFloat width, NSString *icon, NSString *title, NSString *summary);
 extern void FBPLongStoryPresentPicker(UIViewController *presenter); // FBPLongStorySplitter.m
 #import <Photos/Photos.h>
 
@@ -159,20 +160,21 @@ static UIImage *FBPSettingsIcon(NSString *name) {
 
         // Facebook PV (M7C10 style): an orange glyph on a soft orange tile.
         _iconTile = [[UIView alloc] init];
-        _iconTile.backgroundColor = [FBPTintColor() colorWithAlphaComponent:0.16];
-        _iconTile.layer.cornerRadius = 9;
+        // Facebook PV: a solid orange disc with a white glyph.
+        _iconTile.backgroundColor = FBPTintColor();
+        _iconTile.layer.cornerRadius = 16;
         _iconTile.layer.cornerCurve = kCACornerCurveContinuous;
         _iconTile.translatesAutoresizingMaskIntoConstraints = NO;
         [self.contentView addSubview:_iconTile];
 
         _iconView = [[UIImageView alloc] init];
         _iconView.contentMode = UIViewContentModeScaleAspectFit;
-        _iconView.tintColor = FBPIconColor();
+        _iconView.tintColor = UIColor.whiteColor;
         _iconView.translatesAutoresizingMaskIntoConstraints = NO;
         [_iconTile addSubview:_iconView];
 
         _titleLabel = [[UILabel alloc] init];
-        _titleLabel.font = FBPFont(16, UIFontWeightRegular);
+        _titleLabel.font = FBPFont(15.5, UIFontWeightSemibold);
         _titleLabel.textColor = UIColor.labelColor;
         _titleLabel.numberOfLines = 0;
         _titleLabel.lineBreakMode = NSLineBreakByWordWrapping;
@@ -256,15 +258,15 @@ static UIImage *FBPSettingsIcon(NSString *name) {
             [_iconTile.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.leadingAnchor
                                                                 constant:kContentFloor],
             _iconCenterYConstraint,
-            [_iconTile.widthAnchor constraintEqualToConstant:29],
-            [_iconTile.heightAnchor constraintEqualToConstant:29],
+            [_iconTile.widthAnchor constraintEqualToConstant:32],
+            [_iconTile.heightAnchor constraintEqualToConstant:32],
 
             [_iconView.centerXAnchor constraintEqualToAnchor:_iconTile.centerXAnchor],
             [_iconView.centerYAnchor constraintEqualToAnchor:_iconTile.centerYAnchor],
             [_iconView.widthAnchor constraintEqualToConstant:17],
             [_iconView.heightAnchor constraintEqualToConstant:17],
 
-            [_labelStack.leadingAnchor constraintEqualToAnchor:_iconTile.trailingAnchor constant:12],
+            [_labelStack.leadingAnchor constraintEqualToAnchor:_iconTile.trailingAnchor constant:14],
             _labelCenterYConstraint,
             [_labelStack.topAnchor constraintGreaterThanOrEqualToAnchor:self.contentView.topAnchor
                                                                constant:9],
@@ -284,7 +286,7 @@ static UIImage *FBPSettingsIcon(NSString *name) {
             _accessoryCenterYRegularConstraint,
             [_slider.leadingAnchor constraintEqualToAnchor:_labelStack.leadingAnchor],
             [_slider.trailingAnchor constraintEqualToAnchor:margins.trailingAnchor],
-            [self.contentView.heightAnchor constraintGreaterThanOrEqualToConstant:52],
+            [self.contentView.heightAnchor constraintGreaterThanOrEqualToConstant:58],
         ]];
     }
     return self;
@@ -1214,6 +1216,11 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = _category[kRowTitle];
+    // Facebook PV: every page opens on its own hero instead of a bare list.
+    self.navigationItem.title = @"";
+    self.tableView.tableHeaderView =
+        FBPDetailHeroView(self.tableView.bounds.size.width, _category[kRowIcon],
+                          _category[kRowTitle], _category[kRowDesc]);
 }
 
 - (NSArray<NSDictionary *> *)rowsInSection:(NSInteger)section {
@@ -1746,6 +1753,8 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
         @[
             FBPInfoRow(FBPL(@"info.developer"), @"iOSVN", @"people", nil),
             FBPInfoRow(FBPL(@"info.telegramGroup"), @"@ioscrackvn", @"telegram", @"https://t.me/ioscrackvn"),
+            // Credit: Facebook PV is a remake of S. SHAJON's Facebook Plus (GPLv3).
+            FBPInfoRow(FBPL(@"info.credit"), @"S. SHAJON", @"github", @"https://github.com/shajon-dev/Facebook-Plus"),
             FBPInfoRow(FBPL(@"info.fbPVVersion"), pvVersion, @"logo", nil),
             FBPInfoRow(FBPL(@"info.fbVersion"), fbVersion, @"facebook", nil),
             FBPInfoRow(osTitle, osVersion, @"gear", nil),
@@ -1943,3 +1952,68 @@ static UIView *FBPBrandHeaderView(CGFloat width) {
 }
 
 @end
+
+
+/// Facebook PV: the hero at the top of each settings page — a large orange
+/// disc, the page name in big type and one line on what lives there.
+static UIView *FBPDetailHeroView(CGFloat width, NSString *icon, NSString *title, NSString *summary) {
+    if (width <= 0) width = UIScreen.mainScreen.bounds.size.width;
+    UIView *hero = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 150)];
+
+    UIView *disc = [[UIView alloc] init];
+    disc.translatesAutoresizingMaskIntoConstraints = NO;
+    disc.layer.cornerRadius = 28;
+    CAGradientLayer *g = [CAGradientLayer layer];
+    g.frame = CGRectMake(0, 0, 56, 56);
+    g.cornerRadius = 28;
+    g.colors = @[ (id)[UIColor colorWithRed:1.0 green:0.55 blue:0.20 alpha:1].CGColor,
+                  (id)[UIColor colorWithRed:0.93 green:0.30 blue:0.05 alpha:1].CGColor ];
+    g.startPoint = CGPointMake(0, 0);
+    g.endPoint = CGPointMake(1, 1);
+    [disc.layer addSublayer:g];
+    disc.layer.shadowColor = FBPTintColor().CGColor;
+    disc.layer.shadowOpacity = 0.35;
+    disc.layer.shadowRadius = 14;
+    disc.layer.shadowOffset = CGSizeMake(0, 6);
+    [hero addSubview:disc];
+
+    UIImageView *glyph = [[UIImageView alloc] initWithImage:
+        [FBPSettingsIcon(icon ?: @"setting") imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]];
+    glyph.tintColor = UIColor.whiteColor;
+    glyph.contentMode = UIViewContentModeScaleAspectFit;
+    glyph.translatesAutoresizingMaskIntoConstraints = NO;
+    [disc addSubview:glyph];
+
+    UILabel *name = [[UILabel alloc] init];
+    name.text = title;
+    name.font = FBPFont(26, UIFontWeightBold);
+    name.textColor = UIColor.whiteColor;
+    name.translatesAutoresizingMaskIntoConstraints = NO;
+    [hero addSubview:name];
+
+    UILabel *line = [[UILabel alloc] init];
+    line.text = summary;
+    line.font = FBPFont(14, UIFontWeightRegular);
+    line.textColor = UIColor.secondaryLabelColor;
+    line.numberOfLines = 2;
+    line.translatesAutoresizingMaskIntoConstraints = NO;
+    [hero addSubview:line];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [disc.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:22],
+        [disc.topAnchor constraintEqualToAnchor:hero.topAnchor constant:14],
+        [disc.widthAnchor constraintEqualToConstant:56],
+        [disc.heightAnchor constraintEqualToConstant:56],
+        [glyph.centerXAnchor constraintEqualToAnchor:disc.centerXAnchor],
+        [glyph.centerYAnchor constraintEqualToAnchor:disc.centerYAnchor],
+        [glyph.widthAnchor constraintEqualToConstant:26],
+        [glyph.heightAnchor constraintEqualToConstant:26],
+        [name.leadingAnchor constraintEqualToAnchor:disc.leadingAnchor],
+        [name.trailingAnchor constraintLessThanOrEqualToAnchor:hero.trailingAnchor constant:-22],
+        [name.topAnchor constraintEqualToAnchor:disc.bottomAnchor constant:12],
+        [line.leadingAnchor constraintEqualToAnchor:disc.leadingAnchor],
+        [line.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-22],
+        [line.topAnchor constraintEqualToAnchor:name.bottomAnchor constant:4],
+    ]];
+    return hero;
+}

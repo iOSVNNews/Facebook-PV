@@ -6,25 +6,25 @@
 "appicon.error.unsupported" = "This app does not allow changing its icon.";
 
 
-"cat.ads.summary" = "Remove ads, recommendations and clutter";
-"cat.ads.title" = "Ads & Feed";
-"cat.appearance.summary" = "OLED dark mode and app icon";
-"cat.appearance.title" = "Appearance";
-"cat.confirm.summary" = "Ask before accidental actions";
-"cat.confirm.title" = "Confirmations";
-"cat.downloads.summary" = "Save Reels and Stories";
-"cat.downloads.title" = "Downloads";
-"cat.general.summary" = "Links, language, cache and more";
-"cat.general.title" = "General";
-"cat.logs.summary" = "Diagnostic log";
-"cat.logs.title" = "Logs";
-"cat.notify.summary" = "Check why notifications arrive generic";
+"cat.ads.summary" = "Block ads, suggested posts and interruptions";
+"cat.ads.title" = "Clean feed";
+"cat.appearance.summary" = "Pure black, fonts and app icon";
+"cat.appearance.title" = "Colours & type";
+"cat.confirm.summary" = "Ask before likes, posts and shares";
+"cat.confirm.title" = "No accidental taps";
+"cat.downloads.summary" = "Save Reels, stories and split long videos";
+"cat.downloads.title" = "Save to phone";
+"cat.general.summary" = "Language, links, storage and sound";
+"cat.general.title" = "System";
+"cat.logs.summary" = "Logs to send when something breaks";
+"cat.logs.title" = "Debugging";
+"cat.notify.summary" = "Sort and check notifications";
 "cat.notify.title" = "Notifications";
-"cat.reels.summary" = "Clean up and control Reels";
+"cat.reels.summary" = "Auto-scroll, full screen, fewer interruptions";
 "cat.reels.title" = "Reels";
-"cat.sidebar.summary" = "Tidy the left menu";
-"cat.sidebar.title" = "Sidebar";
-"cat.stories.summary" = "Hide the tray, watch privately";
+"cat.sidebar.summary" = "Fewer extra items in the menu";
+"cat.sidebar.title" = "Menu";
+"cat.stories.summary" = "View quietly, auto-advance, story bar";
 "cat.stories.title" = "Stories";
 
 
@@ -239,8 +239,8 @@
 
 "row.allcomments.desc" = "Opens a post's comments on All comments instead of Most relevant, so nothing is filtered out.";
 "row.allcomments.title" = "Show All Comments by Default";
-"row.anonstories.desc" = "View stories without sending a read receipt.";
-"row.anonstories.title" = "Watch Stories Anonymously";
+"row.anonstories.desc" = "The poster will not see your name in the viewer list.";
+"row.anonstories.title" = "View stories without a trace";
 "row.appicon.desc" = "Choose an alternate app icon.";
 "row.appicon.title" = "App Icon";
 "row.audiofocus.desc" = "Passive feed videos stay muted so music or podcasts keep playing; a deliberate tap on a video, Reel or Story takes the sound.";
@@ -266,8 +266,8 @@
 "row.confirmshare.title" = "Confirm Sharing";
 "row.disablehdr.desc" = "Shows photos and videos in standard range instead of extra-bright HDR.";
 "row.disablehdr.title" = "Disable HDR";
-"row.downloadquality.desc" = "Choose a quality and size before saving, when more than one is available.";
-"row.downloadquality.title" = "Ask for Quality";
+"row.downloadquality.desc" = "Shows each resolution and size to pick from. Off: the sharpest is saved.";
+"row.downloadquality.title" = "Choose quality when saving";
 "row.downloadreels.desc" = "Show the download button while viewing Reels.";
 "row.downloadreels.title" = "Download Reels";
 "row.reelscinema.desc" = "Hides the tab bar while watching Reels and grows the video into the space it leaves.";
@@ -295,9 +295,9 @@
 "row.logkeychain.title" = "Log Keychain Calls";
 "row.logskeep.desc" = "Keep the diagnostic log when the app restarts.";
 "row.logskeep.title" = "Keep Logs Across Launches";
-"row.noads.desc" = "Removes ads from the feed, video and stories.";
-"row.noads.title" = "Remove Ads";
-"row.noautonext.title" = "Disable Auto-Advance";
+"row.noads.desc" = "Remove sponsored posts from the feed, videos and stories.";
+"row.noads.title" = "Block ads";
+"row.noautonext.title" = "Stop at the end of each story";
 "row.nocommentbanner.desc" = "Hides the affiliate / product link banner pinned in the comment sheet.";
 "row.nocommentbanner.title" = "Remove Comment Product Banner";
 "row.nocommentemojibar.desc" = "Hides the quick reaction emoji strip above the comment box while commenting.";
@@ -309,8 +309,8 @@
 "row.nomainstories.desc" = "Hides the main horizontal Stories bar at the very top of the feed.";
 "row.nomainstories.title" = "Remove Top Stories Tray";
 "row.nopymk.title" = "Remove People You May Know";
-"row.norecs.desc" = "Hides algorithmically suggested posts.";
-"row.norecs.title" = "Remove Recommendations";
+"row.norecs.desc" = "Only posts from friends, Pages and groups you follow.";
+"row.norecs.title" = "Block suggested posts";
 "row.noreels.title" = "Remove Reels from Feed";
 "row.noreelscards.desc" = "Hides the full page cards between reels: friend requests, suggestions, marketplace and games.";
 "row.noreelscards.title" = "Remove Reels Cards";
@@ -329,8 +329,8 @@
 "row.nosurveys.title" = "Remove Survey Prompts";
 "row.nothreads.desc" = "Hides the “discover new threads” card.";
 "row.nothreads.title" = "Remove Threads Promo";
-"row.oled.desc" = "Turns the whole app true black.";
-"row.oled.title" = "OLED Dark Mode";
+"row.oled.desc" = "The whole app turns true black, sharp and battery-friendly on OLED screens.";
+"row.oled.title" = "Pure black";
 "search.empty" = "Nothing matches that.";
 "search.placeholder" = "Search settings";
 "row.glasstabbar.desc" = "Replaces the solid pill behind the tab bar with the frosted glass iOS 26 draws. Older versions keep the solid bar.";
@@ -380,7 +380,7 @@
 "vp9.error.unreadable" = "The downloaded video couldn’t be read.";
 "vp9.error.write" = "The encoder rejected a frame.";
 "row.reelsautoscroll.title" = "Auto-scroll Reels";
-"row.reelsautoscroll.desc" = "Moves on to the next reel when the current one ends. Uses Facebook's own auto-scroll; switch it per reel from the reel's … menu.";
+"row.reelsautoscroll.desc" = "Moves to the next video when one ends. Toggle it from the Reels … menu.";
 "row.blockcalls.title" = "Block Incoming Calls";
 "row.blockcalls.desc" = "Stops Facebook ringing for calls, so they ring in Messenger only. Off by default. Reopen the app after changing.";
 "row.longstory.title" = "Split a Long Video for Stories";
@@ -406,7 +406,7 @@
 "welcome.f5.desc" = "Long-press the “facebook” wordmark or open the ☰ menu to reach Facebook PV.";
 "welcome.dontshow" = "Don’t show this again";
 "welcome.start" = "Get started";
-"welcome.footer" = "Open source (GPLv3) · iOSVN";
+"welcome.footer" = "Remake of Facebook Plus by S. SHAJON · GPLv3 · iOSVN";
 "story.markseen.title" = "Mark as seen";
 "story.markseen.message" = "Send the read receipt for this story now?";
 "story.markseen.detail" = "Send the read receipt for this story now.";
@@ -417,5 +417,6 @@
 "menu.about" = "About";
 "info.telegramGroup" = "Telegram Group";
 "welcome.telegramGroup" = "Join the Telegram group";
-"row.bgplay.title" = "Picture-in-picture & background audio";
-"row.bgplay.desc" = "Videos and Reels keep their sound when you leave Facebook or lock the phone, and shrink into a floating window. Reopen Facebook to apply.";
+"row.bgplay.title" = "Floating window & background audio";
+"row.bgplay.desc" = "Videos and Reels keep playing when you leave the app or lock the phone, and shrink into a floating window. Reopen the app to apply.";
+"info.credit" = "Remake of Facebook Plus";
