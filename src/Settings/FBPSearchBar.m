@@ -9,18 +9,7 @@ static const CGFloat kBarHeight = 48.0;
 static const CGFloat kBarInset = 16.0;
 static const CGFloat kBarGap = 10.0;
 
-/// Real glass where the OS has it. Below iOS 26 the capsule is painted instead,
-/// because a blur that only approximates the material reads as a mistake.
-static UIVisualEffect *FBPSearchGlass(void) {
-    Class glass = NSClassFromString(@"UIGlassEffect");
-    if (!glass) return nil;
-    SEL withStyle = @selector(effectWithStyle:);
-    UIVisualEffect *effect =
-        [glass respondsToSelector:withStyle]
-            ? ((id (*)(Class, SEL, NSInteger))objc_msgSend)(glass, withStyle, 0)
-            : [[glass alloc] init];
-    return [effect isKindOfClass:UIVisualEffect.class] ? effect : nil;
-}
+#import "FBPWallpaper.h"
 
 @implementation FBPSearchBar {
     UITextField *_field;
@@ -51,7 +40,7 @@ static UIVisualEffect *FBPSearchGlass(void) {
     self.layer.cornerCurve = kCACornerCurveContinuous;
     self.clipsToBounds = YES;
 
-    UIVisualEffect *glass = FBPSearchGlass();
+    UIVisualEffect *glass = FBPSettingsGlassEnabled() ? FBPGlassMaterial() : nil;
     UIView *content = self;
     if (glass) {
         UIVisualEffectView *effectView = [[UIVisualEffectView alloc] initWithEffect:glass];

@@ -1,3 +1,4 @@
+#import "FBPWallpaper.h"
 // Font picker: a text-size slider, then the original font plus each custom font
 // bundled with the tweak, previewed in its own typeface at the chosen size.
 // Mirrors the app-icon picker's look and flow.
@@ -213,6 +214,16 @@ static void FBPDownloadGoogleFont(NSString *typed, void (^done)(NSString *family
         if (_scale > kScaleMax) _scale = kScaleMax;
     }
     return self;
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    FBPStyleSettingsTable(self.tableView);
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
+forRowAtIndexPath:(NSIndexPath *)indexPath {
+    FBPStyleSettingsRow(cell);
 }
 
 - (void)viewDidLoad {

@@ -15,6 +15,11 @@
 extern "C" {
 #endif
 void FBPStartSurfaces(void);
+BOOL FBPSettingsGlassEnabled(void);
+BOOL FBPIsSettingsTable(UIView *view);
+void FBPStyleSettingsTable(UITableView *table);
+void FBPStyleSettingsRow(UITableViewCell *cell);
+void FBPStyleSettingsTile(UIButton *tile, CGFloat radius, UIColor *base);
 void FBPButtonLayout(UIButton *button);
 void FBPResetButtons(void);
 UIButtonConfiguration *FBPButtonConfiguration(UIButton *button, UIButtonConfiguration *requested);

@@ -1,3 +1,4 @@
+#import "FBPWallpaper.h"
 // Lists and applies Facebook's built-in alternate app icons.
 
 #import "FBPAppIconController.h"
@@ -69,7 +70,7 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
 /// One icon's own card: the artwork, its name under it, and a tick in the
 /// corner when it is the one in use. A control rather than a view, so the whole
 /// square is the tap target and the highlight comes for free.
-@interface FBPAppIconTile : UIControl
+@interface FBPAppIconTile : UIButton
 @property (nonatomic, strong) UIImageView *art;
 @property (nonatomic, strong) UILabel *name;
 @property (nonatomic, strong) UIImageView *tick;
@@ -79,10 +80,9 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
 
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
-        self.backgroundColor = FBPTileFill();
+        FBPStyleSettingsTile(self,16,FBPTileFill());
         self.layer.cornerRadius = 16.0;
         self.layer.cornerCurve = kCACornerCurveContinuous;
-        self.layer.borderWidth = 1.0;
         self.layer.borderColor = FBPTileBorder().CGColor;
 
         _art = [[UIImageView alloc] init];
@@ -135,7 +135,7 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
 - (void)setSelected:(BOOL)selected {
     [super setSelected:selected];
     self.tick.hidden = !selected;
-    self.layer.borderWidth = selected ? 2.0 : 1.0;
+    self.layer.borderWidth = selected ? 2.0 : (self.configuration ? 0 : 1.0);
     self.layer.borderColor = selected ? FBPTintColor().CGColor : FBPTileBorder().CGColor;
 }
 
@@ -250,6 +250,11 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
     base = [base stringByReplacingOccurrencesOfString:@"_" withString:@" "];
     base = [base stringByReplacingOccurrencesOfString:@"-" withString:@" "];
     return base.localizedCapitalizedString;
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    FBPStyleSettingsTable(self.tableView);
 }
 
 - (void)viewDidLoad {

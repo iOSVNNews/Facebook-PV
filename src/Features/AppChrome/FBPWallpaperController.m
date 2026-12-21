@@ -17,8 +17,19 @@
     return [super initWithStyle:UITableViewStyleInsetGrouped];
 }
 
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    FBPStyleSettingsTable(self.tableView);
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
+forRowAtIndexPath:(NSIndexPath *)indexPath {
+    FBPStyleSettingsRow(cell);
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
+    self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     self.title = FBPL(@"wall.title");
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.tableView.tintColor = UIColor.systemOrangeColor;
@@ -119,6 +130,7 @@
 - (void)toggle:(UISwitch *)sender {
     [FBPPrefs.shared setBool:sender.on forKey:sender.accessibilityIdentifier];
     [FBPPrefs.shared commit];
+    FBPStyleSettingsTable(self.tableView);
     [self updatePreview];
 }
 - (void)changeDim:(UISlider *)slider {

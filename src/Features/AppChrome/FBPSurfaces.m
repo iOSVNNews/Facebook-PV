@@ -5,8 +5,8 @@
 
 static BOOL glass, wallpaper, cards;
 static NSUInteger generation;
-static NSHashTable<UIView *> *mounted;
-static char stateKey, ownKey, fillKey, pillKey;
+static BOOL started;
+static char ownKey, fillKey, pillKey, seenKey;
 BOOL FBPSurfaceGlass(void) { return glass; }
 static void scheduleSweep(void);
 static void restoreSweep(void);
@@ -28,13 +28,6 @@ UIVisualEffect *FBPGlassMaterial(void) {
     return [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterial];
 }
 
-static BOOL plain(UIColor *color, UIView *v) {
-    if (!color) return YES;
-    CGFloat r,g,b,a;
-    if (![[color resolvedColorWithTraitCollection:v.traitCollection] getRed:&r green:&g blue:&b alpha:&a]) return NO;
-    return a < .01 || (MAX(r,MAX(g,b))-MIN(r,MIN(g,b)) < .065 && (r < .24 || r > .86));
-}
-
 // One snapshot per ownership interval. Never overwrite it on a scroll pass.
 // If Facebook reconfigured a row in between, its newer style takes priority.
 @interface FBPFill : NSObject
@@ -54,104 +47,8 @@ static BOOL plain(UIColor *color, UIView *v) {
 }
 @end
 
-@interface FBPSurface : NSObject
-@property(nonatomic,strong) NSMutableArray<FBPFill *> *fills;
-@property(nonatomic,strong) UIView *pane;
-@property(nonatomic,strong) NSMapTable<UIView *,FBPSurface *> *rows;
-@property(nonatomic) NSUInteger version;
-@property(nonatomic) BOOL pending, eligible, hidden, itemRows;
-@property(nonatomic) CGSize size;
-@property(nonatomic,weak) UIView *parent;
-@property(nonatomic) CFTimeInterval last;
-@end
-
-@implementation FBPSurface
-- (void)clear:(UIView *)view {
-    if (!view || !plain(view.backgroundColor,view)) return;
-    FBPFill *entry = [FBPFill new];
-    entry.view = view;
-    if ([view isKindOfClass:UITableViewCell.class] || [view isKindOfClass:UICollectionViewCell.class]) {
-        UITableViewCell *cell = (UITableViewCell *)view;
-        if (cell.backgroundView || cell.selectedBackgroundView) return;
-        UIBackgroundConfiguration *config = cell.backgroundConfiguration;
-        if (config) {
-            if (config.customView || !plain(config.backgroundColor,view)) return;
-            entry.original = [config copy];
-            UIBackgroundConfiguration *clear = [config copy];
-            clear.backgroundColor = UIColor.clearColor;
-            clear.backgroundColorTransformer = nil;
-            clear.visualEffect = nil;
-            cell.backgroundConfiguration = clear;
-            entry.applied = cell.backgroundConfiguration;
-        }
-    }
-    if (!entry.original) {
-        if (!view.backgroundColor || CGColorGetAlpha(view.backgroundColor.CGColor) < .01) return;
-        entry.before = view.backgroundColor;
-        view.backgroundColor = UIColor.clearColor;
-    }
-    if (!self.fills) self.fills = [NSMutableArray array];
-    [self.fills addObject:entry];
-}
-- (void)restore {
-    for (FBPSurface *row in self.rows.objectEnumerator) [row restore];
-    self.rows = nil;
-    [self.pane removeFromSuperview];
-    self.pane = nil;
-    for (FBPFill *entry in self.fills.reverseObjectEnumerator) [entry restore];
-    self.fills = nil;
-}
-@end
-
-static FBPSurface *state(UIView *view) {
-    FBPSurface *s = objc_getAssociatedObject(view,&stateKey);
-    if (!s) {
-        s = [FBPSurface new];
-        objc_setAssociatedObject(view,&stateKey,s,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [mounted addObject:view];
-    }
-    return s;
-}
-
-// Lists where a cell is a whole item. A feed post is several cells, so glass on
-// each of them would draw a rim through the middle of the post.
-static BOOL itemList(UIScrollView *list) {
-    for (UIResponder *r = list.nextResponder; r; r = r.nextResponder) {
-        if (![r isKindOfClass:UIViewController.class]) continue;
-        NSString *name = NSStringFromClass(r.class);
-        for (NSString *part in @[@"Notification",@"Bookmarks",@"Menu",@"Friends",@"Groups",@"Settings"])
-            if ([name containsString:part]) return YES;
-        return NO;
-    }
-    return NO;
-}
-
-static BOOL eligibleList(UIScrollView *list) {
-    if (!list.window || list.pagingEnabled || list.hidden ||
-        list.bounds.size.width < list.window.bounds.size.width * .76 ||
-        list.bounds.size.height < list.window.bounds.size.height * .36) return NO;
-    BOOL feed = [list isKindOfClass:NSClassFromString(@"FBNewsFeedCollectionView")];
-    for (UIResponder *r = list.nextResponder; r; r = r.nextResponder) {
-        if ([r isKindOfClass:UIScrollView.class]) return NO;
-        if (![r isKindOfClass:UIViewController.class]) continue;
-        NSString *name = NSStringFromClass(r.class);
-        if ([name containsString:@"Reel"] || [name containsString:@"Player"] ||
-            [name containsString:@"Story"] || [name containsString:@"Snacks"] ||
-            [name containsString:@"Login"] || [name containsString:@"Camera"] ||
-            [name containsString:@"Call"] || [name containsString:@"Browser"] ||
-            [name containsString:@"Composer"] || [name containsString:@"Photo"] ||
-            [name containsString:@"Video"] || [name hasPrefix:@"FBPWallpaper"]) return NO;
-        if ([name isEqual:@"FBNewsFeedViewController"] || [name isEqual:@"FBBookmarksViewController"] ||
-            [name isEqual:@"FBNotificationsViewController"] || [name isEqual:@"FBProfileViewController"] ||
-            [name isEqual:@"FBCommentStreamViewController"] || [name isEqual:@"FBSettingsViewController"] ||
-            [name isEqual:@"FBFriendsViewController"] || [name isEqual:@"FBGroupsTabViewController"]) return YES;
-        if ([r isKindOfClass:UINavigationController.class]) break;
-    }
-    return feed;
-}
-
-static UIView *newPane(BOOL bar) {
-    UIVisualEffect *material = bar ? FBPGlassMaterial() : nil;
+static UIView *newPane(void) {
+    UIVisualEffect *material = FBPGlassMaterial();
     UIView *pane = material ? [[UIVisualEffectView alloc] initWithEffect:material] : [UIView new];
     pane.clipsToBounds = YES;
     pane.userInteractionEnabled = NO;
@@ -165,44 +62,6 @@ static UIView *newPane(BOOL bar) {
         pane.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:.29].CGColor;
     }
     return pane;
-}
-
-// Cells keep the original hit area and masks. No blur renderer per post.
-static FBPSurface *decorate(UIView *cell, BOOL itemRows) {
-    FBPSurface *s = [FBPSurface new];
-    if (!plain(cell.backgroundColor,cell) || [(UITableViewCell *)cell backgroundView]) return s;
-    UIView *content = [(UITableViewCell *)cell contentView];
-    [s clear:cell];
-    [s clear:content];
-    // Restrict clearing to the direct ComponentKit canvas, never media,
-    // avatars, controls or other descendants.
-    for (UIView *child in content.subviews) {
-        NSString *name = NSStringFromClass(child.class);
-        if (([name isEqual:@"CKComponentRootView"] || [name isEqual:@"CKSurfaceRootView"]) &&
-            child.bounds.size.width > .9 * content.bounds.size.width) [s clear:child];
-    }
-    UIView *pane = newPane(itemRows && realGlass());
-    pane.frame = CGRectInset(content.bounds,glass ? 6 : 0,glass ? 2 : 0);
-    pane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    pane.layer.cornerRadius = glass ? MIN(18,pane.bounds.size.height/2) : 0;
-    [content insertSubview:pane atIndex:0];
-    s.pane = pane;
-    return s;
-}
-
-static void syncRows(UIScrollView *list, FBPSurface *s) {
-    NSArray<UIView *> *visible = [(UITableView *)list visibleCells];
-    for (UIView *cell in s.rows.keyEnumerator.allObjects) {
-        if (![visible containsObject:cell]) {
-            [[s.rows objectForKey:cell] restore];
-            [s.rows removeObjectForKey:cell];
-        }
-    }
-    for (UIView *cell in visible) {
-        if ([s.rows objectForKey:cell] || cell.bounds.size.width < .76 * list.bounds.size.width ||
-            cell.bounds.size.height < 26) continue;
-        [s.rows setObject:decorate(cell,s.itemRows) forKey:cell];
-    }
 }
 
 // ---- Whole-app surfaces -------------------------------------------------
@@ -229,7 +88,7 @@ static BOOL excluded(NSString *name) {
 }
 
 static BOOL skipView(UIView *v) {
-    if (v.hidden || [v isKindOfClass:FBPWallpaper.class] || [v isKindOfClass:UIVisualEffectView.class] ||
+    if (v.hidden || FBPIsSettingsTable(v) || [v isKindOfClass:FBPWallpaper.class] || [v isKindOfClass:UIVisualEffectView.class] ||
         [v isKindOfClass:UIImageView.class] || [v isKindOfClass:UISwitch.class] || [v isKindOfClass:UISlider.class] ||
         [v isKindOfClass:UISegmentedControl.class] || [v isKindOfClass:UIPickerView.class] ||
         [v isKindOfClass:UIPageControl.class] || objc_getAssociatedObject(v,&ownKey)) return YES;
@@ -303,7 +162,9 @@ static void clearCellConfiguration(UIView *v) {
     UIView *table = v.superview;
     while (table && ![table isKindOfClass:UITableView.class]) table = table.superview;
     BOOL grouped = table && ((UITableView *)table).style != UITableViewStylePlain;
-    clear.backgroundColor = grouped ? [config.backgroundColor colorWithAlphaComponent:.62] : UIColor.clearColor;
+    // A menu row, comment or profile header is not a button. Retain the
+    // original flat surface and section geometry. Never add an outline.
+    clear.backgroundColor = (grouped || cards) ? [config.backgroundColor colorWithAlphaComponent:.62] : UIColor.clearColor;
     clear.backgroundColorTransformer = nil;
     clear.visualEffect = nil;
     cell.backgroundConfiguration = clear;
@@ -346,7 +207,7 @@ static BOOL pictureInside(UIView *v) {
 static void givePill(UIView *v, CGFloat radius, NSInteger kind) {
     UIView *pane = objc_getAssociatedObject(v,&pillKey);
     if (!pane) {
-        pane = newPane(YES);
+        pane = newPane();
         objc_setAssociatedObject(v,&pillKey,pane,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [pills addObject:v];
     }
@@ -357,7 +218,7 @@ static void givePill(UIView *v, CGFloat radius, NSInteger kind) {
 }
 
 // A header that floats over a list must not turn transparent: rows scrolling
-// under it would run through its text. It gets glass instead.
+// under it would run through its text. Preserve its original fill.
 static BOOL floatsOverList(UIView *v) {
     NSArray<UIView *> *siblings = v.superview.subviews;
     NSUInteger at = [siblings indexOfObjectIdenticalTo:v];
@@ -405,7 +266,7 @@ void FBPRefreshLayout(UIView *control) {
     if (!realGlass() || control.bounds.size.height < 44) { removePill(control); return; }
     UIView *pane = objc_getAssociatedObject(control,&pillKey);
     if (!pane) {
-        pane = newPane(YES);
+        pane = newPane();
         objc_setAssociatedObject(control,&pillKey,pane,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [pills addObject:control];
     }
@@ -453,9 +314,7 @@ static void sweepView(UIView *v, CGFloat width, BOOL walled, BOOL inBar, BOOL in
         // Large cards keep a light tint so their text stays readable.
         paint(v,[color colorWithAlphaComponent:.55]);
     } else if (walled && radius < 2 && size.height >= 2 && size.width >= 24 && pagePaint(color,v)) {
-        if (!nowBar && size.width >= .9 * width && floatsOverList(v)) {
-            if (realGlass()) { paint(v,UIColor.clearColor); givePill(v,0,2); }
-        } else paint(v,UIColor.clearColor);
+        if (!nowBar && !(size.width >= .9 * width && floatsOverList(v))) paint(v,UIColor.clearColor);
     }
     if (walled) clearCellConfiguration(v);
     UIView *own = objc_getAssociatedObject(v,&pillKey);
@@ -484,7 +343,7 @@ static void glassOnly(UIView *v, CGFloat width, int depth) {
 
 static void installWall(UIViewController *vc) {
     UIView *root = vc.viewIfLoaded;
-    if (!root.window) return;
+    if (!root.window || FBPIsSettingsTable(root)) return;
     CGSize screen = root.window.bounds.size;
     if (root.bounds.size.width < .92 * screen.width || root.bounds.size.height < .6 * screen.height) return;
     if (presentedOver(vc) || panelName(NSStringFromClass(vc.class))) return;
@@ -558,7 +417,7 @@ void FBPScreenChanged(void) { scheduleSweep(); }
 // A cell entering the screen is restyled at once, or it flashes white first.
 static void sweepNewCells(UIScrollView *list) {
     if (!wallpaper || !list.window || ![list respondsToSelector:@selector(visibleCells)]) return;
-    static char seenKey;
+    if (FBPIsSettingsTable(list)) return;
     BOOL walled = NO;
     for (UIResponder *r = list; r && !walled; r = r.nextResponder) {
         if ([r isKindOfClass:UIViewController.class] && excluded(NSStringFromClass(r.class))) return;
@@ -597,7 +456,10 @@ static void restoreSweep(void) {
 // Only a fill that is already visible is replaced, so an empty full-screen
 // container never turns into a sheet of glass.
 static BOOL glassPanel(UIView *v, int depth) {
-    if (depth > 4 || v.hidden || objc_getAssociatedObject(v,&ownKey) || !v.window || buttonView(v)) return NO;
+    if (depth > 4 || v.hidden || FBPIsSettingsTable(v) || objc_getAssociatedObject(v,&ownKey) ||
+        !v.window || buttonView(v) || [v isKindOfClass:UIScrollView.class] ||
+        [v isKindOfClass:UITableViewCell.class] || [v isKindOfClass:UICollectionViewCell.class] ||
+        [v isKindOfClass:UILabel.class] || [v isKindOfClass:UIImageView.class]) return NO;
     CGSize screen = v.window.bounds.size, size = v.bounds.size;
     BOOL made = objc_getAssociatedObject(v,&pillKey) != nil;
     if (size.width >= .4 * screen.width && size.height >= 36 && size.height <= .96 * screen.height &&
@@ -615,82 +477,25 @@ void FBPFloatingLayout(UIView *view) {
     glassPanel(view,0);
 }
 
-static void resetList(UIScrollView *list, FBPSurface *s) {
-    [s restore];
-}
-
 void FBPListDetached(UIScrollView *list) {
-    FBPSurface *s = objc_getAssociatedObject(list,&stateKey);
-    if (!s) return;
-    resetList(list,s);
-    [mounted removeObject:list];
-    objc_setAssociatedObject(list,&stateKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-}
-
-static void syncList(UIScrollView *list, FBPSurface *s) {
-    if (!list.window || objc_getAssociatedObject(list,&stateKey) != s) return;
-    if (s.version != generation || s.hidden != list.hidden || s.parent != list.superview ||
-        !CGSizeEqualToSize(s.size,list.bounds.size)) {
-        resetList(list,s);
-        s.version = generation;
-        s.size = list.bounds.size;
-        s.parent = list.superview;
-        s.hidden = list.hidden;
-        s.eligible = eligibleList(list);
-        if (!s.eligible) return;
-        s.itemRows = itemList(list);
-        if (cards && (wallpaper || glass)) s.rows = NSMapTable.weakToStrongObjectsMapTable;
-    }
-    if (s.rows) syncRows(list,s);
-    s.last = CACurrentMediaTime();
+    objc_setAssociatedObject(list,&seenKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 void FBPListLayout(UIScrollView *list) {
-    if ((!wallpaper && !glass) || !list.window) return;
+    if (!wallpaper || !list.window || FBPIsSettingsTable(list)) return;
+    if ([objc_getAssociatedObject(list,&seenKey) unsignedIntegerValue] != generation) {
+        objc_setAssociatedObject(list,&seenKey,@(generation),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        scheduleSweep();
+    }
     sweepNewCells(list);
-    scheduleSweep();
-    FBPSurface *s = state(list);
-    if (s.pending) return;
-    if (s.version == generation && s.hidden == list.hidden && s.parent == list.superview &&
-        CGSizeEqualToSize(s.size,list.bounds.size) && !s.rows) return;
-    s.pending = YES;
-    __weak UIScrollView *weakList = list;
-    NSTimeInterval wait = MAX(0, .06 - (CACurrentMediaTime() - s.last));
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(wait * NSEC_PER_SEC)),dispatch_get_main_queue(), ^{
-        s.pending = NO;
-        UIScrollView *live = weakList;
-        if (live && (wallpaper || glass)) syncList(live,s);
-    });
 }
 
+// Header controls and the floating tab bar own their own materials.
+// A second full-width capsule behind them makes adjacent controls merge.
 void FBPBarLayout(UIView *bar) {
     if (!glass || !bar.window) return;
-    // These two get their glass on the capsule around them; a second pane inside
-    // would stack glass on glass.
-    if ([bar isKindOfClass:NSClassFromString(@"FBFloatingTabBar")] ||
-        [bar isKindOfClass:NSClassFromString(@"FBNativeTabBar")]) return;
-    FBPSurface *s = state(bar);
-    CGFloat w = bar.bounds.size.width, h = bar.bounds.size.height;
-    BOOL nested = NO;
-    for (UIView *v = bar.superview; v; v = v.superview)
-        if (v.bounds.size.height <= 160 &&
-            ([v isKindOfClass:NSClassFromString(@"FBMovableNavigationBarView")] ||
-             [v isKindOfClass:NSClassFromString(@"FBTabBarContainerView")] ||
-             [v isKindOfClass:NSClassFromString(@"FBFloatingTabBar")])) { nested = YES; break; }
-    if (nested || w < 245 || h < 35 || h > 155) { [s restore]; return; }
-    if (s.pane && s.pane.superview != bar) [s restore];
-    if (!s.pane) {
-        [s clear:bar];
-        s.pane = newPane(YES);
-        [bar insertSubview:s.pane atIndex:0];
-    }
-    BOOL bottom = [NSStringFromClass(bar.class) containsString:@"TabBar"];
-    CGFloat height = MIN(h-4,bottom ? 58 : 51);
-    CGRect rect = CGRectMake(7,bottom ? 2 : h-height-2,w-14,height);
-    if (!CGRectEqualToRect(s.pane.frame,rect)) {
-        s.pane.frame = rect;
-        s.pane.layer.cornerRadius = height*.5;
-    }
+    for (UIView *child in bar.subviews)
+        if ([child isKindOfClass:UIButton.class]) FBPButtonLayout((UIButton *)child);
 }
 
 static void refresh(void) {
@@ -708,12 +513,6 @@ static void refresh(void) {
     [FBPWallpaper refresh];
     FBPResetButtons();
     restoreSweep();
-    for (UIView *v in mounted.allObjects) {
-        FBPSurface *s = objc_getAssociatedObject(v,&stateKey);
-        if ([v isKindOfClass:UIScrollView.class]) FBPListDetached((UIScrollView *)v);
-        else [s restore];
-        [v setNeedsLayout];
-    }
     // Refresh currently visible lists even if both options were off at launch.
     if (generation == 1 && !glass && !wallpaper) return;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -724,6 +523,7 @@ static void refresh(void) {
             while (pending.count) {
                 UIView *v = pending.lastObject;
                 [pending removeLastObject];
+                if (FBPIsSettingsTable(v)) continue;
                 if ([v isKindOfClass:UIButton.class]) { FBPButtonLayout((UIButton *)v); continue; }
                 if ([v isKindOfClass:UITableView.class] || [v isKindOfClass:UICollectionView.class] ||
                     [NSStringFromClass(v.class) containsString:@"TabBar"] ||
@@ -736,8 +536,8 @@ static void refresh(void) {
 }
 
 void FBPStartSurfaces(void) {
-    if (mounted) return;
-    mounted = NSHashTable.weakObjectsHashTable;
+    if (started) return;
+    started = YES;
     sweptFills = [NSMutableArray array];
     pills = NSHashTable.weakObjectsHashTable;
     screenWalls = NSHashTable.weakObjectsHashTable;

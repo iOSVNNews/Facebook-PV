@@ -57,6 +57,7 @@ FacebookPV_FILES = \
 	src/Features/AppChrome/FBPChromeHooks.xm \
 	src/Features/AppChrome/FBPWallpaper.m \
 	src/Features/AppChrome/FBPButtonGlass.m \
+	src/Features/AppChrome/FBPSettingsGlass.m \
 	src/Features/AppChrome/FBPSurfaces.m \
 	src/Features/AppChrome/FBPWallpaperController.m \
 	src/Features/OLED/FBPOLEDHooks.xm \

@@ -428,6 +428,16 @@ static const CGFloat kFBPFooterInsetBottom = 8.0;
     return [super initWithStyle:UITableViewStyleInsetGrouped];
 }
 
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    FBPStyleSettingsTable(self.tableView);
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
+forRowAtIndexPath:(NSIndexPath *)indexPath {
+    FBPStyleSettingsRow(cell);
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     // Pin a fixed dark appearance so the host app's theme can never shift it.
@@ -1449,7 +1459,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
 }
 
 /// One category as a square-ish card: orange icon tile, title, one-line summary.
-@interface FBPCategoryTile : UIControl
+@interface FBPCategoryTile : UIButton
 @property (nonatomic, strong) NSDictionary *category;
 @end
 
@@ -1457,10 +1467,9 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
 - (instancetype)initWithCategory:(NSDictionary *)category {
     if ((self = [super initWithFrame:CGRectZero])) {
         _category = category;
-        self.backgroundColor = FBPGridColor(0x1B1B1F, 1);
+        FBPStyleSettingsTile(self,18,FBPGridColor(0x1B1B1F, 1));
         self.layer.cornerRadius = 18;
         self.layer.cornerCurve = kCACornerCurveContinuous;
-        self.layer.borderWidth = 1;
         self.layer.borderColor = FBPGridColor(0x34343C, 1).CGColor;
         self.accessibilityLabel = category[kRowTitle];
         self.accessibilityTraits = UIAccessibilityTraitButton;
@@ -1526,7 +1535,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
             dampingRatio:highlighted ? 1.0 : 0.62
               animations:^{
         self.transform = highlighted ? CGAffineTransformMakeScale(0.955, 0.955) : CGAffineTransformIdentity;
-        self.backgroundColor = highlighted ? FBPGridColor(0x26262C, 1) : FBPGridColor(0x1B1B1F, 1);
+        if (!self.configuration) self.backgroundColor = highlighted ? FBPGridColor(0x26262C, 1) : FBPGridColor(0x1B1B1F, 1);
     }];
     [spring startAnimation];
     self.layer.borderColor = (highlighted ? [FBPTintColor() colorWithAlphaComponent:0.6]

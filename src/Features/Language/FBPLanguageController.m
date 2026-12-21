@@ -1,3 +1,4 @@
+#import "FBPWallpaper.h"
 // Lists every bundled UI language by its own name (endonym) with the English
 // name beneath, and applies the chosen one to FBPKeyLanguage. Styled to match the
 // main settings screen: a fixed dark panel with a dark-grey card, and an
@@ -55,6 +56,16 @@ static NSString *const kCell = @"fbp.language.row";
         ];
     }
     return self;
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    FBPStyleSettingsTable(self.tableView);
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
+forRowAtIndexPath:(NSIndexPath *)indexPath {
+    FBPStyleSettingsRow(cell);
 }
 
 - (void)viewDidLoad {

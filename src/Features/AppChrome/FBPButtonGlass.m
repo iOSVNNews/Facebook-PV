@@ -1,7 +1,6 @@
 // Install material in the real UIButton configuration. UIKit remains the
 // owner of the label, image, gesture recognizers and state transitions.
 #import "FBPWallpaper.h"
-#import <objc/message.h>
 #import <objc/runtime.h>
 
 @interface FBPButtonStyle : NSObject
@@ -9,6 +8,8 @@
 @property(nonatomic,strong) UIColor *fill, *layerFill;
 @property(nonatomic,strong) NSMutableDictionary<NSNumber *, UIImage *> *images;
 @property(nonatomic) BOOL writing;
+@property(nonatomic) CGSize size;
+@property(nonatomic,weak) UIView *parent;
 @end
 @implementation FBPButtonStyle
 @end
@@ -20,20 +21,46 @@ static FBPButtonStyle *styleFor(UIButton *button) {
     return objc_getAssociatedObject(button,&buttonKey);
 }
 
+// ComponentKit also uses empty UIButtons as hit targets for entire rows,
+// comment bodies, link previews and avatars. Only a real button that owns
+// its own short label or glyph can safely take a UIButtonConfiguration.
+static BOOL ownsContent(UIButton *b, UIButtonConfiguration *config) {
+    CGSize size = b.bounds.size;
+    if (size.width < 26 || size.height < 26 || size.height > 56 ||
+        size.width > MIN(265, b.window.bounds.size.width * .67) ||
+        config.background.customView || b.layer.contents) return NO;
+    NSString *title = config.attributedTitle.string ?: config.title ?: b.currentAttributedTitle.string ?: b.currentTitle;
+    UIImage *image = config.image ?: b.currentImage;
+    if (config.subtitle.length || config.attributedSubtitle.length) return NO;
+    if (title.length) {
+        if (title.length > 32 || [title rangeOfCharacterFromSet:NSCharacterSet.newlineCharacterSet].location != NSNotFound ||
+            [title rangeOfString:@"://"].location != NSNotFound ||
+            [NSCharacterSet.decimalDigitCharacterSet characterIsMember:[title characterAtIndex:0]]) return NO;
+    } else if (!image || size.width > 68 || size.width > size.height * 1.65) return NO;
+    if (image && !image.isSymbolImage && (MAX(image.size.width,image.size.height) > 32 ||
+        (image.renderingMode != UIImageRenderingModeAlwaysTemplate &&
+         MIN(image.size.width,image.size.height) >= .69 * MIN(size.width,size.height)))) return NO;
+    return YES;
+}
+
 static BOOL eligible(UIButton *b) {
-    if (!b.window || b.window.windowLevel != UIWindowLevelNormal ||
-        b.bounds.size.width < 12 || b.bounds.size.height < 12 ||
-        b.configuration.background.customView) return NO;
+    if (!b.window || b.window.windowLevel != UIWindowLevelNormal || b.hidden ||
+        !ownsContent(b,b.configuration)) return NO;
     BOOL facebook = NO;
     for (UIResponder *r = b; r; r = r.nextResponder) {
         if (r != b && [r isKindOfClass:UIButton.class]) return NO;
         NSString *n = NSStringFromClass(r.class);
-        if ([n hasPrefix:@"FBPSettings"] || [n hasPrefix:@"FBPWallpaper"] ||
+        if ([n hasPrefix:@"FBPCategory"] || FBPIsSettingsTable((UIView *)r) || [n hasPrefix:@"FBPSettings"] || [n hasPrefix:@"FBPWallpaper"] ||
             [n hasPrefix:@"FBPFont"] || [n hasPrefix:@"FBPSheet"] ||
             [n hasPrefix:@"FBPWelcome"] || [n hasPrefix:@"FBPDownload"] ||
             [n hasPrefix:@"FBPAppIcon"] || [n hasPrefix:@"FBPToast"] ||
             (r == b && [n hasPrefix:@"_UI"]) || [n hasPrefix:@"WK"] ||
             [n containsString:@"Keyboard"] || [n containsString:@"Avatar"] ||
+            [n containsString:@"Timestamp"] || [n containsString:@"TimeStamp"] ||
+            [n containsString:@"CommentBody"] || [n containsString:@"CommentText"] ||
+            [n containsString:@"CommentBubble"] || [n containsString:@"LinkPreview"] ||
+            [n containsString:@"StoryTray"] || [n containsString:@"TabBar"] ||
+            [n containsString:@"Facepile"] || [n containsString:@"InlineComposer"] ||
             [n containsString:@"ProfilePicture"] || [n containsString:@"Thumbnail"] ||
             [n containsString:@"Payment"] || [n containsString:@"Login"] ||
             [n containsString:@"Checkpoint"] || [n containsString:@"Camera"] ||
@@ -47,22 +74,26 @@ static BOOL eligible(UIButton *b) {
 }
 
 static UIButtonConfiguration *material(UIButton *b, UIButtonConfiguration *source) {
-    SEL factory = NSSelectorFromString(@"glassButtonConfiguration");
-    UIButtonConfiguration *native = nil;
-    if ([UIButtonConfiguration respondsToSelector:factory])
-        native = ((id (*)(id,SEL))objc_msgSend)(UIButtonConfiguration.class,factory);
-    // On older/custom buttons preserve the host's foreground, insets and
-    // attributed strings. Do not replace the configurationUpdateHandler.
-    UIButtonConfiguration *c = [source copy] ?: native ?: [UIButtonConfiguration plainButtonConfiguration];
-    if (source || !native) {
-        UIBackgroundConfiguration *bg = [UIBackgroundConfiguration clearConfiguration];
-        bg.visualEffect = FBPGlassMaterial();
-        bg.backgroundColor = UIColor.clearColor;
-        bg.cornerRadius = b.layer.cornerRadius > 0 ? b.layer.cornerRadius : MIN(24,b.bounds.size.height/2);
-        c.background = bg;
-        c.baseBackgroundColor = UIColor.clearColor;
-        c.cornerStyle = UIButtonConfigurationCornerStyleFixed;
+    // A button's hit rect is usually larger than its visible face. Leave
+    // spacing inside that rect, without shrinking or moving the control.
+    UIButtonConfiguration *c = [source copy] ?: [UIButtonConfiguration plainButtonConfiguration];
+    UIBackgroundConfiguration *bg = [UIBackgroundConfiguration clearConfiguration];
+    bg.visualEffect = FBPGlassMaterial();
+    bg.backgroundColor = UIColor.clearColor;
+    CGSize size = b.bounds.size;
+    CGFloat padY = MIN(5, MAX(2, (size.height-36)/2));
+    CGFloat padX = MIN(5, MAX(2, (size.width-36)/2));
+    BOOL icon = !(source.title.length || source.attributedTitle.length || b.currentTitle.length || b.currentAttributedTitle.length);
+    if (icon) {
+        CGFloat side = MIN(size.width-2*padX,size.height-2*padY);
+        padX = (size.width-side)*.5;
+        padY = (size.height-side)*.5;
     }
+    bg.backgroundInsets = NSDirectionalEdgeInsetsMake(padY,padX,padY,padX);
+    bg.cornerRadius = MIN(icon ? 24 : 13, (size.height-2*padY)*.5);
+    c.background = bg;
+    c.baseBackgroundColor = UIColor.clearColor;
+    c.cornerStyle = UIButtonConfigurationCornerStyleFixed;
     if (!source) {
         UIEdgeInsets insets = b.contentEdgeInsets;
         BOOL rtl = b.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
@@ -100,9 +131,16 @@ void FBPButtonLayout(UIButton *button) {
         if (state) restore(button);
         return;
     }
-    if (state || !eligible(button)) return;
+    if (state) {
+        if (state.parent == button.superview && CGSizeEqualToSize(state.size,button.bounds.size) &&
+            ownsContent(button,button.configuration)) return;
+        restore(button);
+    }
+    if (!eligible(button)) return;
     if (!styledButtons) styledButtons = NSHashTable.weakObjectsHashTable;
     state = [FBPButtonStyle new];
+    state.size = button.bounds.size;
+    state.parent = button.superview;
     state.original = button.configuration;
     state.fill = button.backgroundColor;
     if (button.layer.backgroundColor && (!state.fill || !CGColorEqualToColor(button.layer.backgroundColor,state.fill.CGColor)))
@@ -132,7 +170,7 @@ void FBPButtonLayout(UIButton *button) {
 UIButtonConfiguration *FBPButtonConfiguration(UIButton *button, UIButtonConfiguration *requested) {
     FBPButtonStyle *state = styleFor(button);
     if (!state || state.writing) return requested;
-    if (requested.background.customView) { restore(button); return requested; }
+    if (requested && !ownsContent(button,requested)) { restore(button); return requested; }
     UIButtonConfiguration *next = [requested copy];
     if (requested && [requested.background isEqual:button.configuration.background] && state.original) {
         next.background = state.original.background;

@@ -95,7 +95,47 @@ static void run(UIWindow *window) {
     [p setBool:YES forKey:FBPWallGlass];
     [p commit];
     for (int i=0;i<100;++i) { FBPBarLayout(bar); FBPListLayout(list); }
-    CHECK(bar.subviews.count == 2 && !bar.subviews.firstObject.userInteractionEnabled);
+    CHECK(bar.subviews.count == 1 && bar.subviews.firstObject == button);
+    CHECK(button.configuration.background.backgroundInsets.leading >= 2);
+    CHECK(button.configuration.background.backgroundInsets.top >= 2);
+    // Five device regressions: menu hit rows, profile/notification tap
+    // wrappers, Reels comment text/metadata, adjacent feed header actions.
+    NSArray *cases = @[
+        @[@350,@54,@"Menu"], @[@200,@48,@""], @[@152,@40,@"3 days"],
+        @[@320,@145,@"A long comment"], @[@130,@40,@"Two\nlines"],
+        @[@42,@42,@""], @[@255,@64,@"Compose"]
+    ];
+    for (NSArray *fixture in cases) {
+        FBActionButton *hit = [[FBActionButton alloc] initWithFrame:CGRectMake(0,0,
+            [fixture[0] doubleValue],[fixture[1] doubleValue])];
+        [hit setTitle:fixture[2] forState:UIControlStateNormal];
+        hit.backgroundColor = UIColor.blueColor;
+        [root addSubview:hit];
+        FBPButtonLayout(hit);
+        CHECK(!hit.configuration && [hit.backgroundColor isEqual:UIColor.blueColor]);
+        [hit removeFromSuperview];
+    }
+    FBActionButton *icon = [[FBActionButton alloc] initWithFrame:CGRectMake(10,10,44,44)];
+    [icon setImage:[UIImage systemImageNamed:@"magnifyingglass"] forState:UIControlStateNormal];
+    [root addSubview:icon];
+    CHECK(icon.configuration.background.visualEffect && icon.currentImage);
+    CHECK(icon.configuration.background.backgroundInsets.leading > 0);
+    icon.frame = CGRectMake(0,0,320,100);
+    FBPButtonLayout(icon);
+    CHECK(!icon.configuration && icon.currentImage);
+    [icon removeFromSuperview];
+    UITableView *settings = [[UITableView alloc] initWithFrame:root.bounds style:UITableViewStyleInsetGrouped];
+    FBPStyleSettingsTable(settings);
+    CHECK(FBPIsSettingsTable(settings) && settings.backgroundView);
+    UITableViewCell *row = [UITableViewCell new];
+    UISwitch *toggle = [UISwitch new];
+    row.accessoryView = toggle;
+    FBPStyleSettingsRow(row);
+    CHECK([row.backgroundConfiguration.visualEffect isKindOfClass:NSClassFromString(@"UIGlassEffect")]);
+    CHECK(row.accessoryView == toggle && toggle.userInteractionEnabled);
+    UIButton *tile = [[UIButton alloc] initWithFrame:CGRectMake(0,0,158,136)];
+    FBPStyleSettingsTile(tile,18,UIColor.blackColor);
+    CHECK(tile.configuration.background.visualEffect && tile.configuration.background.cornerRadius == 18);
     CHECK([bar hitTest:CGPointMake(22,25) withEvent:nil] == button);
     CHECK([FBPGlassMaterial() isKindOfClass:NSClassFromString(@"UIGlassEffect")]);
     CHECK(button.configuration && ![button backgroundImageForState:UIControlStateNormal]);
@@ -128,11 +168,18 @@ static void run(UIWindow *window) {
     UIEdgeInsets before = list.contentInset;
     later(.25,^{
         UITableViewCell *cell = list.visibleCells.firstObject;
-        CHECK([cell.backgroundConfiguration.backgroundColor isEqual:UIColor.clearColor]);
+        CHECK([cell.backgroundConfiguration.backgroundColor isEqual:UIColor.whiteColor]);
+        CHECK(!cell.backgroundConfiguration.visualEffect);
+        for (UIView *v in cell.contentView.subviews) CHECK(![v isKindOfClass:UIVisualEffectView.class]);
         for (int i=0;i<100;i++) FBPListLayout(list);
         later(.2,^{
             [p setBool:NO forKey:FBPWallGlass];
             [p commit];
+            FBPStyleSettingsTable(settings);
+            FBPStyleSettingsRow(row);
+            FBPStyleSettingsTile(tile,18,UIColor.blackColor);
+            CHECK(!tile.configuration && !row.backgroundConfiguration.visualEffect);
+            CHECK(!settings.backgroundView && row.accessoryView == toggle);
             CHECK([cell.backgroundConfiguration.backgroundColor isEqual:UIColor.whiteColor]);
             CHECK(bar.subviews.count == 1 && [bar.backgroundColor isEqual:UIColor.whiteColor]);
             CHECK(UIEdgeInsetsEqualToEdgeInsets(before,list.contentInset));
@@ -184,7 +231,7 @@ static void run(UIWindow *window) {
                                     FBPWallpaperController *editor = [FBPWallpaperController new];
                                     [editor loadViewIfNeeded];
                                     CHECK([editor.tableView numberOfRowsInSection:0] == 4);
-                                    result(@"PASS native buttons, repaint, reuse, avatar, glass, touch, restoration, image, failed import, empty state, silent loop, scroll, removal and settings");
+                                    result(@"PASS menu, header, notification, comment, avatar, grid, settings rows, native buttons, repaint, reuse, avatar, glass, touch, restoration, image, failed import, empty state, silent loop, scroll, removal and settings");
                                 });
                             });
                         }];

@@ -1,3 +1,4 @@
+#import "FBPWallpaper.h"
 // The manager list, its row, the poster-frame cache, and the HUD pill that
 // stands in for the progress popup this replaced.
 
@@ -280,6 +281,16 @@ static void FBPDownloadLoadAssetThumbnail(NSString *assetIdentifier,
 
 - (instancetype)init {
     return [super initWithStyle:UITableViewStyleInsetGrouped];
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    FBPStyleSettingsTable(self.tableView);
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
+forRowAtIndexPath:(NSIndexPath *)indexPath {
+    FBPStyleSettingsRow(cell);
 }
 
 - (void)viewDidLoad {

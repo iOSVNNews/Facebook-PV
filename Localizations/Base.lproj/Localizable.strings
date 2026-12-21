@@ -443,6 +443,6 @@
 "wall.glass" = "Liquid Glass";
 "wall.cards" = "Post cards";
 "wall.note" = "Stored on this device. Video is silent and pauses in Low Power Mode or Reduce Motion. Reduce Transparency hides the background.";
-"wall.glass.note" = "Glass covers bars, buttons, fields, sheets and list rows. Earlier iOS versions use blur. Turn off Post cards to keep original post backgrounds.";
+"wall.glass.note" = "Glass styles action buttons and mod settings. Menu rows, comments and avatars keep their original surfaces. Post cards improve contrast over wallpaper.";
 "wall.error" = "Unable to use this file";
 "wall.retry" = "Choose another photo or video. Your current wallpaper is unchanged.";
