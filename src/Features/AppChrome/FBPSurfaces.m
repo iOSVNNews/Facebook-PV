@@ -55,6 +55,7 @@ static BOOL plain(UIColor *color, UIView *v) {
 @property(nonatomic) BOOL pending, eligible;
 @property(nonatomic) CGSize size;
 @property(nonatomic,weak) UIView *parent;
+@property(nonatomic,weak) UIView *externalBackground;
 @property(nonatomic) CFTimeInterval last;
 @end
 
@@ -199,17 +200,24 @@ void FBPListDetached(UIScrollView *list) {
     objc_setAssociatedObject(list,&stateKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+static BOOL backgroundChanged(UIScrollView *list, FBPSurface *s) {
+    if (!wallpaper || !s.eligible) return NO;
+    UIView *actual = [(UITableView *)list backgroundView];
+    return s.wall ? actual != s.wall : !actual || actual != s.externalBackground;
+}
+
 static void syncList(UIScrollView *list, FBPSurface *s) {
     if (!list.window || objc_getAssociatedObject(list,&stateKey) != s) return;
     if (s.version != generation || s.parent != list.superview || !CGSizeEqualToSize(s.size,list.bounds.size) ||
-        (s.wall && [(UITableView *)list backgroundView] != s.wall)) {
+        backgroundChanged(list,s)) {
         resetList(list,s);
         s.version = generation;
         s.size = list.bounds.size;
         s.parent = list.superview;
         s.eligible = eligibleList(list);
         if (!s.eligible) return;
-        if (wallpaper && ![(UITableView *)list backgroundView]) {
+        s.externalBackground = [(UITableView *)list backgroundView];
+        if (wallpaper && !s.externalBackground) {
             // UIKit pins this slot to the viewport, even during rubber banding.
             // No contentOffset math, second video, or per-frame snapshot.
             s.wall = [[FBPWallpaper alloc] initWithFrame:(CGRect){CGPointZero,s.size}];
@@ -226,7 +234,7 @@ void FBPListLayout(UIScrollView *list) {
     FBPSurface *s = state(list);
     if (s.pending) return;
     if (s.version == generation && s.parent == list.superview && CGSizeEqualToSize(s.size,list.bounds.size) &&
-        !s.rows && (!s.wall || [(UITableView *)list backgroundView] == s.wall)) return;
+        !s.rows && !backgroundChanged(list,s)) return;
     s.pending = YES;
     __weak UIScrollView *weakList = list;
     NSTimeInterval wait = MAX(0, .06 - (CACurrentMediaTime() - s.last));
@@ -262,6 +270,12 @@ void FBPBarLayout(UIView *bar) {
 }
 
 static void refresh(void) {
+    static NSArray *lastOptions;
+    NSArray *options = @[@(FBPEnabled(FBPWallGlass)), @(FBPEnabled(FBPWallCards)),
+                         @(FBPEnabled(FBPWallEnabled)), [FBPPrefs.shared stringForKey:FBPWallFile] ?: @"",
+                         @(UIAccessibilityIsReduceTransparencyEnabled()), @(FBPEnabled(FBPKeyGlassTabBar))];
+    if ([lastOptions isEqual:options]) { [FBPWallpaper refresh]; return; }
+    lastOptions = options;
     ++generation;
     glass = FBPEnabled(FBPWallGlass);
     cards = FBPEnabled(FBPWallCards);
@@ -275,6 +289,7 @@ static void refresh(void) {
         [v setNeedsLayout];
     }
     // Refresh currently visible lists even if both options were off at launch.
+    if (generation == 1 && !glass && !wallpaper) return;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:UIWindowScene.class]) continue;
         for (UIWindow *window in ((UIWindowScene *)scene).windows) {

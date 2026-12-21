@@ -71,3 +71,12 @@ jobs:
             packages/Facebook-PV-v*.zip
           if-no-files-found: error
           retention-days: 30
+
+  wallpaper:
+    name: Test wallpaper and glass (iOS Simulator)
+    runs-on: macos-15
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run UIKit and video fixtures
+        run: bash tests/wallpaper.sh

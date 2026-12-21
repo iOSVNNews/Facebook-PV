@@ -174,7 +174,7 @@ static __weak FBPWallpaper *preferred;
 
 + (void)updatePlayback {
     FBPWallpaper *target = nil;
-    if (FBPEnabled(FBPWallEnabled) && current.video && !UIAccessibilityIsReduceMotionEnabled() && !NSProcessInfo.processInfo.lowPowerModeEnabled) {
+    if (!UIAccessibilityIsReduceTransparencyEnabled() && FBPEnabled(FBPWallEnabled) && current.video && !UIAccessibilityIsReduceMotionEnabled() && !NSProcessInfo.processInfo.lowPowerModeEnabled) {
         for (FBPWallpaper *wall in walls.allObjects) {
             if (!wall.window || wall.hidden || !wall.superview) continue;
             BOOL visible = YES;
@@ -228,7 +228,7 @@ static __weak FBPWallpaper *preferred;
     return self;
 }
 - (void)redraw {
-    BOOL show = FBPEnabled(FBPWallEnabled) && current.poster != nil;
+    BOOL show = !UIAccessibilityIsReduceTransparencyEnabled() && FBPEnabled(FBPWallEnabled) && current.poster != nil;
     _poster.image = show ? current.poster : nil;
     CGFloat dim = MIN(.85,MAX(0,[FBPPrefs.shared doubleForKey:FBPWallDim]));
     _shade.backgroundColor = show ? [UIColor.systemBackgroundColor colorWithAlphaComponent:dim] : UIColor.clearColor;
