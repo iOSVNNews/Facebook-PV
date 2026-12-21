@@ -440,6 +440,22 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 #pragma mark - Init
 
 %group FBPListSurfaces
+%hook UIRefreshControl
+- (void)layoutSubviews {
+    %orig;
+    FBPRefreshLayout(self);
+}
+%end
+%hook UIViewController
+- (void)viewDidLayoutSubviews {
+    %orig;
+    FBPScreenChanged();
+}
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    FBPScreenChanged();
+}
+%end
 %hook UITableView
 - (void)layoutSubviews {
     %orig;
@@ -464,7 +480,46 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 %end
 %end
 
+// Surfaces presented without a view controller of their own. One group each,
+// because not every build of Facebook ships every class.
+%group FBPFloatSheet
+%hook FBBottomSheetView
+- (void)layoutSubviews {
+    %orig;
+    FBPFloatingLayout((UIView *)self);
+}
+%end
+%end
+%group FBPFloatPopover
+%hook FBPopoverView
+- (void)layoutSubviews {
+    %orig;
+    FBPFloatingLayout((UIView *)self);
+}
+%end
+%end
+%group FBPFloatDialog
+%hook FBModalDialogView
+- (void)layoutSubviews {
+    %orig;
+    FBPFloatingLayout((UIView *)self);
+}
+%end
+%end
+%group FBPFloatToast
+%hook FBToastContainerView
+- (void)layoutSubviews {
+    %orig;
+    FBPFloatingLayout((UIView *)self);
+}
+%end
+%end
+
 void FBPInitChromeHooks(void) {
+    if (objc_getClass("FBBottomSheetView")) { FBP_ONCE(gSheet) { %init(FBPFloatSheet); } }
+    if (objc_getClass("FBPopoverView")) { FBP_ONCE(gPopover) { %init(FBPFloatPopover); } }
+    if (objc_getClass("FBModalDialogView")) { FBP_ONCE(gDialog) { %init(FBPFloatDialog); } }
+    if (objc_getClass("FBToastContainerView")) { FBP_ONCE(gToast) { %init(FBPFloatToast); } }
     FBP_ONCE(gListSurfaces) {
         %init(FBPListSurfaces);
         dispatch_async(dispatch_get_main_queue(), ^{ FBPStartSurfaces(); });

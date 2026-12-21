@@ -81,10 +81,9 @@ static void run(UIWindow *window) {
                     FBPListLayout(list);
                     later(.2,^{
                         CHECK(list.backgroundView == empty);
-                        CHECK([grid.backgroundView isKindOfClass:FBPWallpaper.class]);
-                        CHECK(!carousel.backgroundView);
+                        CHECK([root.subviews.firstObject isKindOfClass:FBPWallpaper.class]);
+                        CHECK(!grid.backgroundView && !carousel.backgroundView);
                         FBPListDetached(grid);
-                        CHECK(!grid.backgroundView);
                         [grid removeFromSuperview];
                         [carousel removeFromSuperview];
                         list.backgroundView = nil;
@@ -94,7 +93,7 @@ static void run(UIWindow *window) {
                             CHECK(success);
                             FBPListLayout(list);
                             later(.7,^{
-                                FBPWallpaper *wall = (FBPWallpaper *)list.backgroundView;
+                                FBPWallpaper *wall = (FBPWallpaper *)root.subviews.firstObject;
                                 CHECK([wall isKindOfClass:FBPWallpaper.class] && !wall.userInteractionEnabled);
                                 AVPlayerLayer *layer = nil;
                                 for (CALayer *sub in wall.layer.sublayers)
@@ -105,11 +104,11 @@ static void run(UIWindow *window) {
                                 list.contentOffset = CGPointMake(0,340);
                                 [list layoutIfNeeded]; FBPListLayout(list);
                                 later(2.6,^{
-                                    CHECK(list.backgroundView == wall && layer.superlayer == wall.layer);
+                                    CHECK(root.subviews.firstObject == wall && layer.superlayer == wall.layer);
                                     CHECK(layer.player.rate > 0 && layer.player.currentItem.status == AVPlayerItemStatusReadyToPlay);
                                     CHECK(CGRectEqualToRect(layer.frame,wall.bounds));
                                     [FBPWallpaper removeMedia];
-                                    CHECK(!list.backgroundView && ![p stringForKey:FBPWallFile]);
+                                    CHECK(![p stringForKey:FBPWallFile] && !list.backgroundView);
                                     FBPWallpaperController *editor = [FBPWallpaperController new];
                                     [editor loadViewIfNeeded];
                                     CHECK([editor.tableView numberOfRowsInSection:0] == 4);

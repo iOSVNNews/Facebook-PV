@@ -76,7 +76,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyHideSidebarUpgrades     : @NO,
         FBPKeyHideSidebarAlsoFromMeta : @NO,
         FBPKeyGlassTabBar      : @NO,
-        FBPWallGlass           : @NO,
+        FBPWallGlass           : @YES,
         FBPWallCards           : @YES,
         FBPWallDim             : @0.35,
         FBPWallEnabled         : @NO,

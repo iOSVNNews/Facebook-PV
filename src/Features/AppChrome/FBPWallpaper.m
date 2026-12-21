@@ -74,13 +74,12 @@ static NSString *loaded;
 static FBPWallMedia *current;
 static AVQueuePlayer *player;
 static AVPlayerLooper *looper;
-static AVPlayerLayer *movieLayer;
 static NSUInteger revision;
-static __weak FBPWallpaper *preferred;
 
 @implementation FBPWallpaper {
     UIImageView *_poster;
     UIView *_shade;
+    AVPlayerLayer *_movie;
 }
 + (void)initialize {
     if (self != FBPWallpaper.class) return;
@@ -142,8 +141,7 @@ static __weak FBPWallpaper *preferred;
     ++revision;
     [player pause];
     [looper disableLooping];
-    [movieLayer removeFromSuperlayer];
-    movieLayer = nil;
+    for (FBPWallpaper *wall in walls.allObjects) [wall dropMovie];
     looper = nil;
     player = nil;
     current = media;
@@ -172,23 +170,27 @@ static __weak FBPWallpaper *preferred;
     [self updatePlayback];
 }
 
+- (void)dropMovie {
+    [_movie removeFromSuperlayer];
+    _movie.player = nil;
+    _movie = nil;
+}
+
+- (BOOL)onScreen {
+    if (!self.window || self.hidden || !self.superview) return NO;
+    for (UIView *v = self.superview; v; v = v.superview)
+        if (v.hidden || v.alpha < .01) return NO;
+    return CGRectIntersectsRect(self.window.bounds,[self convertRect:self.bounds toView:self.window]);
+}
+
 + (void)updatePlayback {
-    FBPWallpaper *target = nil;
-    if (!UIAccessibilityIsReduceTransparencyEnabled() && FBPEnabled(FBPWallEnabled) && current.video && !UIAccessibilityIsReduceMotionEnabled() && !NSProcessInfo.processInfo.lowPowerModeEnabled) {
-        for (FBPWallpaper *wall in walls.allObjects) {
-            if (!wall.window || wall.hidden || !wall.superview) continue;
-            BOOL visible = YES;
-            for (UIView *v = wall.superview; v; v = v.superview) {
-                if (v.hidden || v.alpha < .01) { visible = NO; break; }
-            }
-            if (!visible || !CGRectIntersectsRect(wall.window.bounds,[wall convertRect:wall.bounds toView:wall.window])) continue;
-            if (!target || wall.preview || preferred == wall) target = wall;
-            if (wall.preview) break;
-        }
-    }
-    if (!target) {
+    BOOL moving = !UIAccessibilityIsReduceTransparencyEnabled() && FBPEnabled(FBPWallEnabled) && current.video &&
+                  !UIAccessibilityIsReduceMotionEnabled() && !NSProcessInfo.processInfo.lowPowerModeEnabled;
+    NSMutableArray<FBPWallpaper *> *visible = [NSMutableArray array];
+    if (moving) for (FBPWallpaper *wall in walls.allObjects) if ([wall onScreen]) [visible addObject:wall];
+    for (FBPWallpaper *wall in walls.allObjects) if (![visible containsObject:wall]) [wall dropMovie];
+    if (!visible.count) {
         [player pause];
-        [movieLayer removeFromSuperlayer];
         return;
     }
     if (!player) {
@@ -197,17 +199,18 @@ static __weak FBPWallpaper *preferred;
         player.allowsExternalPlayback = NO;
         AVPlayerItem *item = [AVPlayerItem playerItemWithAsset:current.video];
         looper = [AVPlayerLooper playerLooperWithPlayer:player templateItem:item];
-        movieLayer = [AVPlayerLayer playerLayerWithPlayer:player];
-        movieLayer.videoGravity = AVLayerVideoGravityResizeAspectFill;
     }
-    if (movieLayer.superlayer != target.layer) {
-        [CATransaction begin];
-        [CATransaction setDisableActions:YES];
-        [movieLayer removeFromSuperlayer];
-        movieLayer.frame = target.bounds;
-        [target.layer insertSublayer:movieLayer below:target->_shade.layer];
-        [CATransaction commit];
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    for (FBPWallpaper *wall in visible) {
+        if (!wall->_movie) {
+            wall->_movie = [AVPlayerLayer playerLayerWithPlayer:player];
+            wall->_movie.videoGravity = AVLayerVideoGravityResizeAspectFill;
+            [wall.layer insertSublayer:wall->_movie below:wall->_shade.layer];
+        }
+        wall->_movie.frame = wall.bounds;
     }
+    [CATransaction commit];
     if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive && player.rate == 0) [player play];
 }
 
@@ -238,14 +241,14 @@ static __weak FBPWallpaper *preferred;
     [super didMoveToWindow];
     if (self.window) {
         [self activate];
-        // A push can mount the incoming list while it is still off screen.
+        // A push can mount the incoming screen while it is still off screen.
         // Recheck once after the transition, not on every scroll frame.
         __weak FBPWallpaper *weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 550 * NSEC_PER_MSEC),dispatch_get_main_queue(),^{
-            if (weakSelf.window && preferred == weakSelf) [FBPWallpaper updatePlayback];
+            if (weakSelf.window) [FBPWallpaper updatePlayback];
         });
-    }
-    else {
+    } else {
+        [self dropMovie];
         [walls removeObject:self];
         [FBPWallpaper updatePlayback];
     }
@@ -254,15 +257,14 @@ static __weak FBPWallpaper *preferred;
     if (!self.window) return;
     [walls addObject:self];
     [self redraw];
-    preferred = self;
     [FBPWallpaper updatePlayback];
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
-    if (movieLayer.superlayer != self.layer || CGRectEqualToRect(movieLayer.frame,self.bounds)) return;
+    if (!_movie || CGRectEqualToRect(_movie.frame,self.bounds)) return;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    movieLayer.frame = self.bounds;
+    _movie.frame = self.bounds;
     [CATransaction commit];
 }
 @end

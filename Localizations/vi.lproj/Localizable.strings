@@ -409,6 +409,6 @@
 "wall.glass" = "Liquid Glass";
 "wall.cards" = "Thẻ bài viết";
 "wall.note" = "Nền chỉ lưu trên máy. Video không phát tiếng và hiện ảnh tĩnh khi bật Tiết kiệm pin hoặc Giảm chuyển động. Giảm độ trong suốt sẽ ẩn nền.";
-"wall.glass.note" = "Áp dụng cho thanh trên và thanh tab được hỗ trợ. iOS trước 26 dùng kính mờ. Tắt Thẻ bài viết để giữ màu nền gốc của bài đăng.";
+"wall.glass.note" = "Kính áp dụng cho thanh công cụ, nút, ô nhập, bảng trượt và các hàng danh sách. iOS trước 26 dùng kính mờ. Tắt Thẻ bài viết để giữ màu nền gốc của bài đăng.";
 "wall.error" = "Không dùng được tệp này";
 "wall.retry" = "Hãy chọn ảnh hoặc video khác. Nền hiện tại vẫn được giữ.";

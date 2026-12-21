@@ -18,6 +18,12 @@ void FBPStartSurfaces(void);
 void FBPListLayout(UIScrollView *list);
 void FBPListDetached(UIScrollView *list);
 void FBPBarLayout(UIView *bar);
+// Any layout pass of a screen: coalesced into one restyle of the whole window.
+void FBPScreenChanged(void);
+// A pull-to-refresh control, restyled as it stretches.
+void FBPRefreshLayout(UIView *control);
+// A sheet, popover, dialog or toast that lives outside the screens.
+void FBPFloatingLayout(UIView *view);
 BOOL FBPSurfaceGlass(void);
 UIVisualEffect *FBPGlassMaterial(void);
 #ifdef __cplusplus
