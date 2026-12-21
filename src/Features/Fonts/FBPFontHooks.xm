@@ -148,6 +148,61 @@ static inline NSNumber *FBPScaledSizeKey(CGFloat s) { return @(llround(s * 10.0)
 
 /// Builds the replacement face at the requested size and weight. Guarded by the
 /// scope latch so the UIFont calls here are not themselves replaced.
+/// UIKit weight (-1…1) as a CSS weight (100…900).
+static double FBPCSSWeight(CGFloat w) {
+    if (w <= -0.7) return 100; if (w <= -0.5) return 200; if (w <= -0.2) return 300;
+    if (w < 0.15) return 400; if (w < 0.27) return 500; if (w < 0.35) return 600;
+    if (w < 0.5) return 700; if (w < 0.6) return 800; return 900;
+}
+
+/// A variable font (one file, every weight) set to the weight asked for;
+/// otherwise all of its text shows in the file's default weight.
+static UIFont *FBPWithWeight(UIFont *f, CGFloat weight) {
+    if (!f) return nil;
+    NSArray *axes = (__bridge_transfer NSArray *)CTFontCopyVariationAxes((__bridge CTFontRef)f);
+    for (NSDictionary *ax in axes) {
+        if ([ax[(__bridge NSString *)kCTFontVariationAxisIdentifierKey] unsignedIntValue] != 0x77676874) continue;   // 'wght'
+        double lo = [ax[(__bridge NSString *)kCTFontVariationAxisMinimumValueKey] doubleValue];
+        double hi = [ax[(__bridge NSString *)kCTFontVariationAxisMaximumValueKey] doubleValue];
+        double v = MIN(MAX(FBPCSSWeight(weight), lo), hi);
+        UIFontDescriptor *d = [f.fontDescriptor fontDescriptorByAddingAttributes:@{
+            (__bridge NSString *)kCTFontVariationAttribute : @{ @(0x77676874) : @(v) } }];
+        return [UIFont fontWithDescriptor:d size:f.pointSize] ?: f;
+    }
+    return f;
+}
+
+/// For a font the user added, the face from its own files nearest the weight:
+/// built from the file, never by name, because files made to replace the system
+/// font on a jailbroken phone call themselves ".SF UI" — Apple's own font name.
+static UIFont *FBPFromUserFiles(NSString *family, CGFloat weight, CGFloat size) {
+    NSArray<NSString *> *paths = gUserFiles[family];
+    if (!paths.count) return nil;
+    static NSMutableDictionary<NSString *, NSArray *> *faces;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ faces = [NSMutableDictionary dictionary]; });
+    NSArray *list;
+    @synchronized (faces) {
+        list = faces[family];
+        if (!list) {
+            NSMutableArray *all = [NSMutableArray array];
+            for (NSString *p in paths) {
+                NSArray *descs = (__bridge_transfer NSArray *)CTFontManagerCreateFontDescriptorsFromURL((__bridge CFURLRef)[NSURL fileURLWithPath:p]);
+                for (id d in descs) [all addObject:d];
+            }
+            list = all;
+            faces[family] = list;
+        }
+    }
+    UIFontDescriptor *best = nil; double bestScore = 1e9;
+    for (UIFontDescriptor *d in list) {
+        NSDictionary *t = [d objectForKey:UIFontDescriptorTraitsAttribute];
+        double score = fabs([t[UIFontWeightTrait] doubleValue] - weight);
+        if (score < bestScore) { bestScore = score; best = d; }
+    }
+    return best ? FBPWithWeight([UIFont fontWithDescriptor:best size:size], weight) : nil;
+}
+
 static UIFont *FBPReplacementFont(CGFloat size, UIFontWeight weight) {
     NSString *family = FBPSelectedFontFamily();
     if (!family || size <= 0) return nil;
@@ -171,12 +226,15 @@ static UIFont *FBPReplacementFont(CGFloat size, UIFontWeight weight) {
     }
 
     FBPSetFontScopeActive(YES);
-    UIFontDescriptor *descriptor =
-        [UIFontDescriptor fontDescriptorWithFontAttributes:@{
-            UIFontDescriptorFamilyAttribute : family,
-            UIFontDescriptorTraitsAttribute : @{ UIFontWeightTrait : @(weight) },
-        }];
-    UIFont *font = [UIFont fontWithDescriptor:descriptor size:outSize];
+    UIFont *font = FBPFromUserFiles(family, weight, outSize);
+    if (!font) {
+        UIFontDescriptor *descriptor =
+            [UIFontDescriptor fontDescriptorWithFontAttributes:@{
+                UIFontDescriptorFamilyAttribute : family,
+                UIFontDescriptorTraitsAttribute : @{ UIFontWeightTrait : @(weight) },
+            }];
+        font = FBPWithWeight([UIFont fontWithDescriptor:descriptor size:outSize], weight);
+    }
     FBPSetFontScopeActive(NO);
     return font;
 }
