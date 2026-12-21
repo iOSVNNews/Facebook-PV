@@ -230,14 +230,33 @@ static void FBPDownloadGoogleFont(NSString *typed, void (^done)(NSString *family
                                                            preferredStyle:UIAlertControllerStyleActionSheet];
     menu.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     [menu addAction:[UIAlertAction actionWithTitle:FBPL(@"fonts.add.curated") style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *a) { [self showCurated]; }]];
+                                           handler:^(UIAlertAction *a) { [self afterMenu:^{ [self showCurated]; }]; }]];
     [menu addAction:[UIAlertAction actionWithTitle:FBPL(@"fonts.add.google") style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *a) { [self askGoogleName]; }]];
+                                           handler:^(UIAlertAction *a) { [self afterMenu:^{ [self askGoogleName]; }]; }]];
     [menu addAction:[UIAlertAction actionWithTitle:FBPL(@"fonts.add.file") style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *a) { [self pickFontFile]; }]];
+                                           handler:^(UIAlertAction *a) { [self afterMenu:^{ [self pickFontFile]; }]; }]];
     [menu addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
     menu.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItem;
     [self presentViewController:menu animated:YES completion:nil];
+}
+
+/// The next screen opens only once the menu has finished closing: presenting
+/// on top of a menu that is still going away crashed on iOS 27 (1.2.4).
+- (void)afterMenu:(void (^)(void))next {
+    __weak typeof(self) weakSelf = self;
+    __block int tries = 0;
+    __block void (^step)(void);
+    void (^attempt)(void) = ^{
+        typeof(self) me = weakSelf;
+        if (!me || !me.viewIfLoaded.window) return;
+        if (me.presentedViewController && tries++ < 20) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), step);
+            return;
+        }
+        if (!me.presentedViewController) next();
+    };
+    step = attempt;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)), dispatch_get_main_queue(), attempt);
 }
 
 - (void)showCurated {
@@ -249,7 +268,7 @@ static void FBPDownloadGoogleFont(NSString *typed, void (^done)(NSString *family
         BOOL have = [FBPUserFontFamilies() containsObject:fam];
         [list addAction:[UIAlertAction actionWithTitle:have ? [fam stringByAppendingString:@" ✓"] : fam
                                                  style:UIAlertActionStyleDefault
-                                               handler:^(UIAlertAction *a) { if (have) [self applyFamily:fam]; else [self downloadGoogle:fam]; }]];
+                                               handler:^(UIAlertAction *a) { [self afterMenu:^{ if (have) [self applyFamily:fam]; else [self downloadGoogle:fam]; }]; }]];
     }
     [list addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
     list.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItem;
@@ -268,7 +287,10 @@ static void FBPDownloadGoogleFont(NSString *typed, void (^done)(NSString *family
     }];
     [a addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
     [a addAction:[UIAlertAction actionWithTitle:FBPL(@"fonts.google.download") style:UIAlertActionStyleDefault
-                                        handler:^(UIAlertAction *x) { [self downloadGoogle:a.textFields.firstObject.text ?: @""]; }]];
+                                        handler:^(UIAlertAction *x) {
+        NSString *typed = [a.textFields.firstObject.text copy] ?: @"";
+        [self afterMenu:^{ [self downloadGoogle:typed]; }];
+    }]];
     [self presentViewController:a animated:YES completion:nil];
 }
 
