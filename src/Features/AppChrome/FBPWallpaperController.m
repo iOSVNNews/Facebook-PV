@@ -74,7 +74,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section ? 2 : 4;
+    return section ? 3 : 4;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     return FBPL(section ? @"wall.glass.note" : @"wall.note");
@@ -83,8 +83,8 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
     NSInteger i = path.section ? path.row + 4 : path.row;
-    NSArray *labels = @[@"wall.choose",@"wall.enable",@"wall.dim",@"wall.delete",@"wall.glass",@"wall.cards"];
-    NSArray *symbols = @[@"photo.on.rectangle.angled",@"photo",@"circle.lefthalf.filled",@"trash",@"square.stack.3d.up",@"rectangle.stack"];
+    NSArray *labels = @[@"wall.choose",@"wall.enable",@"wall.dim",@"wall.delete",@"wall.glass",@"wall.cards",@"wall.readable"];
+    NSArray *symbols = @[@"photo.on.rectangle.angled",@"photo",@"circle.lefthalf.filled",@"trash",@"square.stack.3d.up",@"rectangle.stack",@"textformat.size"];
     UIListContentConfiguration *content = cell.defaultContentConfiguration;
     content.text = FBPL(labels[i]);
     content.image = [UIImage systemImageNamed:symbols[i]];
@@ -112,7 +112,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
         UISwitch *toggle = [UISwitch new];
         toggle.onTintColor = self.tableView.tintColor;
         toggle.accessibilityLabel = content.text;
-        toggle.accessibilityIdentifier = i == 1 ? FBPWallEnabled : (i == 4 ? FBPWallGlass : FBPWallCards);
+        toggle.accessibilityIdentifier = i == 1 ? FBPWallEnabled : (i == 4 ? FBPWallGlass : (i == 5 ? FBPWallCards : FBPWallContrast));
         toggle.on = FBPEnabled(toggle.accessibilityIdentifier);
         [toggle addTarget:self action:@selector(toggle:) forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = toggle;

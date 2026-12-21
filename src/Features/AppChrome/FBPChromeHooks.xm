@@ -132,7 +132,12 @@ static void FBPApplyTabBarGlass(UIView *bar) {
     }
 
     if (!glass) {
-        UIVisualEffect *effect = [[glassClass alloc] init];
+        // Respect an existing floating background supplied by the app.
+        for (UIView *child in capsule.subviews)
+            if ([child isKindOfClass:UIVisualEffectView.class] && !child.hidden &&
+                ((UIVisualEffectView *)child).effect &&
+                child.bounds.size.width >= capsule.bounds.size.width * .85) return;
+        UIVisualEffect *effect = FBPGlassMaterial();
         if (![effect isKindOfClass:UIVisualEffect.class]) return;
         objc_setAssociatedObject(capsule, kFBPSavedBarFill,
                                  capsule.backgroundColor ?: (id)NSNull.null,
@@ -475,13 +480,18 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 }
 %end
 %hook UIViewController
-- (void)viewDidLayoutSubviews {
+- (void)viewWillAppear:(BOOL)animated {
     %orig;
-    FBPScreenChanged();
+    FBPViewerVisibility(self,YES);
 }
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
+    FBPViewerVisibility(self,YES);
     FBPScreenChanged();
+}
+- (void)viewDidDisappear:(BOOL)animated {
+    %orig;
+    FBPViewerVisibility(self,NO);
 }
 %end
 %hook UITableView

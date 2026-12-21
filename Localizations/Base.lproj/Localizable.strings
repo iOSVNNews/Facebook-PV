@@ -446,3 +446,4 @@
 "wall.glass.note" = "Glass styles action buttons and mod settings. Menu rows, comments and avatars keep their original surfaces. Post cards improve contrast over wallpaper.";
 "wall.error" = "Unable to use this file";
 "wall.retry" = "Choose another photo or video. Your current wallpaper is unchanged.";
+"wall.readable" = "Readable video background";

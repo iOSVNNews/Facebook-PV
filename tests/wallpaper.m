@@ -35,6 +35,10 @@ static void later(double seconds, dispatch_block_t block) {
 @implementation FBAvatarButton
 @end
 
+@interface FBPhotoViewController : UIViewController
+@end
+@implementation FBPhotoViewController
+@end
 @interface FBNewsFeedViewController : UIViewController <UITableViewDataSource>
 @end
 @implementation FBNewsFeedViewController
@@ -124,6 +128,23 @@ static void run(UIWindow *window) {
     FBPButtonLayout(icon);
     CHECK(!icon.configuration && icon.currentImage);
     [icon removeFromSuperview];
+    UIView *group = [[UIView alloc] initWithFrame:CGRectMake(10,70,88,44)];
+    [root addSubview:group];
+    icon.frame = CGRectMake(0,0,44,44);
+    [group addSubview:icon];
+    FBActionButton *more = [[FBActionButton alloc] initWithFrame:CGRectMake(44,0,44,44)];
+    [more setImage:[UIImage systemImageNamed:@"ellipsis"] forState:UIControlStateNormal];
+    [group addSubview:more];
+    CHECK(icon.configuration.background.backgroundInsets.trailing +
+          more.configuration.background.backgroundInsets.leading >= 6);
+    UIVisualEffectView *shared = [[UIVisualEffectView alloc] initWithEffect:FBPGlassMaterial()];
+    shared.frame = group.bounds;
+    [group insertSubview:shared atIndex:0];
+    FBPButtonLayout(icon);
+    FBPButtonLayout(more);
+    CHECK(!icon.configuration && !more.configuration && group.subviews.count == 3);
+    CHECK([group hitTest:CGPointMake(20,20) withEvent:nil] == icon);
+    [group removeFromSuperview];
     UITableView *settings = [[UITableView alloc] initWithFrame:root.bounds style:UITableViewStyleInsetGrouped];
     FBPStyleSettingsTable(settings);
     CHECK(FBPIsSettingsTable(settings) && settings.backgroundView);
@@ -226,12 +247,27 @@ static void run(UIWindow *window) {
                                     CHECK(root.subviews.firstObject == wall && layer.superlayer == wall.layer);
                                     CHECK(layer.player.rate > 0 && layer.player.currentItem.status == AVPlayerItemStatusReadyToPlay);
                                     CHECK(CGRectEqualToRect(layer.frame,wall.bounds));
+                                    CHECK(FBPVideoContrast());
+                                    CAGradientLayer *shade = (CAGradientLayer *)wall.subviews.lastObject.layer;
+                                    CHECK([shade isKindOfClass:CAGradientLayer.class] && shade.colors.count == 4);
+                                    CGFloat base = CGColorGetAlpha((__bridge CGColorRef)shade.colors[1]);
+                                    CHECK(base >= .56 && CGColorGetAlpha((__bridge CGColorRef)shade.colors[0]) > base);
+                                    FBPhotoViewController *photo = [FBPhotoViewController new];
+                                    FBPViewerVisibility(photo,YES);
+                                    CHECK(FBPViewerActive() && layer.player.rate == 0);
+                                    for (int i=0; i<100; ++i) { FBPListLayout(list); FBPScreenChanged(); }
+                                    CHECK(layer.superlayer == wall.layer);
+                                    FBPViewerVisibility(photo,NO);
+                                    CHECK(!FBPViewerActive() && layer.player.rate > 0);
+                                    [p setBool:NO forKey:FBPWallContrast];
+                                    [FBPWallpaper refresh];
+                                    CHECK(CGColorGetAlpha((__bridge CGColorRef)shade.colors[1]) < base);
                                     [FBPWallpaper removeMedia];
                                     CHECK(![p stringForKey:FBPWallFile] && !list.backgroundView);
                                     FBPWallpaperController *editor = [FBPWallpaperController new];
                                     [editor loadViewIfNeeded];
                                     CHECK([editor.tableView numberOfRowsInSection:0] == 4);
-                                    result(@"PASS menu, header, notification, comment, avatar, grid, settings rows, native buttons, repaint, reuse, avatar, glass, touch, restoration, image, failed import, empty state, silent loop, scroll, removal and settings");
+                                    result(@"PASS menu, search group, header, notifications, comments, avatar, settings grid and rows, native controls, reuse, video contrast, viewer pause and resume, loop, scroll, removal");
                                 });
                             });
                         }];

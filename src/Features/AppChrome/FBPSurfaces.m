@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-static BOOL glass, wallpaper, cards;
+static BOOL glass, wallpaper, cards, readable;
 static NSUInteger generation;
 static BOOL started;
 static char ownKey, fillKey, pillKey, seenKey;
@@ -22,8 +22,21 @@ UIVisualEffect *FBPGlassMaterial(void) {
     Class cls = NSClassFromString(@"UIGlassEffect");
     SEL sel = @selector(effectWithStyle:);
     if ([cls respondsToSelector:sel]) {
-        id effect = ((id (*)(id,SEL,NSInteger))objc_msgSend)(cls,sel,0);
-        if ([effect isKindOfClass:UIVisualEffect.class]) return effect;
+        // Clear system glass, lightly tinted to suit the foreground. Keep
+        // the control's own highlighting instead of animating it twice.
+        id effect = ((id (*)(id,SEL,NSInteger))objc_msgSend)(cls,sel,1);
+        if ([effect isKindOfClass:UIVisualEffect.class]) {
+            SEL interactive = NSSelectorFromString(@"setInteractive:");
+            if ([effect respondsToSelector:interactive])
+                ((void (*)(id,SEL,BOOL))objc_msgSend)(effect,interactive,NO);
+            UIColor *tint = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+                BOOL dark = traits.userInterfaceStyle == UIUserInterfaceStyleDark;
+                return [UIColor colorWithWhite:dark ? 0 : 1 alpha:dark ? .08 : .14];
+            }];
+            if ([effect respondsToSelector:@selector(setTintColor:)])
+                ((void (*)(id,SEL,id))objc_msgSend)(effect,@selector(setTintColor:),tint);
+            return effect;
+        }
     }
     return [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterial];
 }
@@ -88,11 +101,15 @@ static BOOL excluded(NSString *name) {
 }
 
 static BOOL skipView(UIView *v) {
+    if ([v isKindOfClass:UITextField.class] || [v isKindOfClass:UITextView.class] ||
+        [v isKindOfClass:UISearchBar.class]) return YES;
     if (v.hidden || FBPIsSettingsTable(v) || [v isKindOfClass:FBPWallpaper.class] || [v isKindOfClass:UIVisualEffectView.class] ||
         [v isKindOfClass:UIImageView.class] || [v isKindOfClass:UISwitch.class] || [v isKindOfClass:UISlider.class] ||
         [v isKindOfClass:UISegmentedControl.class] || [v isKindOfClass:UIPickerView.class] ||
         [v isKindOfClass:UIPageControl.class] || objc_getAssociatedObject(v,&ownKey)) return YES;
     NSString *name = NSStringFromClass(v.class);
+    if ([name containsString:@"SearchField"] || [name containsString:@"SearchBar"] ||
+        [name containsString:@"CommentInput"] || [name containsString:@"SearchBox"]) return YES;
     if ([name containsString:@"Video"] || [name containsString:@"Player"] || [name containsString:@"Camera"] ||
         [name containsString:@"WebView"] || [name containsString:@"MapView"] || [name containsString:@"Keyboard"]) return YES;
     UIResponder *owner = v.nextResponder;
@@ -164,7 +181,7 @@ static void clearCellConfiguration(UIView *v) {
     BOOL grouped = table && ((UITableView *)table).style != UITableViewStylePlain;
     // A menu row, comment or profile header is not a button. Retain the
     // original flat surface and section geometry. Never add an outline.
-    clear.backgroundColor = (grouped || cards) ? [config.backgroundColor colorWithAlphaComponent:.62] : UIColor.clearColor;
+    clear.backgroundColor = (grouped || cards || readable) ? [config.backgroundColor colorWithAlphaComponent:readable ? .72 : .62] : UIColor.clearColor;
     clear.backgroundColorTransformer = nil;
     clear.visualEffect = nil;
     cell.backgroundConfiguration = clear;
@@ -178,15 +195,6 @@ static void removePill(UIView *v) {
     objc_setAssociatedObject(v,&pillKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-// Never infer a button from a corner radius. A search field may have a
-// material backing, but controls and their foregrounds are not containers.
-static BOOL textField(UIView *v) {
-    if ([v isKindOfClass:UITextField.class] || [v isKindOfClass:UITextView.class] ||
-        [v isKindOfClass:UISearchBar.class]) return YES;
-    NSString *name = NSStringFromClass(v.class);
-    return [name containsString:@"SearchField"] || [name containsString:@"CommentInput"];
-}
-
 static BOOL buttonView(UIView *v) {
     if ([v isKindOfClass:UIButton.class]) {
         FBPButtonLayout((UIButton *)v);
@@ -195,13 +203,6 @@ static BOOL buttonView(UIView *v) {
     // ComponentKit wrappers can own a real button inside them. The UIButton
     // hook handles that child without adding another backing to its parent.
     return [NSStringFromClass(v.class) containsString:@"Button"];
-}
-
-static BOOL pictureInside(UIView *v) {
-    for (UIView *child in v.subviews)
-        if ([child isKindOfClass:UIImageView.class] && ((UIImageView *)child).image &&
-            child.bounds.size.width > .7 * v.bounds.size.width && child.bounds.size.height > .7 * v.bounds.size.height) return YES;
-    return NO;
 }
 
 static void givePill(UIView *v, CGFloat radius, NSInteger kind) {
@@ -261,7 +262,7 @@ static BOOL isPanel(UIView *v) {
 // Pull to refresh: no solid slab over the wallpaper, a glass disc behind the
 // spinner. The spinner's own parts are left alone.
 void FBPRefreshLayout(UIView *control) {
-    if (!sweptFills || !control.window || (!wallpaper && !glass)) return;
+    if (!sweptFills || !control.window || FBPViewerActive() || (!wallpaper && !glass)) return;
     if (wallpaper && pagePaint(control.backgroundColor,control)) paint(control,UIColor.clearColor);
     if (!realGlass() || control.bounds.size.height < 44) { removePill(control); return; }
     UIView *pane = objc_getAssociatedObject(control,&pillKey);
@@ -285,7 +286,7 @@ static BOOL holdsWall(UIView *v) {
     return NO;
 }
 
-static void sweepView(UIView *v, CGFloat width, BOOL walled, BOOL inBar, BOOL inPill, int depth) {
+static void sweepView(UIView *v, CGFloat width, BOOL walled, BOOL inBar, int depth) {
     if (depth > 26 || skipView(v) || buttonView(v)) return;
     if ([v isKindOfClass:UIRefreshControl.class]) { FBPRefreshLayout(v); return; }
     BOOL bar = isBar(v);
@@ -297,48 +298,20 @@ static void sweepView(UIView *v, CGFloat width, BOOL walled, BOOL inBar, BOOL in
     CGSize size = v.bounds.size;
     CGFloat radius = v.layer.cornerRadius;
     UIColor *color = v.backgroundColor;
-    BOOL made = objc_getAssociatedObject(v,&pillKey) != nil;
-    CGFloat c[4];
-    BOOL roundSize = size.height >= 28 && size.height <= 56 && size.width >= 28 && size.width <= width - 8;
-    BOOL button = [(UIView *)objc_getAssociatedObject(v,&pillKey) tag] == 1;
-    if (made && ((rgba(color,v,c) && c[3] > .02 && !greyFill(color,v)) || (button && (!roundSize || radius < 6)))) {
-        removePill(v); made = NO;
-    }
-    if (realGlass() && textField(v) && !nowBar && !inPill && radius >= 6 && roundSize && (made || greyFill(color,v)) &&
-        !v.layer.contents && !pictureInside(v)) {
-        // Only text entry controls. Buttons own their glass configuration.
-        if (greyFill(color,v)) paint(v,UIColor.clearColor);
-        givePill(v,MIN(radius,size.height/2),1);
-        made = YES;
-    } else if (walled && radius >= 6 && size.height > 56 && size.width >= .4 * width && pagePaint(color,v)) {
-        // Large cards keep a light tint so their text stays readable.
-        paint(v,[color colorWithAlphaComponent:.55]);
+    if (walled && radius >= 6 && size.height > 56 && size.width >= .4 * width && pagePaint(color,v)) {
+        paint(v,[color colorWithAlphaComponent:readable ? .74 : .55]);
     } else if (walled && radius < 2 && size.height >= 2 && size.width >= 24 && pagePaint(color,v)) {
-        if (!nowBar && !(size.width >= .9 * width && floatsOverList(v))) paint(v,UIColor.clearColor);
+        BOOL row = [v isKindOfClass:UITableViewCell.class] || [v isKindOfClass:UICollectionViewCell.class] ||
+                   [v isKindOfClass:UITableViewHeaderFooterView.class];
+        if (!nowBar && !(size.width >= .9 * width && floatsOverList(v))) {
+            UIColor *replacement = (readable && row) ? [color colorWithAlphaComponent:.60] : UIColor.clearColor;
+            paint(v,replacement);
+        }
     }
     if (walled) clearCellConfiguration(v);
     UIView *own = objc_getAssociatedObject(v,&pillKey);
     for (UIView *child in v.subviews.copy)
-        if (child != own) sweepView(child,width,walled,nowBar,inPill || made,depth+1);
-}
-
-// Glass without wallpaper: leave page paint in place.
-static void glassOnly(UIView *v, CGFloat width, int depth) {
-    if (depth > 26 || skipView(v) || buttonView(v)) return;
-    if ([v isKindOfClass:UIRefreshControl.class]) { FBPRefreshLayout(v); return; }
-    if (isBar(v)) return;
-    CGSize size = v.bounds.size;
-    BOOL made = objc_getAssociatedObject(v,&pillKey) != nil;
-    CGFloat c[4];
-    if (made && rgba(v.backgroundColor,v,c) && c[3] > .02 && !greyFill(v.backgroundColor,v)) { removePill(v); made = NO; }
-    if (textField(v) && v.layer.cornerRadius >= 6 && size.height >= 28 && size.height <= 56 && size.width >= 28 &&
-        size.width <= width - 8 && (made || greyFill(v.backgroundColor,v)) && !v.layer.contents && !pictureInside(v)) {
-        if (greyFill(v.backgroundColor,v)) paint(v,UIColor.clearColor);
-        givePill(v,MIN(v.layer.cornerRadius,size.height/2),1);
-        return;
-    }
-    UIView *own = objc_getAssociatedObject(v,&pillKey);
-    for (UIView *child in v.subviews.copy) if (child != own) glassOnly(child,width,depth+1);
+        if (child != own) sweepView(child,width,walled,nowBar,depth+1);
 }
 
 static void installWall(UIViewController *vc) {
@@ -386,7 +359,7 @@ static void walkControllers(UIViewController *vc, BOOL root) {
 static void sweep(void) {
     sweepPending = NO;
     lastSweep = CACurrentMediaTime();
-    if (!wallpaper && !glass) return;
+    if (!wallpaper || FBPViewerActive()) return;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:UIWindowScene.class]) continue;
         for (UIWindow *window in ((UIWindowScene *)scene).windows) {
@@ -395,10 +368,7 @@ static void sweep(void) {
             walkControllers(vc,YES);
             for (UIViewController *over = vc.presentedViewController; over; over = over.presentedViewController)
                 walkControllers(over,NO);
-            // Without a wallpaper the page paint has to stay: there would be
-            // nothing but black behind it. Glass pills still apply.
-            if (wallpaper) sweepView(window,window.bounds.size.width,NO,NO,NO,0);
-            else if (realGlass()) glassOnly(window,window.bounds.size.width,0);
+            sweepView(window,window.bounds.size.width,NO,NO,0);
         }
     }
     for (NSInteger i = (NSInteger)sweptFills.count-1; i >= 0; i--)
@@ -406,7 +376,7 @@ static void sweep(void) {
 }
 
 static void scheduleSweep(void) {
-    if (sweepPending || (!wallpaper && !glass) || !sweptFills) return;
+    if (sweepPending || !wallpaper || !sweptFills || FBPViewerActive()) return;
     sweepPending = YES;
     NSTimeInterval wait = MAX(.02, .2 - (CACurrentMediaTime() - lastSweep));
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(wait * NSEC_PER_SEC)),dispatch_get_main_queue(), ^{ sweep(); });
@@ -429,7 +399,7 @@ static void sweepNewCells(UIScrollView *list) {
     for (UIView *cell in [(UITableView *)list visibleCells]) {
         if ([objc_getAssociatedObject(cell,&seenKey) unsignedIntegerValue] == generation) continue;
         objc_setAssociatedObject(cell,&seenKey,@(generation),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        sweepView(cell,list.bounds.size.width,YES,NO,NO,8);
+        sweepView(cell,list.bounds.size.width,YES,NO,8);
     }
 }
 
@@ -473,7 +443,7 @@ static BOOL glassPanel(UIView *v, int depth) {
 }
 
 void FBPFloatingLayout(UIView *view) {
-    if (!realGlass() || !view.window || !sweptFills) return;
+    if (!realGlass() || !view.window || !sweptFills || FBPViewerActive()) return;
     glassPanel(view,0);
 }
 
@@ -482,7 +452,7 @@ void FBPListDetached(UIScrollView *list) {
 }
 
 void FBPListLayout(UIScrollView *list) {
-    if (!wallpaper || !list.window || FBPIsSettingsTable(list)) return;
+    if (!wallpaper || !list.window || FBPViewerActive() || FBPIsSettingsTable(list)) return;
     if ([objc_getAssociatedObject(list,&seenKey) unsignedIntegerValue] != generation) {
         objc_setAssociatedObject(list,&seenKey,@(generation),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         scheduleSweep();
@@ -493,14 +463,14 @@ void FBPListLayout(UIScrollView *list) {
 // Header controls and the floating tab bar own their own materials.
 // A second full-width capsule behind them makes adjacent controls merge.
 void FBPBarLayout(UIView *bar) {
-    if (!glass || !bar.window) return;
+    if (!glass || !bar.window || FBPViewerActive()) return;
     for (UIView *child in bar.subviews)
         if ([child isKindOfClass:UIButton.class]) FBPButtonLayout((UIButton *)child);
 }
 
 static void refresh(void) {
     static NSArray *lastOptions;
-    NSArray *options = @[@(FBPEnabled(FBPWallGlass)), @(FBPEnabled(FBPWallCards)),
+    NSArray *options = @[@(FBPVideoContrast()), @(FBPEnabled(FBPWallGlass)), @(FBPEnabled(FBPWallCards)),
                          @(FBPEnabled(FBPWallEnabled)), [FBPPrefs.shared stringForKey:FBPWallFile] ?: @"",
                          @(UIAccessibilityIsReduceTransparencyEnabled()), @(FBPEnabled(FBPKeyGlassTabBar))];
     if ([lastOptions isEqual:options]) { [FBPWallpaper refresh]; return; }
@@ -508,6 +478,7 @@ static void refresh(void) {
     ++generation;
     glass = FBPEnabled(FBPWallGlass);
     cards = FBPEnabled(FBPWallCards);
+    readable = FBPVideoContrast();
     wallpaper = FBPEnabled(FBPWallEnabled) && [FBPPrefs.shared stringForKey:FBPWallFile].length &&
                 !UIAccessibilityIsReduceTransparencyEnabled();
     [FBPWallpaper refresh];

@@ -5,6 +5,7 @@
 
 @interface FBPButtonStyle : NSObject
 @property(nonatomic,strong) UIButtonConfiguration *original;
+@property(nonatomic,strong) UIVisualEffect *effect;
 @property(nonatomic,strong) UIColor *fill, *layerFill;
 @property(nonatomic,strong) NSMutableDictionary<NSNumber *, UIImage *> *images;
 @property(nonatomic) BOOL writing;
@@ -26,7 +27,10 @@ static FBPButtonStyle *styleFor(UIButton *button) {
 // its own short label or glyph can safely take a UIButtonConfiguration.
 static BOOL ownsContent(UIButton *b, UIButtonConfiguration *config) {
     CGSize size = b.bounds.size;
-    if (size.width < 26 || size.height < 26 || size.height > 56 ||
+    // A large accessibility action can still own both its icon and title.
+    // An empty hit target or a composer has no such configuration.
+    BOOL labelledAction = config.image && (config.title.length || config.attributedTitle.length);
+    if (size.width < 26 || size.height < 26 || size.height > (labelledAction ? 72 : 56) ||
         size.width > MIN(265, b.window.bounds.size.width * .67) ||
         config.background.customView || b.layer.contents) return NO;
     NSString *title = config.attributedTitle.string ?: config.title ?: b.currentAttributedTitle.string ?: b.currentTitle;
@@ -43,9 +47,28 @@ static BOOL ownsContent(UIButton *b, UIButtonConfiguration *config) {
     return YES;
 }
 
+// A native search group can supply its own material before or after
+// the button mounts. Only check local siblings, never traverse a window.
+static BOOL hasBacking(UIButton *b) {
+    UIView *parent = b.superview;
+    if (!parent) return NO;
+    CGRect face = b.frame;
+    if (parent.layer.cornerRadius >= 8 && parent.bounds.size.height <= 70 &&
+        CGColorGetAlpha(parent.backgroundColor.CGColor ?: UIColor.clearColor.CGColor) > .09) return YES;
+    for (UIView *sibling in parent.subviews) {
+        if (sibling == b || sibling.hidden || sibling.alpha < .05 ||
+            [sibling isKindOfClass:UIControl.class] || sibling.frame.size.height > 76) continue;
+        if (![sibling isKindOfClass:UIVisualEffectView.class] &&
+            !(sibling.layer.cornerRadius >= 6 && sibling.backgroundColor &&
+              CGColorGetAlpha(sibling.backgroundColor.CGColor) > .09)) continue;
+        if (CGRectContainsRect(CGRectInset(sibling.frame,-6,-6),face)) return YES;
+    }
+    return NO;
+}
+
 static BOOL eligible(UIButton *b) {
     if (!b.window || b.window.windowLevel != UIWindowLevelNormal || b.hidden ||
-        !ownsContent(b,b.configuration)) return NO;
+        !ownsContent(b,b.configuration) || b.configuration.background.visualEffect || hasBacking(b)) return NO;
     BOOL facebook = NO;
     for (UIResponder *r = b; r; r = r.nextResponder) {
         if (r != b && [r isKindOfClass:UIButton.class]) return NO;
@@ -56,6 +79,10 @@ static BOOL eligible(UIButton *b) {
             [n hasPrefix:@"FBPAppIcon"] || [n hasPrefix:@"FBPToast"] ||
             (r == b && [n hasPrefix:@"_UI"]) || [n hasPrefix:@"WK"] ||
             [n containsString:@"Keyboard"] || [n containsString:@"Avatar"] ||
+            [n containsString:@"SearchBar"] || [n containsString:@"SearchField"] ||
+            [n containsString:@"SearchBox"] || [n containsString:@"CommentInput"] ||
+            [n containsString:@"PhotoViewController"] || [n containsString:@"PhotoViewer"] ||
+            [n containsString:@"Lightbox"] || [r isKindOfClass:UIVisualEffectView.class] ||
             [n containsString:@"Timestamp"] || [n containsString:@"TimeStamp"] ||
             [n containsString:@"CommentBody"] || [n containsString:@"CommentText"] ||
             [n containsString:@"CommentBubble"] || [n containsString:@"LinkPreview"] ||
@@ -78,11 +105,13 @@ static UIButtonConfiguration *material(UIButton *b, UIButtonConfiguration *sourc
     // spacing inside that rect, without shrinking or moving the control.
     UIButtonConfiguration *c = [source copy] ?: [UIButtonConfiguration plainButtonConfiguration];
     UIBackgroundConfiguration *bg = [UIBackgroundConfiguration clearConfiguration];
-    bg.visualEffect = FBPGlassMaterial();
+    FBPButtonStyle *style = styleFor(b);
+    if (!style.effect) style.effect = FBPGlassMaterial();
+    bg.visualEffect = style.effect;
     bg.backgroundColor = UIColor.clearColor;
     CGSize size = b.bounds.size;
-    CGFloat padY = MIN(5, MAX(2, (size.height-36)/2));
-    CGFloat padX = MIN(5, MAX(2, (size.width-36)/2));
+    CGFloat padY = MIN(6, MAX(3, (size.height-34)/2));
+    CGFloat padX = MIN(6, MAX(3, (size.width-34)/2));
     BOOL icon = !(source.title.length || source.attributedTitle.length || b.currentTitle.length || b.currentAttributedTitle.length);
     if (icon) {
         CGFloat side = MIN(size.width-2*padX,size.height-2*padY);
@@ -131,9 +160,10 @@ void FBPButtonLayout(UIButton *button) {
         if (state) restore(button);
         return;
     }
+    if (FBPViewerActive()) return;
     if (state) {
         if (state.parent == button.superview && CGSizeEqualToSize(state.size,button.bounds.size) &&
-            ownsContent(button,button.configuration)) return;
+            ownsContent(button,button.configuration) && !hasBacking(button)) return;
         restore(button);
     }
     if (!eligible(button)) return;
@@ -161,7 +191,9 @@ void FBPButtonLayout(UIButton *button) {
     }
     button.backgroundColor = UIColor.clearColor;
     button.layer.backgroundColor = NULL;
-    button.configuration = material(button,state.original);
+    [UIView performWithoutAnimation:^{
+        button.configuration = material(button,state.original);
+    }];
     state.writing = NO;
 }
 

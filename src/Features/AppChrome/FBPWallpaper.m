@@ -76,6 +76,52 @@ static AVQueuePlayer *player;
 static AVPlayerLooper *looper;
 static NSUInteger revision;
 
+// One stationary shade, below the entire host UI. Never sample frames,
+// change the brightness of media in a post or mutate the colour of labels.
+@interface FBPWallShade : UIView
+@end
+@implementation FBPWallShade
++ (Class)layerClass { return CAGradientLayer.class; }
+@end
+
+BOOL FBPVideoContrast(void) {
+    NSString *fileName = [FBPPrefs.shared stringForKey:FBPWallFile];
+    return FBPEnabled(FBPWallContrast) && FBPEnabled(FBPWallEnabled) && fileName.length &&
+           ![fileName.pathExtension isEqual:@"img"];
+}
+
+static NSHashTable<UIViewController *> *viewers;
+BOOL FBPViewerActive(void) { return viewers.count > 0; }
+
+@interface FBPWallpaper (Playback)
++ (void)updatePlayback;
+@end
+
+void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
+    if (!visible) {
+        if (![viewers containsObject:vc]) return;
+        [viewers removeObject:vc];
+        if (!viewers.count) {
+            [FBPWallpaper updatePlayback];
+            FBPScreenChanged();
+        }
+        return;
+    }
+    if ([viewers containsObject:vc] || (!FBPSurfaceGlass() && !player && !walls.count)) return;
+    NSString *name = NSStringFromClass(vc.class);
+    if (![name hasPrefix:@"FB"] ||
+        !([name containsString:@"PhotoViewController"] || [name containsString:@"PhotoViewer"] ||
+          [name containsString:@"PhotoStory"] || [name containsString:@"Lightbox"] ||
+          [name containsString:@"MediaViewer"] || [name containsString:@"ImageViewer"] ||
+          [name containsString:@"MediaSplitScreen"] || [name containsString:@"ImageSplitScreen"] ||
+          [name containsString:@"FullScreenVideo"] || [name containsString:@"SnacksViewer"])) return;
+    UIView *view = vc.viewIfLoaded;
+    if (view.window && view.bounds.size.height < view.window.bounds.size.height * .62 && !vc.presentingViewController) return;
+    if (!viewers) viewers = NSHashTable.weakObjectsHashTable;
+    [viewers addObject:vc];
+    [player pause]; // retain player, decoder, current frame and playback position
+}
+
 @implementation FBPWallpaper {
     UIImageView *_poster;
     UIView *_shade;
@@ -184,6 +230,7 @@ static NSUInteger revision;
 }
 
 + (void)updatePlayback {
+    if (FBPViewerActive()) { [player pause]; return; }
     BOOL moving = !UIAccessibilityIsReduceTransparencyEnabled() && FBPEnabled(FBPWallEnabled) && current.video &&
                   !UIAccessibilityIsReduceMotionEnabled() && !NSProcessInfo.processInfo.lowPowerModeEnabled;
     NSMutableArray<FBPWallpaper *> *visible = [NSMutableArray array];
@@ -221,7 +268,7 @@ static NSUInteger revision;
         self.accessibilityElementsHidden = YES;
         _poster = [[UIImageView alloc] initWithFrame:self.bounds];
         _poster.contentMode = UIViewContentModeScaleAspectFill;
-        _shade = [[UIView alloc] initWithFrame:self.bounds];
+        _shade = [[FBPWallShade alloc] initWithFrame:self.bounds];
         for (UIView *v in @[_poster,_shade]) {
             v.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
             [self addSubview:v];
@@ -234,8 +281,23 @@ static NSUInteger revision;
     BOOL show = !UIAccessibilityIsReduceTransparencyEnabled() && FBPEnabled(FBPWallEnabled) && current.poster != nil;
     _poster.image = show ? current.poster : nil;
     CGFloat dim = MIN(.85,MAX(0,[FBPPrefs.shared doubleForKey:FBPWallDim]));
-    _shade.backgroundColor = show ? [UIColor.systemBackgroundColor colorWithAlphaComponent:dim] : UIColor.clearColor;
+    BOOL readable = show && current.video && FBPVideoContrast();
+    CGFloat base = !show ? 0 : (readable ? .56 + .38 * dim : dim);
+    CGFloat edge = readable ? MIN(.94,base+.12) : base;
+    UIColor *ink = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? UIColor.blackColor : UIColor.whiteColor;
+    UIColor *middle = [ink colorWithAlphaComponent:base];
+    UIColor *end = [ink colorWithAlphaComponent:edge];
+    CAGradientLayer *shade = (CAGradientLayer *)_shade.layer;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    shade.locations = @[@0,@.22,@.78,@1];
+    shade.colors = @[(id)end.CGColor,(id)middle.CGColor,(id)middle.CGColor,(id)end.CGColor];
+    [CATransaction commit];
     self.backgroundColor = show ? UIColor.systemBackgroundColor : (_preview ? [UIColor colorWithRed:.13 green:.31 blue:.65 alpha:1] : UIColor.systemBackgroundColor);
+}
+- (void)traitCollectionDidChange:(UITraitCollection *)previous {
+    [super traitCollectionDidChange:previous];
+    if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous]) [self redraw];
 }
 - (void)didMoveToWindow {
     [super didMoveToWindow];

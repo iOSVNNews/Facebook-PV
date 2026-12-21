@@ -72,7 +72,8 @@ void FBPStyleSettingsRow(UITableViewCell *cell) {
         cell.selectedBackgroundView = nil;
         cell.backgroundView = nil;
     }
-    cell.backgroundConfiguration = settingsMaterial(14,2.5);
+    if (!cell.backgroundConfiguration.visualEffect)
+        cell.backgroundConfiguration = settingsMaterial(14,2.5);
 }
 
 void FBPStyleSettingsTable(UITableView *table) {

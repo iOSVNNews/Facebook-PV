@@ -79,6 +79,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPWallGlass           : @YES,
         FBPWallCards           : @YES,
         FBPWallDim             : @0.35,
+        FBPWallContrast        : @YES,
         FBPWallEnabled         : @NO,
         // On: Facebook drives the display's EDR headroom for an HDR reel, so
         // the video is brighter in the app than in the picture-in-picture

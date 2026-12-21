@@ -30,7 +30,10 @@ UIColor *FBPSurfaceFill(UIView *view, UIColor *requested);
 void FBPListLayout(UIScrollView *list);
 void FBPListDetached(UIScrollView *list);
 void FBPBarLayout(UIView *bar);
-// Any layout pass of a screen: coalesced into one restyle of the whole window.
+// Suspend expensive decoration and video during media transitions.
+BOOL FBPViewerActive(void);
+void FBPViewerVisibility(UIViewController *controller, BOOL visible);
+BOOL FBPVideoContrast(void);
 void FBPScreenChanged(void);
 // A pull-to-refresh control, restyled as it stretches.
 void FBPRefreshLayout(UIView *control);
@@ -43,6 +46,7 @@ UIVisualEffect *FBPGlassMaterial(void);
 #endif
 
 #define FBPWallFile @"chrome.wall.file"
+#define FBPWallContrast @"chrome.wall.videoContrast"
 #define FBPWallDim @"chrome.wall.dim"
 #define FBPWallEnabled @"chrome.wall.enabled"
 #define FBPWallGlass @"chrome.wall.glass"
