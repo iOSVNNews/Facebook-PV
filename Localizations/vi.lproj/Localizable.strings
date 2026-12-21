@@ -4,7 +4,7 @@
 "appicon.error.unsupported" = "Ứng dụng này không cho phép thay đổi biểu tượng.";
 "cat.ads.summary" = "Chặn quảng cáo, bài gợi ý và những thứ chen ngang";
 "cat.ads.title" = "Bảng tin sạch";
-"cat.appearance.summary" = "Nền đen tuyền, phông chữ và icon app";
+"cat.appearance.summary" = "Hình nền, Liquid Glass, phông chữ và biểu tượng";
 "cat.appearance.title" = "Màu sắc & chữ";
 "cat.confirm.summary" = "Hỏi lại trước khi thích, đăng, chia sẻ";
 "cat.confirm.title" = "Chống bấm nhầm";
@@ -399,3 +399,16 @@
 "row.bgplay.title" = "Cửa sổ nổi & nghe nền";
 "row.bgplay.desc" = "Video, Reels vẫn phát tiếng khi ra màn hình chính hoặc khoá máy, và thu nhỏ thành cửa sổ nổi. Mở lại app để áp dụng.";
 "info.credit" = "Remake từ Facebook Plus";
+
+"wall.title" = "Hình nền & Liquid Glass";
+"wall.desc" = "Chọn ảnh, video lặp và hiệu ứng kính cho bảng feed.";
+"wall.choose" = "Chọn ảnh hoặc video";
+"wall.enable" = "Dùng hình nền";
+"wall.dim" = "Độ mờ nền";
+"wall.delete" = "Gỡ hình nền";
+"wall.glass" = "Liquid Glass";
+"wall.cards" = "Thẻ bài viết";
+"wall.note" = "Nền chỉ lưu trên máy. Video không phát tiếng và hiện ảnh tĩnh khi bật Tiết kiệm pin hoặc Giảm chuyển động. Giảm độ trong suốt sẽ ẩn nền.";
+"wall.glass.note" = "Áp dụng cho thanh trên và thanh tab được hỗ trợ. iOS trước 26 dùng kính mờ. Tắt Thẻ bài viết để giữ màu nền gốc của bài đăng.";
+"wall.error" = "Không dùng được tệp này";
+"wall.retry" = "Hãy chọn ảnh hoặc video khác. Nền hiện tại vẫn được giữ.";

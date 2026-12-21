@@ -19,6 +19,7 @@
 #import "FBPDownloadManagerController.h"
 #import "FBPDownloadStore.h"
 #import "FBPFontController.h"
+#import "FBPWallpaper.h"
 #import "FBPLanguageController.h"
 #import "FBPWelcomeController.h"
 #import "FBPUpdateChecker.h"
@@ -81,6 +82,7 @@ static NSString *const kSecFooter = @"footer";
 static NSString *const kActionClearCache  = @"clearCache";
 static NSString *const kActionCacheSchedule = @"cacheSchedule";
 static NSString *const kActionAppIcon     = @"appIcon";
+static NSString *const kActionWall = @"wallpaper";
 static NSString *const kActionFonts       = @"fonts";
 static NSString *const kActionLongStory   = @"longStory"; // Facebook PV
 static NSString *const kActionWelcome     = @"welcome";
@@ -679,6 +681,7 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
                            row[kRowCategory] != nil ||
                            isPicker ||
                            [row[kRowKey] isEqualToString:kActionAppIcon] ||
+                           [row[kRowKey] isEqualToString:kActionWall] ||
                            [row[kRowKey] isEqualToString:kActionFonts] ||
                            [row[kRowKey] isEqualToString:kActionLanguage] ||
                            [row[kRowKey] isEqualToString:kActionDownloads] ||
@@ -1082,6 +1085,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPSwitchRow(FBPKeyOLEDDividers, FBPL(@"row.oleddividers.title"), FBPL(@"row.oleddividers.desc"), @"rectangle.split.1x2"),
             ]),
             FBPSection(nil, @[
+                FBPActionRow(kActionWall, FBPL(@"wall.title"), FBPL(@"wall.desc"), @"photo.stack", NO),
                 FBPSwitchRow(FBPKeyGlassTabBar, FBPL(@"row.glasstabbar.title"), FBPL(@"row.glasstabbar.desc"), @"circle.hexagongrid"),
                 FBPSwitchRow(FBPKeyDisableHDR, FBPL(@"row.disablehdr.title"), FBPL(@"row.disablehdr.desc"), @"sun.max"),
             ]),
@@ -1265,6 +1269,8 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         [self.navigationController pushViewController:[[FBPAppIconController alloc] init] animated:YES];
     } else if ([action isEqualToString:kActionLongStory]) {
         FBPLongStoryPresentPicker(self);
+    } else if ([action isEqualToString:kActionWall]) {
+        [self.navigationController pushViewController:[FBPWallpaperController new] animated:YES];
     } else if ([action isEqualToString:kActionFonts]) {
         [self.navigationController pushViewController:[[FBPFontController alloc] init] animated:YES];
     } else if ([action isEqualToString:kActionLanguage]) {

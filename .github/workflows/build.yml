@@ -18,7 +18,7 @@ on:
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
   push:
-    branches: [main]
+    branches: [main, feature/wallpaper-glass]
     paths-ignore:
       - "**.md"
       - "LICENSE"

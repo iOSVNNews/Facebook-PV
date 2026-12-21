@@ -11,6 +11,7 @@
 #import "FBPCacheCleaner.h"
 #import "FBPSheet.h"
 #import "FBPToast.h"
+#import "FBPWallpaper.h"
 
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -72,6 +73,7 @@ static void FBPAttachSettingsGesture(UIView *view) {
     FBPTraceFire("chrome.FBTabBarContainerView.layoutSubviews");
     %orig;
     FBPAttachSettingsGesture(self);
+    FBPBarLayout(self);
 }
 
 %end
@@ -105,7 +107,7 @@ static void FBPApplyTabBarGlass(UIView *bar) {
     UIVisualEffectView *glass =
         (UIVisualEffectView *)[capsule viewWithTag:kFBPTabBarGlassTag];
 
-    if (!FBPEnabled(FBPKeyGlassTabBar)) {
+    if ((!FBPEnabled(FBPKeyGlassTabBar) && !FBPSurfaceGlass()) || UIAccessibilityIsReduceTransparencyEnabled()) {
         if (!glass) return;
         [glass removeFromSuperview];
         id fill = objc_getAssociatedObject(capsule, kFBPSavedBarFill);
@@ -173,6 +175,7 @@ static void FBPApplyTabBarGlass(UIView *bar) {
     FBPTraceFire("chrome.FBNativeTabBar.layoutSubviews");
     %orig;
     FBPAttachSettingsGesture(self);
+    FBPBarLayout(self);
 }
 
 %end
@@ -364,6 +367,7 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
     // FBNavigationBar is not declared as a UIView subclass in the tweak's
     // headers, so cast to reach the view-tree helpers. The hook also runs for the
     // KVO subclass (NSKVONotifying_FBNavigationBar), the live instance on device.
+    FBPBarLayout((UIView *)self);
     FBPAttachWordmarkGesture((UIView *)self);
 }
 
@@ -382,6 +386,7 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 - (void)layoutSubviews {
     FBPTraceFire("chrome.FBMovableNavigationBarView.layoutSubviews");
     %orig;
+    FBPBarLayout(self);
     FBPAttachWordmarkGesture(self);
 }
 
@@ -434,7 +439,36 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 
 #pragma mark - Init
 
+%group FBPListSurfaces
+%hook UITableView
+- (void)layoutSubviews {
+    %orig;
+    FBPListLayout(self);
+}
+- (void)didMoveToWindow {
+    %orig;
+    if (!self.window) FBPListDetached(self);
+    else FBPListLayout(self);
+}
+%end
+%hook UICollectionView
+- (void)layoutSubviews {
+    %orig;
+    FBPListLayout(self);
+}
+- (void)didMoveToWindow {
+    %orig;
+    if (!self.window) FBPListDetached(self);
+    else FBPListLayout(self);
+}
+%end
+%end
+
 void FBPInitChromeHooks(void) {
+    FBP_ONCE(gListSurfaces) {
+        %init(FBPListSurfaces);
+        dispatch_async(dispatch_get_main_queue(), ^{ FBPStartSurfaces(); });
+    }
     if (objc_getClass("FBTabBarContainerView") ||
         objc_getClass("FBTabBarItemDefaultView")) {
         FBP_ONCE(gTabBar) { %init(FBPTabBar); }

@@ -2,6 +2,7 @@
 // a change notification on commit.
 
 #import "FBPPrefs.h"
+#import "FBPWallpaper.h"
 
 static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
 
@@ -75,6 +76,10 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyHideSidebarUpgrades     : @NO,
         FBPKeyHideSidebarAlsoFromMeta : @NO,
         FBPKeyGlassTabBar      : @NO,
+        FBPWallGlass           : @NO,
+        FBPWallCards           : @YES,
+        FBPWallDim             : @0.35,
+        FBPWallEnabled         : @NO,
         // On: Facebook drives the display's EDR headroom for an HDR reel, so
         // the video is brighter in the app than in the picture-in-picture
         // window, and leaving and re-entering the app swings the brightness

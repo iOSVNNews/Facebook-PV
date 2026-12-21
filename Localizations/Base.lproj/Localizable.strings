@@ -8,7 +8,7 @@
 
 "cat.ads.summary" = "Block ads, suggested posts and interruptions";
 "cat.ads.title" = "Clean feed";
-"cat.appearance.summary" = "Pure black, fonts and app icon";
+"cat.appearance.summary" = "Wallpaper, Liquid Glass, fonts and app icon";
 "cat.appearance.title" = "Colours & type";
 "cat.confirm.summary" = "Ask before likes, posts and shares";
 "cat.confirm.title" = "No accidental taps";
@@ -433,3 +433,16 @@
 "row.bgplay.title" = "Floating window & background audio";
 "row.bgplay.desc" = "Videos and Reels keep playing when you leave the app or lock the phone, and shrink into a floating window. Reopen the app to apply.";
 "info.credit" = "Remake of Facebook Plus";
+
+"wall.title" = "Wallpaper & Liquid Glass";
+"wall.desc" = "Choose a photo, looping video and glass for your feed.";
+"wall.choose" = "Choose photo or video";
+"wall.enable" = "Show wallpaper";
+"wall.dim" = "Dim wallpaper";
+"wall.delete" = "Remove wallpaper";
+"wall.glass" = "Liquid Glass";
+"wall.cards" = "Post cards";
+"wall.note" = "Stored on this device. Video is silent and pauses in Low Power Mode or Reduce Motion. Reduce Transparency hides the background.";
+"wall.glass.note" = "For supported headers and tab bars. Earlier iOS versions use blur. Turn off Post cards to keep original post backgrounds.";
+"wall.error" = "Unable to use this file";
+"wall.retry" = "Choose another photo or video. Your current wallpaper is unchanged.";

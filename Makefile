@@ -55,6 +55,9 @@ FacebookPV_FILES = \
 	src/Features/Confirmation/FBPConfirmHooks.xm \
 	src/Features/Confirmation/FBPActionConfirm.mm \
 	src/Features/AppChrome/FBPChromeHooks.xm \
+	src/Features/AppChrome/FBPWallpaper.m \
+	src/Features/AppChrome/FBPSurfaces.m \
+	src/Features/AppChrome/FBPWallpaperController.m \
 	src/Features/OLED/FBPOLEDHooks.xm \
 	src/Features/HDR/FBPHDRHooks.xm \
 	src/Features/Fonts/FBPFontHooks.xm \
@@ -140,7 +143,7 @@ ifeq ($(FBP_DIAG),1)
 FacebookPV_CFLAGS += -DFBP_DIAG=1
 endif
 
-FacebookPV_FRAMEWORKS = UIKit Foundation Photos PhotosUI QuartzCore CoreGraphics CoreText AVFoundation AVKit CoreMedia CoreVideo VideoToolbox Security PushKit CallKit UserNotifications WebKit
+FacebookPV_FRAMEWORKS = UIKit Foundation ImageIO UniformTypeIdentifiers Photos PhotosUI QuartzCore CoreGraphics CoreText AVFoundation AVKit CoreMedia CoreVideo VideoToolbox Security PushKit CallKit UserNotifications WebKit
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 
