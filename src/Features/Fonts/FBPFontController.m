@@ -8,6 +8,7 @@
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import "FBPToast.h"
+#import "FBPTrace.h"
 #import <CoreText/CoreText.h>
 
 // Font registry, implemented in FBPFontHooks.
@@ -127,9 +128,18 @@ static void FBPGoogleTry(NSURLSession *session, NSArray *tries, NSUInteger i, NS
                          void (^finish)(NSString *family, NSString *problemKey)) {
     if (i >= tries.count) { finish(nil, @"fonts.google.notFound"); return; }
     NSURL *css = [NSURL URLWithString:[NSString stringWithFormat:@"https://fonts.googleapis.com/css2?family=%@&display=swap", tries[i]]];
-    [[session dataTaskWithURL:css completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+    // The agent is set on the request itself: Facebook rewrites the session's
+    // headers, and with a browser agent Google answers with WOFF2 pieces instead
+    // of whole TrueType files (1.2.4–1.2.5 then said "not found").
+    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:css];
+    [req setValue:@"curl/8.0" forHTTPHeaderField:@"User-Agent"];
+    [req setValue:@"text/css,*/*;q=0.1" forHTTPHeaderField:@"Accept"];
+    [[session dataTaskWithRequest:req completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
         NSInteger status = [r isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)r).statusCode : 0;
         NSString *text = d ? [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding] : nil;
+        FBPLogRecord(e == nil && status == 200, @"fonts", [NSString stringWithFormat:@"google try %lu: http %ld, %lu bytes, ttf=%d woff2=%d%@",
+            (unsigned long)i, (long)status, (unsigned long)d.length, [text containsString:@".ttf)"], [text containsString:@".woff2"],
+            e ? [NSString stringWithFormat:@", error %@ %ld", e.domain, (long)e.code] : @""]);
         if (e) { finish(nil, @"fonts.google.offline"); return; }
         if (status != 200 || !text.length) { FBPGoogleTry(session, tries, i + 1, slug, finish); return; }
         NSRegularExpression *rx = [NSRegularExpression regularExpressionWithPattern:@"url\\((https://fonts\\.gstatic\\.com/[A-Za-z0-9_./-]+\\.ttf)\\)" options:0 error:nil];
@@ -143,7 +153,9 @@ static void FBPGoogleTry(NSURLSession *session, NSArray *tries, NSUInteger i, NS
         for (NSString *u in urls) {
             NSUInteger idx = n++;
             dispatch_group_enter(g);
-            [[session downloadTaskWithURL:[NSURL URLWithString:u] completionHandler:^(NSURL *tmp, NSURLResponse *r2, NSError *e2) {
+            NSMutableURLRequest *fileReq = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:u]];
+            [fileReq setValue:@"curl/8.0" forHTTPHeaderField:@"User-Agent"];
+            [[session downloadTaskWithRequest:fileReq completionHandler:^(NSURL *tmp, NSURLResponse *r2, NSError *e2) {
                 NSNumber *len = nil; [tmp getResourceValue:&len forKey:NSURLFileSizeKey error:nil];
                 if (tmp && !e2 && len.longLongValue > 1000 && len.longLongValue < 15 * 1024 * 1024) {
                     NSString *dst = [FBPUserFontsDirectoryPath() stringByAppendingPathComponent:
