@@ -236,7 +236,15 @@ static __weak FBPWallpaper *preferred;
 }
 - (void)didMoveToWindow {
     [super didMoveToWindow];
-    if (self.window) [self activate];
+    if (self.window) {
+        [self activate];
+        // A push can mount the incoming list while it is still off screen.
+        // Recheck once after the transition, not on every scroll frame.
+        __weak FBPWallpaper *weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 550 * NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+            if (weakSelf.window && preferred == weakSelf) [FBPWallpaper updatePlayback];
+        });
+    }
     else {
         [walls removeObject:self];
         [FBPWallpaper updatePlayback];

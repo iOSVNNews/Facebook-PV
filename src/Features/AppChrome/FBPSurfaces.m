@@ -52,7 +52,7 @@ static BOOL plain(UIColor *color, UIView *v) {
 @property(nonatomic,strong) FBPWallpaper *wall;
 @property(nonatomic,strong) NSMapTable<UIView *,FBPSurface *> *rows;
 @property(nonatomic) NSUInteger version;
-@property(nonatomic) BOOL pending, eligible;
+@property(nonatomic) BOOL pending, eligible, hidden;
 @property(nonatomic) CGSize size;
 @property(nonatomic,weak) UIView *parent;
 @property(nonatomic,weak) UIView *externalBackground;
@@ -208,12 +208,13 @@ static BOOL backgroundChanged(UIScrollView *list, FBPSurface *s) {
 
 static void syncList(UIScrollView *list, FBPSurface *s) {
     if (!list.window || objc_getAssociatedObject(list,&stateKey) != s) return;
-    if (s.version != generation || s.parent != list.superview || !CGSizeEqualToSize(s.size,list.bounds.size) ||
+    if (s.version != generation || s.hidden != list.hidden || s.parent != list.superview || !CGSizeEqualToSize(s.size,list.bounds.size) ||
         backgroundChanged(list,s)) {
         resetList(list,s);
         s.version = generation;
         s.size = list.bounds.size;
         s.parent = list.superview;
+        s.hidden = list.hidden;
         s.eligible = eligibleList(list);
         if (!s.eligible) return;
         s.externalBackground = [(UITableView *)list backgroundView];
@@ -233,7 +234,7 @@ void FBPListLayout(UIScrollView *list) {
     if ((!wallpaper && !(glass && cards)) || !list.window) return;
     FBPSurface *s = state(list);
     if (s.pending) return;
-    if (s.version == generation && s.parent == list.superview && CGSizeEqualToSize(s.size,list.bounds.size) &&
+    if (s.version == generation && s.hidden == list.hidden && s.parent == list.superview && CGSizeEqualToSize(s.size,list.bounds.size) &&
         !s.rows && !backgroundChanged(list,s)) return;
     s.pending = YES;
     __weak UIScrollView *weakList = list;
@@ -255,6 +256,7 @@ void FBPBarLayout(UIView *bar) {
             [v isKindOfClass:NSClassFromString(@"FBTabBarContainerView")] ||
             [v isKindOfClass:NSClassFromString(@"FBFloatingTabBar")]) { nested = YES; break; }
     if (nested || w < 245 || h < 35 || h > 155) { [s restore]; return; }
+    if (s.pane && s.pane.superview != bar) [s restore];
     if (!s.pane) {
         [s clear:bar];
         s.pane = newPane(YES);

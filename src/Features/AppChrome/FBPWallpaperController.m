@@ -21,7 +21,7 @@
     [super viewDidLoad];
     self.title = FBPL(@"wall.title");
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
-    self.tableView.tintColor = UIColor.systemBlueColor;
+    self.tableView.tintColor = UIColor.systemOrangeColor;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 54;
     _header = [[UIView alloc] initWithFrame:CGRectMake(0,0,self.view.bounds.size.width,210)];
@@ -81,7 +81,7 @@
     content.imageProperties.reservedLayoutSize = CGSizeMake(25,25);
     BOOL has = [FBPPrefs.shared stringForKey:FBPWallFile].length > 0;
     if (i == 0 || i == 3) {
-        UIColor *color = i ? UIColor.systemRedColor : UIColor.systemBlueColor;
+        UIColor *color = i ? UIColor.systemRedColor : UIColor.systemOrangeColor;
         content.textProperties.color = content.imageProperties.tintColor = color;
         cell.accessoryType = i ? UITableViewCellAccessoryNone : UITableViewCellAccessoryDisclosureIndicator;
         if (_busy && !i) {
@@ -99,6 +99,7 @@
         cell.accessoryView = slider;
     } else {
         UISwitch *toggle = [UISwitch new];
+        toggle.onTintColor = self.tableView.tintColor;
         toggle.accessibilityLabel = content.text;
         toggle.accessibilityIdentifier = i == 1 ? FBPWallEnabled : (i == 4 ? FBPWallGlass : FBPWallCards);
         toggle.on = FBPEnabled(toggle.accessibilityIdentifier);

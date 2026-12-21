@@ -28,6 +28,7 @@ static void later(double seconds, dispatch_block_t block) {
 @end
 
 static void run(UIWindow *window) {
+    NSLog(@"Simulator runtime iOS %@", UIDevice.currentDevice.systemVersion);
     FBPPrefs *p = FBPPrefs.shared;
     [p resetToDefaults];
     FBPStartSurfaces();
@@ -36,6 +37,12 @@ static void run(UIWindow *window) {
     list.dataSource = (FBNewsFeedViewController *)window.rootViewController;
     list.rowHeight = 85;
     [root addSubview:list];
+    UICollectionViewFlowLayout *layout = [UICollectionViewFlowLayout new];
+    UICollectionView *grid = [[UICollectionView alloc] initWithFrame:root.bounds collectionViewLayout:layout];
+    [root insertSubview:grid belowSubview:list];
+    UICollectionView *carousel = [[UICollectionView alloc] initWithFrame:root.bounds collectionViewLayout:[UICollectionViewFlowLayout new]];
+    carousel.pagingEnabled = YES;
+    [root insertSubview:carousel belowSubview:grid];
     [list reloadData]; [list layoutIfNeeded];
     UIView *bar = [[UIView alloc] initWithFrame:CGRectMake(0,55,root.bounds.size.width,53)];
     [root addSubview:bar];
@@ -64,6 +71,8 @@ static void run(UIWindow *window) {
             NSURL *pic = [NSBundle.mainBundle URLForResource:@"test" withExtension:@"png"];
             [FBPWallpaper installURL:pic video:NO completion:^(BOOL ok) {
                 CHECK(ok && [p boolForKey:FBPWallEnabled]);
+                FBPListLayout(grid);
+                FBPListLayout(carousel);
                 NSString *name = [p stringForKey:FBPWallFile];
                 [FBPWallpaper installURL:nil video:NO completion:^(BOOL invalid) {
                     CHECK(!invalid && [name isEqual:[p stringForKey:FBPWallFile]]);
@@ -72,6 +81,12 @@ static void run(UIWindow *window) {
                     FBPListLayout(list);
                     later(.2,^{
                         CHECK(list.backgroundView == empty);
+                        CHECK([grid.backgroundView isKindOfClass:FBPWallpaper.class]);
+                        CHECK(!carousel.backgroundView);
+                        FBPListDetached(grid);
+                        CHECK(!grid.backgroundView);
+                        [grid removeFromSuperview];
+                        [carousel removeFromSuperview];
                         list.backgroundView = nil;
                         FBPListDetached(list);
                         NSURL *clip = [NSBundle.mainBundle URLForResource:@"test" withExtension:@"mp4"];

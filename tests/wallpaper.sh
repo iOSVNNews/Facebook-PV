@@ -1,5 +1,12 @@
 #!/bin/bash
 set -euo pipefail
+python3 - <<'PY'
+import plistlib
+from pathlib import Path
+v = next(x.split(':',1)[1].strip() for x in Path('control').read_text().splitlines() if x.startswith('Version:'))
+meta = plistlib.loads(Path('resources/bundle/Info.plist').read_bytes())
+assert v == meta['CFBundleShortVersionString'] == meta['CFBundleVersion']
+PY
 app=build/Wallpaper.app
 id=com.iosvn.testing.wallpaper
 mkdir -p "$app"
@@ -30,6 +37,7 @@ for _ in {1..75}; do
   if [[ -s "$dir/Documents/result" ]]; then break; fi
   sleep .5
 done
+grep "Simulator runtime" build/check.log || true
 cat "$dir/Documents/result" || true
 echo
 if ! grep -q '^PASS' "$dir/Documents/result"; then tail -40 build/check.log; exit 1; fi
