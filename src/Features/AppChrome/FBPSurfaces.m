@@ -1,6 +1,5 @@
 #import "FBPWallpaper.h"
 #import "FBPPrefs.h"
-#import "FBPTrace.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 
@@ -213,7 +212,6 @@ static void syncRows(UIScrollView *list, FBPSurface *s) {
 
 static NSMutableArray<FBPFill *> *sweptFills;
 static NSHashTable<UIView *> *pills, *screenWalls;
-static NSMutableSet<NSString *> *dumped;
 static BOOL sweepPending;
 static CFTimeInterval lastSweep;
 
@@ -266,6 +264,19 @@ static BOOL greyFill(UIColor *color, UIView *v) {
     return v.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? hi < .42 : lo > .78;
 }
 
+// A replacement is allowed to suppress ONLY the opaque page paint that
+// this view previously contributed. Accent colours and unowned views pass.
+UIColor *FBPSurfaceFill(UIView *view, UIColor *requested) {
+    if ((!wallpaper && !glass) || !requested) return requested;
+    FBPFill *entry = objc_getAssociatedObject(view,&fillKey);
+    if (!entry.after || [requested isEqual:entry.after]) return requested;
+    if (pagePaint(requested,view) || (objc_getAssociatedObject(view,&pillKey) && greyFill(requested,view))) {
+        entry.before = requested;
+        return entry.after;
+    }
+    return requested;
+}
+
 static void paint(UIView *v, UIColor *color) {
     FBPFill *entry = objc_getAssociatedObject(v,&fillKey);
     if (!entry) {
@@ -274,7 +285,8 @@ static void paint(UIView *v, UIColor *color) {
         objc_setAssociatedObject(v,&fillKey,entry,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [sweptFills addObject:entry];
     }
-    entry.before = v.backgroundColor;
+    if (!entry.after || ![v.backgroundColor isEqual:entry.after]) entry.before = v.backgroundColor;
+    entry.after = nil;
     v.backgroundColor = color;
     entry.after = v.backgroundColor;
 }
@@ -303,6 +315,25 @@ static void removePill(UIView *v) {
     UIView *pane = objc_getAssociatedObject(v,&pillKey);
     [pane removeFromSuperview];
     objc_setAssociatedObject(v,&pillKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+// Never infer a button from a corner radius. A search field may have a
+// material backing, but controls and their foregrounds are not containers.
+static BOOL textField(UIView *v) {
+    if ([v isKindOfClass:UITextField.class] || [v isKindOfClass:UITextView.class] ||
+        [v isKindOfClass:UISearchBar.class]) return YES;
+    NSString *name = NSStringFromClass(v.class);
+    return [name containsString:@"SearchField"] || [name containsString:@"CommentInput"];
+}
+
+static BOOL buttonView(UIView *v) {
+    if ([v isKindOfClass:UIButton.class]) {
+        FBPButtonLayout((UIButton *)v);
+        return YES;
+    }
+    // ComponentKit wrappers can own a real button inside them. The UIButton
+    // hook handles that child without adding another backing to its parent.
+    return [NSStringFromClass(v.class) containsString:@"Button"];
 }
 
 static BOOL pictureInside(UIView *v) {
@@ -394,7 +425,7 @@ static BOOL holdsWall(UIView *v) {
 }
 
 static void sweepView(UIView *v, CGFloat width, BOOL walled, BOOL inBar, BOOL inPill, int depth) {
-    if (depth > 26 || skipView(v)) return;
+    if (depth > 26 || skipView(v) || buttonView(v)) return;
     if ([v isKindOfClass:UIRefreshControl.class]) { FBPRefreshLayout(v); return; }
     BOOL bar = isBar(v);
     if (bar && !realGlass()) return;
@@ -412,9 +443,9 @@ static void sweepView(UIView *v, CGFloat width, BOOL walled, BOOL inBar, BOOL in
     if (made && ((rgba(color,v,c) && c[3] > .02 && !greyFill(color,v)) || (button && (!roundSize || radius < 6)))) {
         removePill(v); made = NO;
     }
-    if (realGlass() && !nowBar && !inPill && radius >= 6 && roundSize && (made || greyFill(color,v)) &&
+    if (realGlass() && textField(v) && !nowBar && !inPill && radius >= 6 && roundSize && (made || greyFill(color,v)) &&
         !v.layer.contents && !pictureInside(v)) {
-        // Buttons, chips, search and comment fields, round icon buttons.
+        // Only text entry controls. Buttons own their glass configuration.
         if (greyFill(color,v)) paint(v,UIColor.clearColor);
         givePill(v,MIN(radius,size.height/2),1);
         made = YES;
@@ -432,16 +463,16 @@ static void sweepView(UIView *v, CGFloat width, BOOL walled, BOOL inBar, BOOL in
         if (child != own) sweepView(child,width,walled,nowBar,inPill || made,depth+1);
 }
 
-// Glass on, wallpaper off: only rounded grey controls change.
+// Glass without wallpaper: leave page paint in place.
 static void glassOnly(UIView *v, CGFloat width, int depth) {
-    if (depth > 26 || skipView(v)) return;
+    if (depth > 26 || skipView(v) || buttonView(v)) return;
     if ([v isKindOfClass:UIRefreshControl.class]) { FBPRefreshLayout(v); return; }
     if (isBar(v)) return;
     CGSize size = v.bounds.size;
     BOOL made = objc_getAssociatedObject(v,&pillKey) != nil;
     CGFloat c[4];
     if (made && rgba(v.backgroundColor,v,c) && c[3] > .02 && !greyFill(v.backgroundColor,v)) { removePill(v); made = NO; }
-    if (v.layer.cornerRadius >= 6 && size.height >= 28 && size.height <= 56 && size.width >= 28 &&
+    if (textField(v) && v.layer.cornerRadius >= 6 && size.height >= 28 && size.height <= 56 && size.width >= 28 &&
         size.width <= width - 8 && (made || greyFill(v.backgroundColor,v)) && !v.layer.contents && !pictureInside(v)) {
         if (greyFill(v.backgroundColor,v)) paint(v,UIColor.clearColor);
         givePill(v,MIN(v.layer.cornerRadius,size.height/2),1);
@@ -493,39 +524,6 @@ static void walkControllers(UIViewController *vc, BOOL root) {
     for (UIViewController *child in vc.childViewControllers) walkControllers(child,NO);
 }
 
-// Class names, sizes and colours only, never text: this is what lets the next
-// build target the right views.
-static void dumpView(UIView *v, int depth, NSMutableString *out, int *left) {
-    if (*left <= 0 || depth > 32 || v.hidden) return;
-    --*left;
-    CGFloat c[4] = {0,0,0,0};
-    BOOL has = rgba(v.backgroundColor,v,c) && c[3] > .01;
-    CGRect f = v.frame;
-    [out appendFormat:@"%*s%@ %d,%d %dx%d%@%@\n",MIN(depth,24),"",NSStringFromClass(v.class),
-        (int)f.origin.x,(int)f.origin.y,(int)f.size.width,(int)f.size.height,
-        has ? [NSString stringWithFormat:@" bg=%.2f/%.2f/%.2f/%.2f",c[0],c[1],c[2],c[3]] : @"",
-        v.layer.cornerRadius > 0 ? [NSString stringWithFormat:@" r=%d",(int)v.layer.cornerRadius] : @""];
-    for (UIView *child in v.subviews) dumpView(child,depth+1,out,left);
-}
-
-static void dumpOnce(UIWindow *window) {
-    UIViewController *top = window.rootViewController;
-    for (int i = 0; i < 12 && top; i++) {
-        if (top.presentedViewController) top = top.presentedViewController;
-        else if ([top isKindOfClass:UINavigationController.class]) top = ((UINavigationController *)top).topViewController;
-        else if ([top isKindOfClass:UITabBarController.class]) top = ((UITabBarController *)top).selectedViewController;
-        else if (top.childViewControllers.count == 1) top = top.childViewControllers.firstObject;
-        else break;
-    }
-    NSString *name = NSStringFromClass(top.class);
-    if (!name || [dumped containsObject:name] || dumped.count >= 16) return;
-    [dumped addObject:name];
-    NSMutableString *out = [NSMutableString string];
-    int left = 450;
-    dumpView(window,0,out,&left);
-    FBPTraceEvent("surface.tree", @"%@\n%@", name, out);
-}
-
 static void sweep(void) {
     sweepPending = NO;
     lastSweep = CACurrentMediaTime();
@@ -542,7 +540,6 @@ static void sweep(void) {
             // nothing but black behind it. Glass pills still apply.
             if (wallpaper) sweepView(window,window.bounds.size.width,NO,NO,NO,0);
             else if (realGlass()) glassOnly(window,window.bounds.size.width,0);
-            dumpOnce(window);
         }
     }
     for (NSInteger i = (NSInteger)sweptFills.count-1; i >= 0; i--)
@@ -581,8 +578,8 @@ static void restoreSweep(void) {
     for (UIView *v in pills.allObjects) removePill(v);
     [pills removeAllObjects];
     for (FBPFill *entry in sweptFills.reverseObjectEnumerator) {
-        [entry restore];
         if (entry.view) objc_setAssociatedObject(entry.view,&fillKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [entry restore];
     }
     [sweptFills removeAllObjects];
     for (UIView *wall in screenWalls.allObjects) {
@@ -600,7 +597,7 @@ static void restoreSweep(void) {
 // Only a fill that is already visible is replaced, so an empty full-screen
 // container never turns into a sheet of glass.
 static BOOL glassPanel(UIView *v, int depth) {
-    if (depth > 4 || v.hidden || objc_getAssociatedObject(v,&ownKey) || !v.window) return NO;
+    if (depth > 4 || v.hidden || objc_getAssociatedObject(v,&ownKey) || !v.window || buttonView(v)) return NO;
     CGSize screen = v.window.bounds.size, size = v.bounds.size;
     BOOL made = objc_getAssociatedObject(v,&pillKey) != nil;
     if (size.width >= .4 * screen.width && size.height >= 36 && size.height <= .96 * screen.height &&
@@ -709,6 +706,7 @@ static void refresh(void) {
     wallpaper = FBPEnabled(FBPWallEnabled) && [FBPPrefs.shared stringForKey:FBPWallFile].length &&
                 !UIAccessibilityIsReduceTransparencyEnabled();
     [FBPWallpaper refresh];
+    FBPResetButtons();
     restoreSweep();
     for (UIView *v in mounted.allObjects) {
         FBPSurface *s = objc_getAssociatedObject(v,&stateKey);
@@ -726,6 +724,7 @@ static void refresh(void) {
             while (pending.count) {
                 UIView *v = pending.lastObject;
                 [pending removeLastObject];
+                if ([v isKindOfClass:UIButton.class]) { FBPButtonLayout((UIButton *)v); continue; }
                 if ([v isKindOfClass:UITableView.class] || [v isKindOfClass:UICollectionView.class] ||
                     [NSStringFromClass(v.class) containsString:@"TabBar"] ||
                     [NSStringFromClass(v.class) containsString:@"NavigationBar"]) [v setNeedsLayout];
@@ -742,7 +741,6 @@ void FBPStartSurfaces(void) {
     sweptFills = [NSMutableArray array];
     pills = NSHashTable.weakObjectsHashTable;
     screenWalls = NSHashTable.weakObjectsHashTable;
-    dumped = [NSMutableSet set];
     for (NSString *event in @[FBPSettingsDidChangeNotification, UIAccessibilityReduceTransparencyStatusDidChangeNotification]) {
         [NSNotificationCenter.defaultCenter addObserverForName:event object:nil queue:NSOperationQueue.mainQueue
                                                    usingBlock:^(__unused NSNotification *note) { refresh(); }];

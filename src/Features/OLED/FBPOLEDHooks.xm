@@ -18,6 +18,7 @@
 // Each surface's original value is stashed in an associated object before it is
 // darkened and put back when OLED disengages.
 
+#import "FBPWallpaper.h"
 #import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
@@ -1300,7 +1301,7 @@ static UIColor *FBPBGForSet(UIView *self, UIColor *color) {
         %orig(FBPDividerPaint());
         return;
     }
-    UIColor *resolved = FBPBGForSet(self, color);
+    UIColor *resolved = FBPSurfaceFill((UIView *)self, FBPBGForSet(self, color));
     %orig(resolved);
 }
 
@@ -1355,7 +1356,7 @@ static UIColor *FBPBGForSet(UIView *self, UIColor *color) {
 %hook UITableView
 - (void)setBackgroundColor:(UIColor *)color {
     FBPTraceFire("oled.UITableView.setBackgroundColor");
-    UIColor *resolved = FBPBGForSet(self, color);
+    UIColor *resolved = FBPSurfaceFill((UIView *)self, FBPBGForSet(self, color));
     %orig(resolved);
 }
 %end
@@ -1363,7 +1364,7 @@ static UIColor *FBPBGForSet(UIView *self, UIColor *color) {
 %hook UITableViewCell
 - (void)setBackgroundColor:(UIColor *)color {
     FBPTraceFire("oled.UITableViewCell.setBackgroundColor");
-    UIColor *resolved = FBPBGForSet(self, color);
+    UIColor *resolved = FBPSurfaceFill((UIView *)self, FBPBGForSet(self, color));
     %orig(resolved);
 }
 %end
@@ -1371,7 +1372,7 @@ static UIColor *FBPBGForSet(UIView *self, UIColor *color) {
 %hook UICollectionView
 - (void)setBackgroundColor:(UIColor *)color {
     FBPTraceFire("oled.UICollectionView.setBackgroundColor");
-    UIColor *resolved = FBPBGForSet(self, color);
+    UIColor *resolved = FBPSurfaceFill((UIView *)self, FBPBGForSet(self, color));
     %orig(resolved);
 }
 %end

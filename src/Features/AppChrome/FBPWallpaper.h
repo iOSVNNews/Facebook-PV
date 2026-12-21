@@ -15,6 +15,13 @@
 extern "C" {
 #endif
 void FBPStartSurfaces(void);
+void FBPButtonLayout(UIButton *button);
+void FBPResetButtons(void);
+UIButtonConfiguration *FBPButtonConfiguration(UIButton *button, UIButtonConfiguration *requested);
+BOOL FBPButtonAcceptImage(UIButton *button, UIImage *image, UIControlState key);
+UIColor *FBPButtonFill(UIButton *button, UIColor *requested);
+CGColorRef FBPButtonLayerFill(CALayer *layer, CGColorRef requested);
+UIColor *FBPSurfaceFill(UIView *view, UIColor *requested);
 void FBPListLayout(UIScrollView *list);
 void FBPListDetached(UIScrollView *list);
 void FBPBarLayout(UIView *bar);

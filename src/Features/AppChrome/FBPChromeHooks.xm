@@ -440,6 +440,34 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 #pragma mark - Init
 
 %group FBPListSurfaces
+%hook UIButton
+- (void)didMoveToWindow {
+    %orig;
+    FBPButtonLayout(self);
+}
+- (void)layoutSubviews {
+    %orig;
+    FBPButtonLayout(self);
+}
+- (void)setConfiguration:(UIButtonConfiguration *)configuration {
+    UIButtonConfiguration *resolved = FBPButtonConfiguration(self,configuration);
+    %orig(resolved);
+}
+- (void)setBackgroundColor:(UIColor *)color {
+    UIColor *resolved = FBPButtonFill(self,color);
+    %orig(resolved);
+}
+- (void)setBackgroundImage:(UIImage *)image forState:(UIControlState)state {
+    if (FBPButtonAcceptImage(self,image,state)) { %orig; }
+}
+%end
+%hook CALayer
+- (void)setBackgroundColor:(CGColorRef)color {
+    CGColorRef resolved = FBPButtonLayerFill(self,color);
+    %orig(resolved);
+}
+%end
+
 %hook UIRefreshControl
 - (void)layoutSubviews {
     %orig;
