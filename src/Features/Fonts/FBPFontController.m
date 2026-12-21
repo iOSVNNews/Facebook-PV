@@ -8,6 +8,7 @@
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import "FBPToast.h"
+#import <CoreText/CoreText.h>
 
 // Font registry, implemented in FBPFontHooks.
 extern NSArray<NSString *> *FBPRegisteredFontFamilies(void);  // available families
@@ -103,6 +104,82 @@ static NSString *FBPFontSampleText(void) { return @"Facebook PV — AaBbGg 0123"
 }
 @end
 
+#pragma mark - Google Fonts
+
+/// Free Google Fonts (SIL Open Font License) with full Vietnamese.
+static NSArray<NSString *> *FBPGoogleCurated(void) {
+    return @[ @"Be Vietnam Pro", @"Inter", @"Roboto", @"Open Sans", @"Noto Sans", @"Nunito", @"Quicksand", @"Lexend",
+              @"Montserrat", @"Mulish", @"Lora", @"Playfair Display", @"Merriweather", @"Patrick Hand", @"Dancing Script" ];
+}
+
+static NSString *FBPFamilyOfFile(NSString *path) {
+    NSArray *descs = (__bridge_transfer NSArray *)CTFontManagerCreateFontDescriptorsFromURL((__bridge CFURLRef)[NSURL fileURLWithPath:path]);
+    for (id d in descs) {
+        NSString *fam = (__bridge_transfer NSString *)CTFontDescriptorCopyAttribute((__bridge CTFontDescriptorRef)d, kCTFontFamilyNameAttribute);
+        if (fam.length) return fam;
+    }
+    return nil;
+}
+
+/// The CSS API hands plain TrueType files (one per weight) to a client that
+/// does not ask for WOFF. Only fonts.gstatic.com is downloaded from.
+static void FBPGoogleTry(NSURLSession *session, NSArray *tries, NSUInteger i, NSString *slug,
+                         void (^finish)(NSString *family, NSString *problemKey)) {
+    if (i >= tries.count) { finish(nil, @"fonts.google.notFound"); return; }
+    NSURL *css = [NSURL URLWithString:[NSString stringWithFormat:@"https://fonts.googleapis.com/css2?family=%@&display=swap", tries[i]]];
+    [[session dataTaskWithURL:css completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+        NSInteger status = [r isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)r).statusCode : 0;
+        NSString *text = d ? [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding] : nil;
+        if (e) { finish(nil, @"fonts.google.offline"); return; }
+        if (status != 200 || !text.length) { FBPGoogleTry(session, tries, i + 1, slug, finish); return; }
+        NSRegularExpression *rx = [NSRegularExpression regularExpressionWithPattern:@"url\\((https://fonts\\.gstatic\\.com/[A-Za-z0-9_./-]+\\.ttf)\\)" options:0 error:nil];
+        NSMutableOrderedSet *urls = [NSMutableOrderedSet orderedSet];
+        for (NSTextCheckingResult *m in [rx matchesInString:text options:0 range:NSMakeRange(0, text.length)])
+            [urls addObject:[text substringWithRange:[m rangeAtIndex:1]]];
+        if (!urls.count || urls.count > 12) { FBPGoogleTry(session, tries, i + 1, slug, finish); return; }
+        dispatch_group_t g = dispatch_group_create();
+        NSMutableArray *files = [NSMutableArray array];
+        NSUInteger n = 0;
+        for (NSString *u in urls) {
+            NSUInteger idx = n++;
+            dispatch_group_enter(g);
+            [[session downloadTaskWithURL:[NSURL URLWithString:u] completionHandler:^(NSURL *tmp, NSURLResponse *r2, NSError *e2) {
+                NSNumber *len = nil; [tmp getResourceValue:&len forKey:NSURLFileSizeKey error:nil];
+                if (tmp && !e2 && len.longLongValue > 1000 && len.longLongValue < 15 * 1024 * 1024) {
+                    NSString *dst = [FBPUserFontsDirectoryPath() stringByAppendingPathComponent:
+                                     [NSString stringWithFormat:@"Google-%@-%lu.ttf", slug, (unsigned long)idx]];
+                    [NSFileManager.defaultManager removeItemAtPath:dst error:NULL];
+                    if ([NSFileManager.defaultManager moveItemAtURL:tmp toURL:[NSURL fileURLWithPath:dst] error:nil])
+                        @synchronized (files) { [files addObject:dst]; }
+                }
+                dispatch_group_leave(g);
+            }] resume];
+        }
+        dispatch_group_notify(g, dispatch_get_main_queue(), ^{
+            NSString *fam = files.count ? FBPFamilyOfFile(files.firstObject) : nil;
+            if (!fam.length) { finish(nil, @"fonts.google.failed"); return; }
+            FBPReloadFonts();
+            finish(fam, nil);
+        });
+    }] resume];
+}
+
+static void FBPDownloadGoogleFont(NSString *typed, void (^done)(NSString *family, NSString *problemKey)) {
+    void (^finish)(NSString *, NSString *) = ^(NSString *f, NSString *p) { dispatch_async(dispatch_get_main_queue(), ^{ done(f, p); }); };
+    NSString *name = [typed stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    NSCharacterSet *bad = [[NSCharacterSet characterSetWithCharactersInString:
+                            @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -"] invertedSet];
+    if (!name.length || name.length > 60 || [name rangeOfCharacterFromSet:bad].location != NSNotFound) { finish(nil, @"fonts.google.invalid"); return; }
+    while ([name containsString:@"  "]) name = [name stringByReplacingOccurrencesOfString:@"  " withString:@" "];
+    NSString *q = [name stringByReplacingOccurrencesOfString:@" " withString:@"+"];
+    NSString *slug = [name stringByReplacingOccurrencesOfString:@" " withString:@""];
+    NSArray *tries = @[ [q stringByAppendingString:@":wght@300;400;500;600;700;800"], [q stringByAppendingString:@":wght@400;700"], q ];
+    NSURLSessionConfiguration *cfg = NSURLSessionConfiguration.ephemeralSessionConfiguration;
+    cfg.HTTPAdditionalHeaders = @{ @"User-Agent": @"curl/8.0" };
+    cfg.timeoutIntervalForRequest = 20;
+    FBPGoogleTry([NSURLSession sessionWithConfiguration:cfg], tries, 0, slug, finish);
+}
+
 #pragma mark - Controller
 
 @interface FBPFontController () <UIDocumentPickerDelegate>
@@ -149,6 +226,78 @@ static NSString *FBPFontSampleText(void) { return @"Facebook PV — AaBbGg 0123"
 #pragma mark - Import
 
 - (void)addFontTapped {
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:FBPL(@"fonts.add.title") message:nil
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
+    menu.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    [menu addAction:[UIAlertAction actionWithTitle:FBPL(@"fonts.add.curated") style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *a) { [self showCurated]; }]];
+    [menu addAction:[UIAlertAction actionWithTitle:FBPL(@"fonts.add.google") style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *a) { [self askGoogleName]; }]];
+    [menu addAction:[UIAlertAction actionWithTitle:FBPL(@"fonts.add.file") style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *a) { [self pickFontFile]; }]];
+    [menu addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+    menu.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItem;
+    [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)showCurated {
+    UIAlertController *list = [UIAlertController alertControllerWithTitle:FBPL(@"fonts.add.curated")
+                                                                  message:FBPL(@"fonts.curated.message")
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
+    list.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    for (NSString *fam in FBPGoogleCurated()) {
+        BOOL have = [FBPUserFontFamilies() containsObject:fam];
+        [list addAction:[UIAlertAction actionWithTitle:have ? [fam stringByAppendingString:@" ✓"] : fam
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *a) { if (have) [self applyFamily:fam]; else [self downloadGoogle:fam]; }]];
+    }
+    [list addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+    list.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItem;
+    [self presentViewController:list animated:YES completion:nil];
+}
+
+- (void)askGoogleName {
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:FBPL(@"fonts.google.prompt.title")
+                                                               message:FBPL(@"fonts.google.prompt.message")
+                                                        preferredStyle:UIAlertControllerStyleAlert];
+    a.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    [a addTextFieldWithConfigurationHandler:^(UITextField *f) {
+        f.placeholder = @"Be Vietnam Pro";
+        f.autocapitalizationType = UITextAutocapitalizationTypeWords;
+        f.autocorrectionType = UITextAutocorrectionTypeNo;
+    }];
+    [a addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:FBPL(@"fonts.google.download") style:UIAlertActionStyleDefault
+                                        handler:^(UIAlertAction *x) { [self downloadGoogle:a.textFields.firstObject.text ?: @""]; }]];
+    [self presentViewController:a animated:YES completion:nil];
+}
+
+- (void)downloadGoogle:(NSString *)name {
+    [FBPToastManager.shared showMessage:[NSString stringWithFormat:FBPL(@"fonts.google.downloading"), name] success:YES];
+    self.navigationItem.rightBarButtonItem.enabled = NO;
+    FBPDownloadGoogleFont(name, ^(NSString *family, NSString *problemKey) {
+        self.navigationItem.rightBarButtonItem.enabled = YES;
+        if (!family) {
+            NSString *msg = [problemKey isEqualToString:@"fonts.google.notFound"]
+                ? [NSString stringWithFormat:FBPL(problemKey), name] : FBPL(problemKey ?: @"fonts.google.failed");
+            [FBPToastManager.shared showMessage:msg success:NO];
+            return;
+        }
+        self.families = FBPRegisteredFontFamilies();
+        [self applyFamily:family];
+    });
+}
+
+/// Selects a family as the app font, as a tap on its row does.
+- (void)applyFamily:(NSString *)family {
+    self.selected = family;
+    [FBPPrefs.shared setString:family forKey:FBPKeyFont];
+    [FBPPrefs.shared commit];
+    [self.tableView reloadData];
+    [FBPToastManager.shared showMessage:[NSString stringWithFormat:FBPL(@"fonts.applied"), family] success:YES];
+}
+
+- (void)pickFontFile {
     UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
         initWithDocumentTypes:@[ @"public.font", @"public.truetype-ttf-font",
                                  @"public.opentype-font", @"com.apple.truetype-datafork-suitcase-font" ]

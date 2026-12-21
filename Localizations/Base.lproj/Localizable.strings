@@ -124,6 +124,19 @@
 "fonts.delete.title" = "Delete Font?";
 "fonts.deleted" = "Font removed";
 "fonts.importFailed" = "Couldn’t import the font.";
+"fonts.add.title" = "Add a font";
+"fonts.add.curated" = "Free fonts (Google Fonts)";
+"fonts.add.google" = "Type a Google Fonts name…";
+"fonts.add.file" = "Font file from Files";
+"fonts.curated.message" = "Free under the SIL Open Font License, with full Vietnamese. About 1 MB each.";
+"fonts.google.prompt.title" = "Google Fonts name";
+"fonts.google.prompt.message" = "Type the name exactly as on fonts.google.com.";
+"fonts.google.download" = "Download and use";
+"fonts.google.downloading" = "Downloading %@…";
+"fonts.google.notFound" = "Google Fonts has no font named “%@”.";
+"fonts.google.offline" = "No connection, or Google Fonts didn’t answer.";
+"fonts.google.failed" = "Couldn’t download the font. Try again later.";
+"fonts.google.invalid" = "Use letters without accents, digits and spaces only.";
 
 
 "footer.confirm" = "A prompt appears before the action goes through. Cancel stops it.";
