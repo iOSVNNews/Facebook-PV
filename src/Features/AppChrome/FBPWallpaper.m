@@ -33,6 +33,25 @@ static dispatch_queue_t mediaQueue(void) {
 @implementation FBPWallMedia
 @end
 
+// The first picture of the wallpaper, kept small and ready beside it. Taking it out of a
+// video, or shrinking a photo, took most of a second at each launch, and until then the
+// app stood there in plain black.
+static NSURL *posterFile(NSURL *url) { return [url.URLByDeletingPathExtension URLByAppendingPathExtension:@"poster.jpg"]; }
+static UIImage *quickPoster(NSURL *url) {
+    CGImageSourceRef source = url ? CGImageSourceCreateWithURL((__bridge CFURLRef)posterFile(url),NULL) : NULL;
+    if (!source) return nil;
+    CGImageRef image = CGImageSourceCreateImageAtIndex(source,0,(__bridge CFDictionaryRef)@{ (id)kCGImageSourceShouldCacheImmediately:@YES });
+    CFRelease(source);
+    UIImage *poster = image ? [UIImage imageWithCGImage:image] : nil;
+    CGImageRelease(image);
+    return poster;
+}
+static void keepPoster(UIImage *poster, NSURL *url) {
+    NSURL *to = posterFile(url);
+    if (!poster || [NSFileManager.defaultManager fileExistsAtPath:to.path]) return;
+    [UIImageJPEGRepresentation(poster,.86) writeToURL:to options:NSDataWritingAtomic|NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication error:nil];
+}
+
 static FBPWallMedia *prepare(NSURL *url) {
     FBPWallMedia *media = [FBPWallMedia new];
     CGImageRef image = NULL;
@@ -68,6 +87,7 @@ static FBPWallMedia *prepare(NSURL *url) {
     if (!image) return nil;
     media.poster = [UIImage imageWithCGImage:image];
     CGImageRelease(image);
+    keepPoster(media.poster,url);
     return media;
 }
 
@@ -155,7 +175,10 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
 
 + (void)discard:(NSString *)name {
     NSURL *old = file(name);
-    if (old) dispatch_async(mediaQueue(), ^{ [NSFileManager.defaultManager removeItemAtURL:old error:nil]; });
+    if (old) dispatch_async(mediaQueue(), ^{
+        [NSFileManager.defaultManager removeItemAtURL:old error:nil];
+        [NSFileManager.defaultManager removeItemAtURL:posterFile(old) error:nil];
+    });
 }
 
 + (void)installURL:(NSURL *)URL video:(BOOL)video completion:(void (^)(BOOL))completion {
@@ -213,9 +236,12 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
     NSString *name = [FBPPrefs.shared stringForKey:FBPWallFile];
     if (![name isEqual:loaded] && (name || loaded)) {
         NSString *old = loaded;
-        [self display:nil name:name];
-        if (!name) [self discard:old];
         NSURL *url = file(name);
+        FBPWallMedia *ready = nil;
+        UIImage *poster = quickPoster(url);
+        if (poster) { ready = [FBPWallMedia new]; ready.poster = poster; }
+        [self display:ready name:name];
+        if (!name) [self discard:old];
         if (!url) return;
         NSUInteger ticket = revision;
         dispatch_async(mediaQueue(), ^{

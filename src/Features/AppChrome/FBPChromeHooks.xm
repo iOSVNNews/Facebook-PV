@@ -416,6 +416,9 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
     // the user's schedule has one owed.
     [FBPCacheCleaner clearCachesAtLaunchIfDue];
 
+    // Ahead of Facebook's first screen, so that one is already built with its glass.
+    FBPStartSurfaces();
+
     BOOL result = %orig;
 
     [FBPWelcomeController presentIfNeeded];

@@ -231,6 +231,7 @@ static NSMutableArray<FBPFill *> *sweptFills;
 static NSHashTable<UIView *> *pills, *screenWalls;
 static BOOL sweepPending;
 static CFTimeInterval lastSweep;
+static void sweep(void);
 
 // Screens that draw their own picture, or that must stay as Facebook drew them.
 static BOOL excluded(NSString *name) {
@@ -508,7 +509,14 @@ static BOOL pictureName(NSString *name) {
 // A view that draws its own text or picture would have the glass laid over it.
 static BOOL drawsItself(UIView *v) {
     if ([v isKindOfClass:UILabel.class] || [v isKindOfClass:UIScrollView.class]) return YES;
-    if ((kindOf(v) & FBPKindShape) == 0 && ![v.layer isMemberOfClass:CALayer.class]) return YES;
+    // Only layers that put something on the screen by themselves. One of Facebook's own that
+    // merely rounds or outlines a plate (the tiles under a new post) is a plate.
+    if ((kindOf(v) & FBPKindShape) == 0 && ![v.layer isMemberOfClass:CALayer.class]) {
+        NSString *layer = NSStringFromClass(v.layer.class);
+        if ([layer hasPrefix:@"AV"] || [layer hasPrefix:@"CA"] || [v.layer isKindOfClass:CATextLayer.class] || [v.layer isKindOfClass:CAGradientLayer.class] ||
+            [v.layer isKindOfClass:CATiledLayer.class] || [layer containsString:@"Metal"] || [layer containsString:@"Video"] ||
+            [layer containsString:@"Text"] || [layer containsString:@"Player"]) return YES;
+    }
     static IMP plain;
     if (!plain) plain = [UIView instanceMethodForSelector:@selector(drawRect:)];
     return [v.class instanceMethodForSelector:@selector(drawRect:)] != plain;
@@ -634,9 +642,19 @@ static BOOL coverPlate(UIImageView *v) {
 // wallpaper it is a grey block.
 static BOOL pageFade(UIView *v) {
     CGSize size = v.bounds.size;
-    if (![v.layer isKindOfClass:CAGradientLayer.class] || v.subviews.count || size.width < 12 || size.width > 140 ||
-        size.height < 20 || size.height > 90) return NO;
-    NSArray *colors = ((CAGradientLayer *)v.layer).colors;
+    if (v.subviews.count || size.width < 12 || size.width > 140 || size.height < 20 || size.height > 90) return NO;
+    CAGradientLayer *fade = [v.layer isKindOfClass:CAGradientLayer.class] ? (id)v.layer : nil;
+    if (!fade) for (CALayer *layer in v.layer.sublayers) if ([layer isKindOfClass:CAGradientLayer.class]) fade = (id)layer;
+    if (!fade) {
+        // The same fade as a picture: from nothing to the page's colour, and no more.
+        UIImage *image = [v isKindOfClass:UIImageView.class] ? ((UIImageView *)v).image : nil;
+        if (!image || image.isSymbolImage || size.height < 24 || image.renderingMode == UIImageRenderingModeAlwaysTemplate) return NO;
+        CGFloat c[4];
+        UIColor *tone = FBPImageTone(image);
+        return [tone getRed:&c[0] green:&c[1] blue:&c[2] alpha:&c[3]] && c[3] > .2 && c[3] < .8 && size.width < size.height * 3 &&
+               MIN(image.size.width,image.size.height) <= 2 && pagePaint([tone colorWithAlphaComponent:1],v);
+    }
+    NSArray *colors = fade.colors;
     for (id c in colors)
         if (!pagePaint([[UIColor colorWithCGColor:(__bridge CGColorRef)c] colorWithAlphaComponent:1],v)) return NO;
     return colors.count > 1;
@@ -665,11 +683,24 @@ static CGFloat drawnPlate(UIView *v, CGSize whole, int depth) {
     }
     return 0;
 }
+static BOOL shortWord(UIView *v, int depth);
+static BOOL leadingPicture(UIView *v, int depth) {
+    if (depth > 26 || v.hidden) return NO;
+    CGSize size = v.bounds.size;
+    if (size.width >= 14 && size.width <= 34 && size.height >= 14 && size.height <= 34 &&
+        ([v isKindOfClass:UIImageView.class] ? ((UIImageView *)v).image != nil : v.layer.contents != nil)) return YES;
+    for (UIView *sub in v.subviews) if (leadingPicture(sub,depth+1)) return YES;
+    return NO;
+}
 static BOOL underPlate(UIView *v, CGFloat width, FBPPlace at) {
     CGSize size = v.bounds.size;
-    if (!(at.menu || at.composer) || !at.walled || at.inBar || at.inGlass || ![v isKindOfClass:UIControl.class] ||
+    if (!(at.menu || at.composer || at.head) || !(at.walled || at.head) || (at.inBar && !at.head) || at.inGlass || ![v isKindOfClass:UIControl.class] ||
         size.height < 26 || size.height > 110 || size.width < 40 || size.width > width || !realGlass()) return NO;
     CGFloat radius = drawnPlate(v,size,0);
+    // "Thư viện", "Trực tiếp", "Ảnh GIF": a tile of this shape in the composer is one,
+    // however its plate is painted.
+    if (radius >= 0 && radius < 4 && at.composer && !at.inBar && size.height >= 48 && size.height <= 84 && size.width >= 70 && size.width <= .4 * width &&
+        shortWord(v,0) && leadingPicture(v,0)) radius = 14;
     if (radius < 4) return NO;
     objc_setAssociatedObject(v,&underKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     giveCard(v,v.bounds,radius);
@@ -778,7 +809,7 @@ static BOOL glassField(UIView *v, CGFloat width, FBPPlace at, int depth) {
 
 static void glassHead(UIView *bar);
 static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
-    if (depth > (at.menu ? 46 : 30)) return;
+    if (depth > (at.menu || at.composer || at.head ? 48 : 30)) return;
     if (at.walled && !v.hidden && !objc_getAssociatedObject(v,&ownKey)) {
         if (at.menu && hidePlate(v,at.cell)) return;
         // The rules between rows, now that each row has its own edge. Their colour is
@@ -869,7 +900,7 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
         }
         sweepView(child,width,at,depth+1);
     }
-    if ([v isKindOfClass:UIControl.class] && !own && !at.inGlass && (at.menu || at.composer) &&
+    if ([v isKindOfClass:UIControl.class] && !own && !at.inGlass && (at.menu || at.composer || at.head) &&
         ![v isKindOfClass:UIButton.class] && !holdsPane(v,0)) underPlate(v,width,at);
 }
 
@@ -1003,15 +1034,31 @@ static void sweep(void) {
         if (!sweptFills[i].view) [sweptFills removeObjectAtIndex:i];
 }
 
+// Core Animation sends the frame off at the end of a turn of the run loop, in an observer
+// of its own. This one runs just ahead of it, so what was laid out in this turn is seen
+// with its glass the first time and not a moment later.
+static CFTimeInterval opened;
+static void sweepBeforeFrame(void) {
+    CFRunLoopObserverRef once = CFRunLoopObserverCreateWithHandler(NULL,kCFRunLoopBeforeWaiting | kCFRunLoopExit,false,1990000,^(CFRunLoopObserverRef o, CFRunLoopActivity a) {
+        if (sweepPending) sweep();
+    });
+    CFRunLoopAddObserver(CFRunLoopGetMain(),once,kCFRunLoopCommonModes);
+    CFRelease(once);
+}
 static void scheduleSweep(void) {
     if (sweepPending || !wallpaper || !sweptFills || FBPViewerActive()) return;
     sweepPending = YES;
-    NSTimeInterval wait = MAX(.02, .2 - (CACurrentMediaTime() - lastSweep));
+    CFTimeInterval since = CACurrentMediaTime() - lastSweep;
+    // While the app opens, screens arrive one after another: do not make them wait in turn.
+    if (since >= (CACurrentMediaTime() - opened < 5 ? .05 : .2)) { sweepBeforeFrame(); return; }
+    NSTimeInterval wait = MAX(.02, (CACurrentMediaTime() - opened < 5 ? .06 : .2) - since);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(wait * NSEC_PER_SEC)),dispatch_get_main_queue(), ^{ sweep(); });
 }
 
 void FBPScreenChanged(void) { scheduleSweep(); }
-void FBPComposerOpening(UIViewController *vc) { if (wallpaper && (kindOf(vc) & FBPKindComposer)) scheduleSweep(); }
+void FBPComposerOpening(UIViewController *vc) {
+    if (wallpaper && ((kindOf(vc) & FBPKindComposer) || CACurrentMediaTime() - opened < 8)) scheduleSweep();
+}
 
 // With glass but no wallpaper there is nothing to sweep, yet buttons laid out
 // while a photo was open were skipped. Give them one more look.
@@ -1039,7 +1086,9 @@ void FBPViewerClosed(void) {
 
 static BOOL walledList(UIView *list) {
     for (UIResponder *r = list; r; r = r.nextResponder) {
-        if (kindOf(r) & FBPKindExcluded) return NO;
+        // A tray named after photos or media, at the foot of the composer, is part of it.
+        if ((kindOf(r) & FBPKindExcluded) && !([r isKindOfClass:UIViewController.class] && ((UIViewController *)r).viewIfLoaded.window &&
+            ((UIViewController *)r).view.bounds.size.height < .5 * list.window.bounds.size.height)) return NO;
         if ([r isKindOfClass:UIView.class])
             for (UIView *child in ((UIView *)r).subviews)
                 if ([child isKindOfClass:FBPWallpaper.class]) return YES;
@@ -1460,6 +1509,7 @@ static void refresh(void) {
 void FBPStartSurfaces(void) {
     if (started) return;
     started = YES;
+    opened = CACurrentMediaTime();
     sweptFills = [NSMutableArray array];
     pills = NSHashTable.weakObjectsHashTable;
     screenWalls = NSHashTable.weakObjectsHashTable;
