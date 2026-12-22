@@ -601,7 +601,7 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
     NSString *desc = row[kRowDesc];
     cell.descLabel.text = desc;
     cell.descLabel.hidden = (desc.length == 0);
-    CGFloat descSize = screenW <= 320.0 ? 11.0 : (screenW <= 375.0 ? 11.5 : 12.0);
+    CGFloat descSize = screenW <= 320.0 ? 12.0 : (screenW <= 375.0 ? 12.5 : 13.5);
     cell.descLabel.font = FBPFont(descSize, UIFontWeightRegular);
 
     UIImage *icon = FBPSettingsIcon(row[kRowIcon]);
