@@ -8,6 +8,11 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.18
+
+- **Màn viết bài:** các ô "Thư viện", "Trực tiếp", "Ảnh GIF"... là kính thật. Trước đây kính nằm bên dưới lớp sơn xám nên không thấy gì. Thanh nút trên bàn phím thành một viên kính nổi, bỏ vệt xám ở góc phải dưới.
+- **Mượt hơn:** không dò lại cả màn hình trong lúc đang cuộn hoặc đang chuyển màn, giãn nhịp dò khi máy bận, bớt việc lặp lại ở từng nút.
+
 ## Bản 1.2.17
 
 - **Mở app là có kính ngay:** ảnh đầu của hình nền được lưu sẵn, và mỗi màn hình được phủ kính trước khi hiện ra, không còn chờ khoảng một giây.

@@ -584,7 +584,19 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 %end
 %end
 
+// Writing a post. Its strip over the keyboard, its tiles and its foot trade places as the
+// keyboard comes and goes, without any list or screen changing.
+%group FBPComposerParts
+%hook FBComposerView
+- (void)layoutSubviews {
+    %orig;
+    FBPComposerLaidOut((UIView *)self);
+}
+%end
+%end
+
 void FBPInitChromeHooks(void) {
+    if (objc_getClass("FBComposerView")) { FBP_ONCE(gComposerParts) { %init(FBPComposerParts); } }
     if (objc_getClass("CKCustomShapeView")) { FBP_ONCE(gShapeCustom) { %init(FBPShapeCustom); } }
     if (objc_getClass("_FBRoundedBorderInternalView")) { FBP_ONCE(gShapeBorder) { %init(FBPShapeBorder); } }
     if (objc_getClass("FBShapeView")) { FBP_ONCE(gShapeFill) { %init(FBPShapeFill); } }

@@ -49,6 +49,7 @@ BOOL FBPHasPane(UIView *view);
 void FBPCardGlass(UIView *view);
 // A post is about to be written: dress the screen as it comes up.
 void FBPComposerOpening(UIViewController *controller);
+void FBPComposerLaidOut(UIView *composer);
 // A pull-to-refresh control, restyled as it stretches.
 void FBPRefreshLayout(UIView *control);
 // A sheet, popover, dialog or toast that lives outside the screens.
