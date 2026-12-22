@@ -8,6 +8,12 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.16
+
+- **Trả lại kính cho các hàng trong menu ☰** (Threads, Instagram, WhatsApp…): bản 1.2.15 bỏ lớp kính thừa nhưng sau đó bỏ luôn lớp còn lại. Giờ một hàng luôn giữ đúng một lớp.
+- **"Xem thêm" và "Đăng xuất"** có kính trên chính nút đó, không còn ô xám nằm trong ô kính.
+- Kính phủ khít viền của hàng. Dải ở đồng hồ là kính mờ, không còn đen đặc.
+
 ## Bản 1.2.15
 
 - **Hết hai lớp kính** ở menu ☰: các hàng được đo ngay trên màn hình, có hai kính lồng nhau thì bỏ lớp ngoài.
