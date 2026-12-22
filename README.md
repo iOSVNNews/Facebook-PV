@@ -8,6 +8,12 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.15
+
+- **Hết hai lớp kính** ở menu ☰: các hàng được đo ngay trên màn hình, có hai kính lồng nhau thì bỏ lớp ngoài.
+- **"Xem thêm", "Đăng xuất", nhãn, ô, thẻ có kính:** từ iOS 26 Facebook bo góc bằng cách mới, mod đọc nhầm là vuông nên bỏ qua. Giờ đọc đúng.
+- Dải ở đồng hồ mờ hẳn, chữ của hàng bên dưới không còn chen vào. Bỏ các vạch kẻ giữa hàng.
+
 ## Bản 1.2.14
 
 - **Không lưu lịch sử:** hai công tắc mới trong **Facebook PV → Hệ thống**: không lưu lịch sử tìm kiếm, không lưu trang đã xem. Máy chủ Facebook vẫn biết trang nào vừa được tải, mod không chặn được phần đó.
