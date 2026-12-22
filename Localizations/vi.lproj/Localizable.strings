@@ -220,6 +220,11 @@
 "row.allcomments.desc" = "Bình luận mở sẵn ở chế độ đầy đủ, không bị Facebook lọc bớt.";
 "row.allcomments.title" = "Luôn mở mọi bình luận";
 "row.anonstories.desc" = "Người đăng sẽ không thấy tên bạn trong danh sách người xem.";
+"row.nosearchhistory.title" = "Không lưu lịch sử tìm kiếm";
+"row.nosearchhistory.desc" = "Từ khoá và người vừa tìm không vào mục Gần đây";
+"row.novisithistory.title" = "Không lưu trang đã xem";
+"row.novisithistory.desc" = "Mở trang cá nhân, Trang, nhóm từ tìm kiếm mà không bị ghi lại";
+"footer.history" = "Mục đã lưu trước khi bật vẫn còn, cần xoá một lần trong ô tìm kiếm. Máy chủ Facebook vẫn biết trang nào vừa được tải.";
 "row.anonstories.title" = "Xem tin không để lại dấu";
 "row.appicon.desc" = "Đổi icon ngoài màn hình chính.";
 "row.appicon.title" = "Icon app";

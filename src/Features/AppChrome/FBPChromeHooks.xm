@@ -452,7 +452,7 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 }
 - (void)layoutSubviews {
     %orig;
-    FBPButtonLayout(self);
+    FBPButtonLaidOut(self);
 }
 - (void)setConfiguration:(UIButtonConfiguration *)configuration {
     UIButtonConfiguration *resolved = FBPButtonConfiguration(self,configuration);
@@ -519,6 +519,33 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 %end
 %end
 
+// Plates drawn as a shape: chips, tiles, wide buttons, cards. Their colour does not go
+// through UIView, so it is met here, or a remount flashes grey over the glass.
+%group FBPShapeCustom
+%hook CKCustomShapeView
+- (void)setBackgroundColor:(UIColor *)color {
+    UIColor *resolved = FBPSurfaceFill((UIView *)self,color);
+    %orig(resolved);
+}
+%end
+%end
+%group FBPShapeBorder
+%hook _FBRoundedBorderInternalView
+- (void)setInnerFillColor:(UIColor *)color {
+    UIColor *resolved = FBPSurfaceFill((UIView *)self,color);
+    %orig(resolved);
+}
+%end
+%end
+%group FBPShapeFill
+%hook FBShapeView
+- (void)setFillColor:(UIColor *)color {
+    UIColor *resolved = FBPSurfaceFill((UIView *)self,color);
+    %orig(resolved);
+}
+%end
+%end
+
 // Surfaces presented without a view controller of their own. One group each,
 // because not every build of Facebook ships every class.
 %group FBPFloatSheet
@@ -555,6 +582,9 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 %end
 
 void FBPInitChromeHooks(void) {
+    if (objc_getClass("CKCustomShapeView")) { FBP_ONCE(gShapeCustom) { %init(FBPShapeCustom); } }
+    if (objc_getClass("_FBRoundedBorderInternalView")) { FBP_ONCE(gShapeBorder) { %init(FBPShapeBorder); } }
+    if (objc_getClass("FBShapeView")) { FBP_ONCE(gShapeFill) { %init(FBPShapeFill); } }
     if (objc_getClass("FBBottomSheetView")) { FBP_ONCE(gSheet) { %init(FBPFloatSheet); } }
     if (objc_getClass("FBPopoverView")) { FBP_ONCE(gPopover) { %init(FBPFloatPopover); } }
     if (objc_getClass("FBModalDialogView")) { FBP_ONCE(gDialog) { %init(FBPFloatDialog); } }

@@ -1113,6 +1113,10 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
         ]},
         @{ kRowTitle : FBPL(@"cat.general.title"), kRowDesc : FBPL(@"cat.general.summary"),
            kRowIcon : @"setting", kRowCategory : @[
+            FBPSection(FBPL(@"footer.history"), @[
+                FBPSwitchRow(FBPKeyNoSearchHistory, FBPL(@"row.nosearchhistory.title"), FBPL(@"row.nosearchhistory.desc"), @"magnifyingglass"),
+                FBPSwitchRow(FBPKeyNoVisitHistory, FBPL(@"row.novisithistory.title"), FBPL(@"row.novisithistory.desc"), @"person.crop.circle.badge.xmark"),
+            ]),
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyAudioFocus, FBPL(@"row.audiofocus.title"), FBPL(@"row.audiofocus.desc"), @"speaker.wave.2.fill"),
                 FBPSwitchRow(FBPKeyBlockCalls, FBPL(@"row.blockcalls.title"), FBPL(@"row.blockcalls.desc"), @"phone.down.fill"),

@@ -79,6 +79,16 @@ static const NSInteger kFBPHideOverlayButtonTag =
 static const NSInteger kFBPPiPButtonTag =
     0x46425050;
 
+// The three buttons are the tweak's own, so it keeps hold of them. Looking them up by
+// tag walked every view of the app, three times on every frame, for as long as a
+// reel had been open once: that was the largest single cost while scrolling.
+static __weak UIButton *gButtons[3];
+static NSInteger FBPButtonSlot(NSInteger tag) {
+    return tag == kFBPDownloadButtonTag ? 0 : tag == kFBPHideOverlayButtonTag ? 1 : 2;
+}
+static UIButton *FBPOurButton(NSInteger tag) { return gButtons[FBPButtonSlot(tag)]; }
+static void FBPRememberButton(UIButton *button) { gButtons[FBPButtonSlot(button.tag)] = button; }
+
 // Vertical gap between the download button and the hide-overlay toggle stacked
 // above it.
 static const CGFloat kFBPButtonGap = 10.0;
@@ -119,11 +129,23 @@ static void FBPSetViewHiddenByUs(UIView *view, BOOL hidden) {
 // element. Matched by class-name substring because it is a Swift class whose
 // mangled ObjC name is not stable to hardcode. The video is rendered by an
 // ancestor OUTSIDE this view, so hiding it never touches the video.
+static BOOL FBPIsShortsOverlay(UIView *view) {
+    static CFMutableDictionaryRef known;
+    if (!known) known = CFDictionaryCreateMutable(NULL, 0, NULL, NULL);
+    const void *type = (__bridge const void *)[view class];
+    const void *answer = CFDictionaryGetValue(known, type);
+    if (!answer) {
+        answer = [NSStringFromClass([view class]) containsString:@"ShortsViewerOverlay"]
+                     ? (const void *)2 : (const void *)1;
+        CFDictionarySetValue(known, type, answer);
+    }
+    return answer == (const void *)2;
+}
+
 static UIView *FBPOverlayForSidebar(UIView *sidebar) {
     UIView *view = sidebar;
     while (view) {
-        if ([NSStringFromClass([view class])
-                containsString:@"ShortsViewerOverlay"]) {
+        if (FBPIsShortsOverlay(view)) {
             return view;
         }
         view = view.superview;
@@ -175,8 +197,7 @@ static void FBPHideOverlayChildrenOf(UIView *container) {
         gHiddenOverlays = [NSHashTable weakObjectsHashTable];
 
     for (UIView *sub in container.subviews) {
-        if (![NSStringFromClass([sub class])
-                containsString:@"ShortsViewerOverlay"])
+        if (!FBPIsShortsOverlay(sub))
             continue;
 
         if (!sub.hidden)
@@ -1349,10 +1370,7 @@ FBPGetOrCreateWindowButton(
         return nil;
 
     UIButton *button =
-        (UIButton *)
-            [window
-                viewWithTag:
-                    kFBPDownloadButtonTag];
+        FBPOurButton(kFBPDownloadButtonTag);
 
     if (button) {
         return button;
@@ -1365,6 +1383,7 @@ FBPGetOrCreateWindowButton(
 
     button.tag =
         kFBPDownloadButtonTag;
+    FBPRememberButton(button);
 
     button.userInteractionEnabled =
         YES;
@@ -1455,10 +1474,7 @@ FBPGetOrCreateHideOverlayButton(
         return nil;
 
     UIButton *button =
-        (UIButton *)
-            [window
-                viewWithTag:
-                    kFBPHideOverlayButtonTag];
+        FBPOurButton(kFBPHideOverlayButtonTag);
 
     if (button) {
         return button;
@@ -1471,6 +1487,7 @@ FBPGetOrCreateHideOverlayButton(
 
     button.tag =
         kFBPHideOverlayButtonTag;
+    FBPRememberButton(button);
 
     button.userInteractionEnabled =
         YES;
@@ -1542,7 +1559,7 @@ FBPGetOrCreatePiPButton(
         return nil;
 
     UIButton *button =
-        (UIButton *)[window viewWithTag:kFBPPiPButtonTag];
+        FBPOurButton(kFBPPiPButtonTag);
 
     if (button)
         return button;
@@ -1552,6 +1569,7 @@ FBPGetOrCreatePiPButton(
 
     button.tag =
         kFBPPiPButtonTag;
+    FBPRememberButton(button);
 
     button.userInteractionEnabled =
         YES;
@@ -1616,11 +1634,23 @@ FBPGetOrCreatePiPButton(
 @property(nonatomic, assign) CGRect lastCandidateFrame;
 @property(nonatomic, assign) BOOL hasLastCandidateFrame;
 @property(nonatomic, assign) NSInteger stableFrames;
+@property(nonatomic, assign) NSInteger pace;
 + (instancetype)shared;
 - (void)start;
 - (void)registerSidebar:(UIView *)sidebar;
 - (void)tick:(CADisplayLink *)link;
 @end
+
+// Only when something moved: raising a view asks its parent for a new layout, and this
+// used to happen on every frame of every reel.
+static void FBPPlaceButton(UIButton *button, CGRect frame) {
+    if (!CGRectEqualToRect(button.frame, frame)) button.frame = frame;
+    for (UIView *above in button.superview.subviews.reverseObjectEnumerator) {
+        if (above == button) return;
+        if (above != gButtons[0] && above != gButtons[1] && above != gButtons[2]) break;
+    }
+    [button.superview bringSubviewToFront:button];
+}
 
 @implementation FBPReelButtonTracker
 
@@ -1644,6 +1674,7 @@ FBPGetOrCreatePiPButton(
     if (!gSidebars) gSidebars = [NSHashTable weakObjectsHashTable];
     [gSidebars addObject:sidebar];
     [self start];
+    self.pace = 60;
 }
 
 // Per-button show/hide. Dedupe is read off the button's own state rather than a
@@ -1689,7 +1720,7 @@ FBPGetOrCreatePiPButton(
             if (sidebar.window) { window = sidebar.window; break; }
         }
     }
-    UIButton *pip = (UIButton *)[window viewWithTag:kFBPPiPButtonTag];
+    UIButton *pip = FBPOurButton(kFBPPiPButtonTag);
     if (pip) [self setButton:pip visible:NO];
 }
 
@@ -1783,14 +1814,23 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
            FBPViewControllerTreeContainsClass(window.rootViewController, settingsClass);
 }
 
+// How often to look: every frame while a reel is moving, half as often once it has
+// settled, and a few times a second when no reel is on the screen. In the feed the
+// app keeps its frames for itself.
+- (void)setPace:(NSInteger)perSecond {
+    if (_pace == perSecond) return;
+    _pace = perSecond;
+    self.displayLink.preferredFramesPerSecond = perSecond;
+}
+
 - (void)tick:(__unused CADisplayLink *)link {
-    if (!gSidebars || gSidebars.count == 0) return;
+    if (!gSidebars || gSidebars.count == 0) { self.pace = 6; return; }
 
     UIWindow *window = nil;
     for (UIView *sidebar in gSidebars.allObjects) {
         if (sidebar.window) { window = sidebar.window; break; }
     }
-    if (!window) return;
+    if (!window) { self.pace = 6; return; }
 
     BOOL downloaderEnabled =
         [FBPPrefs.shared boolForKey:FBPKeyReelsDownloaderEnabled];
@@ -1806,11 +1846,11 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
     [FBPReelsPiP applyPreference];
 
     UIButton *downloadButton =
-        (UIButton *)[window viewWithTag:kFBPDownloadButtonTag];
+        FBPOurButton(kFBPDownloadButtonTag);
     UIButton *toggleButton =
-        (UIButton *)[window viewWithTag:kFBPHideOverlayButtonTag];
+        FBPOurButton(kFBPHideOverlayButtonTag);
     UIButton *pipButton =
-        (UIButton *)[window viewWithTag:kFBPPiPButtonTag];
+        FBPOurButton(kFBPPiPButtonTag);
 
     // Toggle feature switched off in settings while chrome was hidden: restore
     // everything so the user is never stuck looking at a stripped reel.
@@ -1837,6 +1877,7 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
         self.lastSidebar = nil;
         self.hasLastCandidateFrame = NO;
         self.stableFrames = 0;
+        self.pace = 6;
         return;
     }
 
@@ -1858,7 +1899,8 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
     if (--sweepCountdown <= 0) {
         // Every third frame: the capsule is mounted visible, so the gap
         // between it appearing and being found is what the eye catches.
-        sweepCountdown = 3;
+        // Once the reel has rested for a while, now and then is enough.
+        sweepCountdown = self.stableFrames > 90 ? 15 : 3;
         for (UIView *sidebar in gSidebars.allObjects) {
             if (sidebar.window == window) {
                 FBPReelsOverlayApply(FBPOverlayForSidebar(sidebar));
@@ -1904,6 +1946,7 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
         self.lastSidebar = nil;
         self.hasLastCandidateFrame = NO;
         self.stableFrames = 0;
+        self.pace = 6;
         return;
     }
 
@@ -1950,6 +1993,7 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
      * This way the buttons never appear at an intermediate position mid-swipe.
      */
     BOOL dragging = [self userIsDraggingSidebar:bestSidebar];
+    self.pace = (dragging || self.stableFrames < 90) ? 60 : 30;
 
     if (dragging) {
         self.stableFrames = 0;
@@ -1998,9 +2042,8 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
 
         if (download) {
             if (download.superview != host) [host addSubview:download];
-            download.frame = base;
+            FBPPlaceButton(download, base);
             FBPRoundButton(download);
-            [host bringSubviewToFront:download];
             [self setButton:download visible:YES];
         }
 
@@ -2008,9 +2051,8 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
             if (toggle.superview != host) [host addSubview:toggle];
             CGRect toggleFrame = base;
             toggleFrame.origin.y -= (base.size.height + kFBPButtonGap);
-            toggle.frame = CGRectIntegral(toggleFrame);
+            FBPPlaceButton(toggle, CGRectIntegral(toggleFrame));
             FBPRoundButton(toggle);
-            [host bringSubviewToFront:toggle];
             [self setButton:toggle visible:YES];
         }
 
@@ -2020,9 +2062,8 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
             if (pip.superview != host) [host addSubview:pip];
             CGRect pipFrame = base;
             pipFrame.origin.y -= 2.0 * (base.size.height + kFBPButtonGap);
-            pip.frame = CGRectIntegral(pipFrame);
+            FBPPlaceButton(pip, CGRectIntegral(pipFrame));
             FBPRoundButton(pip);
-            [host bringSubviewToFront:pip];
             [self setButton:pip visible:YES];
         }
     }
@@ -2226,31 +2267,10 @@ FBPPlayerViewDidDisappear(
         FBPUnhideAllOverlays();
         FBPShowTabBars();
 
-        for (UIScene *scene in
-             [UIApplication sharedApplication].connectedScenes) {
-
-            if (![scene
-                isKindOfClass:[UIWindowScene class]])
-                continue;
-
-            for (UIWindow *window in
-                 ((UIWindowScene *)scene).windows) {
-
-                NSInteger tags[] = { kFBPDownloadButtonTag,
-                                     kFBPHideOverlayButtonTag,
-                                     kFBPPiPButtonTag };
-
-                for (size_t i = 0; i < sizeof(tags) / sizeof(tags[0]); i++) {
-
-                    UIButton *button =
-                        (UIButton *)[window viewWithTag:tags[i]];
-
-                    if (button) {
-                        button.hidden = YES;
-                        button.alpha = 0.0;
-                    }
-                }
-            }
+        for (size_t i = 0; i < 3; i++) {
+            UIButton *button = gButtons[i];
+            button.hidden = YES;
+            button.alpha = 0.0;
         }
     });
 }

@@ -18,6 +18,7 @@ extern void FBPInitReelsMidCardHooks(void);
 extern void FBPInitReelsAutoScrollHooks(void);
 extern void FBPInitReelsOverlayHooks(void);
 extern void FBPInitStoryHooks(void);
+extern void FBPInitHistoryHooks(void);
 extern void FBPInitConfirmHooks(void);
 extern void FBPInitActionConfirm(void);
 extern void FBPInitChromeHooks(void);
@@ -52,6 +53,7 @@ static void FBPInstallHooks(void) {
     FBPInitReelsAutoScrollHooks();
     FBPInitReelsOverlayHooks();
     FBPInitStoryHooks();
+    FBPInitHistoryHooks();
     FBPInitConfirmHooks();
     FBPInitActionConfirm();
     FBPInitChromeHooks();

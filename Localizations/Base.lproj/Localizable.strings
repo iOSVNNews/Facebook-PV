@@ -253,6 +253,11 @@
 "row.allcomments.desc" = "Opens a post's comments on All comments instead of Most relevant, so nothing is filtered out.";
 "row.allcomments.title" = "Show All Comments by Default";
 "row.anonstories.desc" = "The poster will not see your name in the viewer list.";
+"row.nosearchhistory.title" = "Don't save searches";
+"row.nosearchhistory.desc" = "Words and people you search for stay out of Recent";
+"row.novisithistory.title" = "Don't save visited profiles";
+"row.novisithistory.desc" = "Profiles, Pages and groups opened from search are not recorded";
+"footer.history" = "Entries saved earlier stay until you clear them once in the search box. Facebook's servers still know which page was loaded.";
 "row.anonstories.title" = "View stories without a trace";
 "row.appicon.desc" = "Choose an alternate app icon.";
 "row.appicon.title" = "App Icon";

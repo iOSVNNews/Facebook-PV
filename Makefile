@@ -39,6 +39,7 @@ FacebookPV_FILES = \
 	src/Features/Language/FBPLanguageController.m \
 	src/Features/Language/FBPLanguagePackHooks.xm \
 	src/Features/Feed/FBPPublicAlias.m \
+	src/Features/Privacy/FBPHistoryHooks.xm \
 	src/Features/Feed/FBPFeedHooks.xm \
 	src/Features/Feed/FBPFeedSurveyHooks.xm \
 	src/Features/Ads/FBPAdsHooks.xm \

@@ -8,6 +8,13 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.14
+
+- **Không lưu lịch sử:** hai công tắc mới trong **Facebook PV → Hệ thống**: không lưu lịch sử tìm kiếm, không lưu trang đã xem. Máy chủ Facebook vẫn biết trang nào vừa được tải, mod không chặn được phần đó.
+- **Nhẹ hơn:** bộ theo dõi Reels trước đây dò cả ứng dụng ba lần mỗi khung hình, kể cả khi đang ở bảng tin. Giờ không còn dò, và gần như nghỉ khi không xem Reels. Nút và hàng đã có kính ít bị xét lại hơn.
+- **Đủ kính hơn:** nhãn và ô ở màn viết bài, "Tiếp", "Xem thêm", "Đăng xuất", ô tìm kiếm, thẻ "Những người bạn có thể biết".
+- **Menu ☰:** không còn hai lớp kính lồng nhau dưới "Cũng từ Meta", hàng không chạy xuyên qua đồng hồ.
+
 ## Bản 1.2.13
 
 - **Nút trên Reels** (ẩn giao diện, tải, hình trong hình) là đĩa kính tròn, biểu tượng nằm giữa. Nút kính ở mọi nơi khác cũng bo góc đúng.

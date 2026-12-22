@@ -56,6 +56,8 @@ extern NSString *const FBPKeyNoSuggestedPages;  // Remove "suggested pages for y
 extern NSString *const FBPKeyNoSurveys;         // Remove "are you interested in this post?" surveys
 extern NSString *const FBPKeyNoCommentProductBanner; // Remove the affiliate/product link banner in the comment sheet
 extern NSString *const FBPKeyPublicAlias;
+extern NSString *const FBPKeyNoSearchHistory;   // Searches are not added to the recent list
+extern NSString *const FBPKeyNoVisitHistory;    // Profiles, pages and groups opened from search are not added either
 extern NSString *const FBPKeyNoCommentEmojiBar; // Remove the quick reaction emoji bar above the comment composer
 extern NSString *const FBPKeyAllComments;       // Open a post's comments on All comments rather than Most relevant
 extern NSString *const FBPKeyBlockCalls;        // Facebook PV: block incoming Facebook calls (opt-in)

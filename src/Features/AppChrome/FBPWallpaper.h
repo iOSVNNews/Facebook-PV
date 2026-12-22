@@ -21,6 +21,11 @@ void FBPStyleSettingsTable(UITableView *table);
 void FBPStyleSettingsRow(UITableViewCell *cell);
 void FBPStyleSettingsTile(UIButton *tile, CGFloat radius, UIColor *base);
 void FBPButtonLayout(UIButton *button);
+// The same from the button's own layout, where most calls change nothing.
+void FBPButtonLaidOut(UIButton *button);
+BOOL FBPButtonStyled(UIButton *button);
+// The one colour a picture comes down to.
+UIColor *FBPImageTone(UIImage *image);
 void FBPResetButtons(void);
 // Round glass behind one of the mod's own buttons (Reels: eye, download, PiP).
 void FBPRoundButton(UIButton *button);

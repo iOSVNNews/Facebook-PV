@@ -41,8 +41,18 @@
 @property(nonatomic) BOOL writing;
 @property(nonatomic) CGSize size;
 @property(nonatomic,weak) UIView *parent;
+@property(nonatomic) CFTimeInterval checked;
 @end
 @implementation FBPButtonStyle
+@end
+
+// A button that was looked at and left alone.
+@interface FBPButtonPass : NSObject
+@property(nonatomic) CGSize size;
+@property(nonatomic) CFTimeInterval at;
+@property(nonatomic,weak) UIView *parent;
+@end
+@implementation FBPButtonPass
 @end
 
 static char buttonKey, discKey;
@@ -50,6 +60,25 @@ static NSHashTable<UIButton *> *styledButtons;
 
 static FBPButtonStyle *styleFor(UIButton *button) {
     return objc_getAssociatedObject(button,&buttonKey);
+}
+BOOL FBPButtonStyled(UIButton *button) {
+    return styleFor(button) != nil || [objc_getAssociatedObject(button,&discKey) isKindOfClass:FBPGlassFace.class];
+}
+
+UIColor *FBPImageTone(UIImage *image) {
+    static char toneKey;
+    if (!image) return nil;
+    UIColor *tone = objc_getAssociatedObject(image,&toneKey);
+    if (tone) return tone;
+    uint8_t px[4] = {0};
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(px,1,1,8,4,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    if (c && image.CGImage) CGContextDrawImage(c,CGRectMake(0,0,1,1),image.CGImage);
+    CGContextRelease(c); CGColorSpaceRelease(space);
+    CGFloat k = px[3] ? px[3] : 1;
+    tone = [UIColor colorWithRed:px[0]/k green:px[1]/k blue:px[2]/k alpha:px[3]/255.];
+    objc_setAssociatedObject(image,&toneKey,tone,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return tone;
 }
 
 // ComponentKit also uses empty UIButtons as hit targets for entire rows,
@@ -62,20 +91,7 @@ static BOOL greyPlate(UIButton *b, UIButtonConfiguration *config) {
     UIColor *fill = config.background.backgroundColor ?: b.backgroundColor;
     UIImage *image = b.currentBackgroundImage ?: config.background.image;
     CGFloat r = 0, g = 0, bl = 0, a = 0;
-    if (image) {
-        static char toneKey;
-        fill = objc_getAssociatedObject(image,&toneKey);
-        if (!fill) {
-            uint8_t px[4] = {0};
-            CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-            CGContextRef c = CGBitmapContextCreate(px,1,1,8,4,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
-            if (c && image.CGImage) CGContextDrawImage(c,CGRectMake(0,0,1,1),image.CGImage);
-            CGContextRelease(c); CGColorSpaceRelease(space);
-            CGFloat k = px[3] ? px[3] : 1;
-            fill = [UIColor colorWithRed:px[0]/k green:px[1]/k blue:px[2]/k alpha:px[3]/255.];
-            objc_setAssociatedObject(image,&toneKey,fill,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        }
-    }
+    if (image) fill = FBPImageTone(image);
     if (!fill || ![[fill resolvedColorWithTraitCollection:b.traitCollection] getRed:&r green:&g blue:&bl alpha:&a]) return NO;
     return a > .03 && MAX(r,MAX(g,bl)) - MIN(r,MIN(g,bl)) < .1;
 }
@@ -162,7 +178,7 @@ static BOOL hasBacking(UIButton *b) {
 }
 
 static BOOL eligible(UIButton *b) {
-    if (objc_getAssociatedObject(b,&discKey)) return NO;   // has its own round glass
+    if (objc_getAssociatedObject(b,&discKey) || FBPHasPane(b)) return NO;   // has its own glass
     if (!b.window || b.window.windowLevel != UIWindowLevelNormal || b.hidden ||
         !ownsContent(b,b.configuration) || b.configuration.background.visualEffect || hasBacking(b)) return NO;
     BOOL facebook = NO;
@@ -308,6 +324,30 @@ void FBPButtonLayout(UIButton *button) {
         button.configuration = material(button,state.original);
     }];
     state.writing = NO;
+}
+
+// Buttons lay out again and again while a list scrolls, and reading their title, their
+// picture and every parent each time cost more than drawing them.
+void FBPButtonLaidOut(UIButton *button) {
+    if (!FBPSurfaceGlass()) { FBPButtonLayout(button); return; }
+    static char passKey;
+    CFTimeInterval now = CACurrentMediaTime();
+    CGSize size = button.bounds.size;
+    FBPButtonStyle *state = styleFor(button);
+    if (state) {
+        if (state.writing) return;
+        if (CGSizeEqualToSize(state.size,size) && state.parent == button.superview && now - state.checked < .6) return;
+        state.checked = now;
+    } else {
+        FBPButtonPass *pass = objc_getAssociatedObject(button,&passKey);
+        if (pass && CGSizeEqualToSize(pass.size,size) && pass.parent == button.superview && now - pass.at < .25) return;
+        if (!pass) {
+            pass = [FBPButtonPass new];
+            objc_setAssociatedObject(button,&passKey,pass,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        pass.size = size; pass.at = now; pass.parent = button.superview;
+    }
+    FBPButtonLayout(button);
 }
 
 // The app can supply new foreground content at any time. Substitute only
