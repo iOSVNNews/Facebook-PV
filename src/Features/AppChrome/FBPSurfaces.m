@@ -8,6 +8,44 @@ static NSUInteger generation;
 static BOOL started;
 static char ownKey, fillKey, pillKey, seenKey, stampKey, bandKey;
 static const NSInteger kCard = 3;
+// Every view of every row passes through here while a feed scrolls. Comparing its
+// class name with dozens of words each time is what made the feed stutter: the
+// answer belongs to the class, so it is worked out once.
+typedef NS_OPTIONS(NSUInteger, FBPKind) {
+    FBPKindKnown = 1, FBPKindSkip = 2, FBPKindButton = 4, FBPKindBar = 8, FBPKindPanel = 16, FBPKindPicture = 32,
+    FBPKindMenu = 64, FBPKindExcluded = 128, FBPKindCell = 256,
+};
+static BOOL excluded(NSString *name);
+static BOOL panelName(NSString *name);
+static BOOL pictureName(NSString *name);
+static FBPKind kindOf(id object) {
+    static CFMutableDictionaryRef kinds;
+    if (!kinds) kinds = CFDictionaryCreateMutable(NULL,0,NULL,NULL);
+    const void *type = (__bridge const void *)object_getClass(object);
+    if (!type) return FBPKindKnown;
+    FBPKind kind = (FBPKind)CFDictionaryGetValue(kinds,type);
+    if (kind) return kind;
+    kind = FBPKindKnown;
+    NSString *name = NSStringFromClass([object class]);
+    if ([object isKindOfClass:UIView.class]) {
+        for (Class c in @[UITextField.class,UITextView.class,UISearchBar.class,FBPWallpaper.class,UIVisualEffectView.class,
+                          UIImageView.class,UISwitch.class,UISlider.class,UISegmentedControl.class,UIPickerView.class,UIPageControl.class])
+            if ([object isKindOfClass:c]) kind |= FBPKindSkip;
+        for (NSString *part in @[@"SearchField",@"SearchBar",@"CommentInput",@"SearchBox",@"Video",@"Player",
+                                 @"Camera",@"WebView",@"MapView",@"Keyboard"])
+            if ([name containsString:part]) kind |= FBPKindSkip;
+        if ([object isKindOfClass:UITableViewCell.class] || [object isKindOfClass:UICollectionViewCell.class]) kind |= FBPKindCell;
+        if (pictureName(name)) kind |= FBPKindPicture;
+        if ([name containsString:@"NavigationBar"] || [name containsString:@"TabBar"]) kind |= FBPKindBar;
+        if ([name containsString:@"Button"]) kind |= FBPKindButton;
+    } else {
+        if ([name containsString:@"Bookmarks"]) kind |= FBPKindMenu;
+        if (excluded(name)) kind |= FBPKindExcluded;
+    }
+    if (panelName(name)) kind |= FBPKindPanel;
+    CFDictionarySetValue(kinds,type,(const void *)kind);
+    return kind;
+}
 BOOL FBPSurfaceGlass(void) { return glass; }
 BOOL FBPHasPane(UIView *v) { UIView *pane = objc_getAssociatedObject(v,&pillKey); return pane && pane.superview == v && !pane.hidden; }
 static void scheduleSweep(void);
@@ -111,19 +149,9 @@ static BOOL excluded(NSString *name) {
 }
 
 static BOOL skipView(UIView *v) {
-    if ([v isKindOfClass:UITextField.class] || [v isKindOfClass:UITextView.class] ||
-        [v isKindOfClass:UISearchBar.class]) return YES;
-    if (v.hidden || FBPIsSettingsTable(v) || [v isKindOfClass:FBPWallpaper.class] || [v isKindOfClass:UIVisualEffectView.class] ||
-        [v isKindOfClass:UIImageView.class] || [v isKindOfClass:UISwitch.class] || [v isKindOfClass:UISlider.class] ||
-        [v isKindOfClass:UISegmentedControl.class] || [v isKindOfClass:UIPickerView.class] ||
-        [v isKindOfClass:UIPageControl.class] || objc_getAssociatedObject(v,&ownKey)) return YES;
-    NSString *name = NSStringFromClass(v.class);
-    if ([name containsString:@"SearchField"] || [name containsString:@"SearchBar"] ||
-        [name containsString:@"CommentInput"] || [name containsString:@"SearchBox"]) return YES;
-    if ([name containsString:@"Video"] || [name containsString:@"Player"] || [name containsString:@"Camera"] ||
-        [name containsString:@"WebView"] || [name containsString:@"MapView"] || [name containsString:@"Keyboard"]) return YES;
+    if (v.hidden || (kindOf(v) & FBPKindSkip) || FBPIsSettingsTable(v) || objc_getAssociatedObject(v,&ownKey)) return YES;
     UIResponder *owner = v.nextResponder;
-    return [owner isKindOfClass:UIViewController.class] && excluded(NSStringFromClass(owner.class)) &&
+    return owner != v.superview && [owner isKindOfClass:UIViewController.class] && (kindOf(owner) & FBPKindExcluded) &&
            v.bounds.size.height > .7 * v.window.bounds.size.height;
 }
 
@@ -252,7 +280,7 @@ static BOOL buttonView(UIView *v) {
     }
     // ComponentKit wrappers can own a real button inside them. The UIButton
     // hook handles that child without adding another backing to its parent.
-    return [NSStringFromClass(v.class) containsString:@"Button"];
+    return (kindOf(v) & FBPKindButton) != 0;
 }
 
 static void givePill(UIView *v, CGFloat radius, NSInteger kind) {
@@ -289,8 +317,7 @@ static BOOL floatsOverList(UIView *v) {
 // FBTabBarContainerView and friends hold the whole app, so height decides.
 static BOOL isBar(UIView *v) {
     if (v.bounds.size.height > 160) return NO;
-    NSString *name = NSStringFromClass(v.class);
-    return [name containsString:@"NavigationBar"] || [name containsString:@"TabBar"];
+    return (kindOf(v) & FBPKindBar) != 0;
 }
 
 // Presented over the screen it came from: its own fill is all that separates its
@@ -309,10 +336,10 @@ static BOOL panelName(NSString *name) {
 }
 
 static BOOL isPanel(UIView *v) {
-    if (panelName(NSStringFromClass(v.class))) return YES;
+    if (kindOf(v) & FBPKindPanel) return YES;
     UIResponder *owner = v.nextResponder;
-    return [owner isKindOfClass:UIViewController.class] &&
-           (presentedOver((UIViewController *)owner) || panelName(NSStringFromClass(owner.class)));
+    return owner != v.superview && [owner isKindOfClass:UIViewController.class] &&
+           (presentedOver((UIViewController *)owner) || (kindOf(owner) & FBPKindPanel));
 }
 
 // Pull to refresh: no solid slab over the wallpaper, a glass disc behind the
@@ -348,13 +375,13 @@ typedef struct {
 } FBPPlace;
 
 static BOOL isCell(UIView *v) {
-    return [v isKindOfClass:UITableViewCell.class] || [v isKindOfClass:UICollectionViewCell.class];
+    return (kindOf(v) & FBPKindCell) != 0;
 }
 
 // The side menu: the only place where full-width rows become cards of their own.
 static BOOL inMenu(UIView *v) {
     for (UIResponder *r = v; r; r = r.nextResponder)
-        if ([r isKindOfClass:UIViewController.class] && [NSStringFromClass(r.class) containsString:@"Bookmarks"]) return YES;
+        if (kindOf(r) & FBPKindMenu) return YES;
     return NO;
 }
 
@@ -393,7 +420,7 @@ static BOOL card(UIView *v, CGFloat width, FBPPlace at) {
         // Another job or another colour from Facebook: judge it afresh.
         dropCard(v);
     }
-    if (!fits || pictureName(NSStringFromClass(v.class))) return NO;
+    if (!fits || (kindOf(v) & FBPKindPicture)) return NO;
     UIColor *color = v.backgroundColor;
     if (!pagePaint(color,v) && !(shaped && greyFill(color,v) && rgba(color,v,c) && c[3] >= .05)) return NO;
     paint(v,UIColor.clearColor);
@@ -531,7 +558,7 @@ void FBPViewerClosed(void) {
 
 static BOOL walledList(UIView *list) {
     for (UIResponder *r = list; r; r = r.nextResponder) {
-        if ([r isKindOfClass:UIViewController.class] && excluded(NSStringFromClass(r.class))) return NO;
+        if (kindOf(r) & FBPKindExcluded) return NO;
         if ([r isKindOfClass:UIView.class])
             for (UIView *child in ((UIView *)r).subviews)
                 if ([child isKindOfClass:FBPWallpaper.class]) return YES;
@@ -548,16 +575,28 @@ static void sweepCell(UIView *cell, CGFloat width, BOOL menu) {
 // A cell entering the screen is restyled at once, or it flashes its grey first.
 static void sweepNewCells(UIScrollView *list) {
     if (!wallpaper || !list.window || ![list respondsToSelector:@selector(visibleCells)]) return;
-    if (FBPIsSettingsTable(list) || !walledList(list)) return;
-    BOOL menu = inMenu(list);
+    if (FBPIsSettingsTable(list)) return;
+    // Which screen a list is on does not change between two frames.
+    static char placeKey;
     CFTimeInterval now = CACurrentMediaTime();
+    NSArray<NSNumber *> *place = objc_getAssociatedObject(list,&placeKey);
+    if (!place || place[2].unsignedIntegerValue != generation || now - place[3].doubleValue > .5) {
+        place = @[@(walledList(list)),@(inMenu(list)),@(generation),@(now)];
+        objc_setAssociatedObject(list,&placeKey,place,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (!place[0].boolValue) return;
+    BOOL menu = place[1].boolValue;
+    int again = 2;   // rows already styled get a second look a few at a time
     NSArray *cells = [(UITableView *)list visibleCells];
     // In the menu, section headers and the mod's own row are not cells.
     if (menu) cells = list.subviews;
     for (UIView *cell in cells) {
         if ([cell isKindOfClass:FBPWallpaper.class] || objc_getAssociatedObject(cell,&ownKey)) continue;
-        if ([objc_getAssociatedObject(cell,&seenKey) unsignedIntegerValue] == generation &&
-            now - [objc_getAssociatedObject(cell,&stampKey) doubleValue] < .3) continue;
+        if ([objc_getAssociatedObject(cell,&seenKey) unsignedIntegerValue] == generation) {
+            NSTimeInterval age = now - [objc_getAssociatedObject(cell,&stampKey) doubleValue];
+            if (age < .3 || again == 0) continue;
+            again--;
+        }
         sweepCell(cell,list.bounds.size.width,menu);
     }
 }
@@ -565,6 +604,7 @@ static void sweepNewCells(UIScrollView *list) {
 // A view painted after its cell was already styled: restyle that one cell.
 static NSHashTable<UIView *> *lateCells;
 static void markLate(UIView *view) {
+    if (!NSThread.isMainThread) return;
     UIView *up = view;
     for (int i = 0; up && i < 14; i++, up = up.superview) {
         if (!isCell(up)) continue;

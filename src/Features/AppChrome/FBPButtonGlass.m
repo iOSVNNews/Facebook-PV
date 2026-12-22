@@ -47,6 +47,35 @@ static BOOL ownsContent(UIButton *b, UIButtonConfiguration *config) {
     return YES;
 }
 
+// What a responder's class says about the buttons inside it, looked up once per
+// class: this used to compare some thirty words for every ancestor of every button.
+typedef NS_OPTIONS(NSUInteger, FBPHost) { FBPHostKnown = 1, FBPHostDeny = 2, FBPHostFacebook = 4, FBPHostSystem = 8, FBPHostGlass = 16 };
+static FBPHost hostOf(UIResponder *r) {
+    static CFMutableDictionaryRef hosts;
+    if (!hosts) hosts = CFDictionaryCreateMutable(NULL,0,NULL,NULL);
+    const void *type = (__bridge const void *)object_getClass(r);
+    FBPHost host = (FBPHost)CFDictionaryGetValue(hosts,type);
+    if (host) return host;
+    host = FBPHostKnown;
+    NSString *n = NSStringFromClass(r.class);
+    for (NSString *start in @[@"FBPCategory",@"FBPSettings",@"FBPWallpaper",@"FBPFont",@"FBPSheet",@"FBPWelcome",
+                              @"FBPDownload",@"FBPAppIcon",@"FBPToast",@"WK"])
+        if ([n hasPrefix:start]) host |= FBPHostDeny;
+    for (NSString *part in @[@"Keyboard",@"Avatar",@"SearchBar",@"SearchField",@"SearchBox",@"CommentInput",
+                             @"PhotoViewController",@"PhotoViewer",@"Lightbox",@"Timestamp",@"TimeStamp",@"CommentBody",
+                             @"CommentText",@"CommentBubble",@"LinkPreview",@"StoryTray",@"TabBar",@"Facepile",
+                             @"InlineComposer",@"ProfilePicture",@"Thumbnail",@"Payment",@"Login",@"Checkpoint",
+                             @"Camera",@"CallView",@"WebView"])
+        if ([n containsString:part]) host |= FBPHostDeny;
+    for (Class c in @[UIVisualEffectView.class,UIAlertController.class,UITextField.class,UISearchBar.class,UISegmentedControl.class])
+        if ([r isKindOfClass:c]) host |= FBPHostDeny;
+    if ([n hasPrefix:@"_UI"]) host |= FBPHostSystem;
+    if ([n containsString:@"Platter"] || [n containsString:@"LiquidGlass"]) host |= FBPHostGlass;
+    if ([n hasPrefix:@"FB"] || [n hasPrefix:@"CK"] || [n hasPrefix:@"RCT"]) host |= FBPHostFacebook;
+    CFDictionarySetValue(hosts,type,(const void *)host);
+    return host;
+}
+
 // A native search group can supply its own material before or after
 // the button mounts. Only check local siblings, never traverse a window.
 static BOOL hasBacking(UIButton *b) {
@@ -61,8 +90,7 @@ static BOOL hasBacking(UIButton *b) {
     for (int i = 0; up && i < 6; i++, up = up.superview) {
         if ([up isKindOfClass:UIScrollView.class] || [up isKindOfClass:UIWindow.class]) break;
         if (FBPHasPane(up)) return YES;
-        NSString *n = NSStringFromClass(up.class);
-        if ([n containsString:@"Platter"] || [n containsString:@"LiquidGlass"]) return YES;
+        if (hostOf(up) & FBPHostGlass) return YES;
     }
     for (UIView *sibling in parent.subviews) {
         if (sibling == b || sibling.hidden || sibling.alpha < .05 ||
@@ -81,29 +109,9 @@ static BOOL eligible(UIButton *b) {
     BOOL facebook = NO;
     for (UIResponder *r = b; r; r = r.nextResponder) {
         if (r != b && [r isKindOfClass:UIButton.class]) return NO;
-        NSString *n = NSStringFromClass(r.class);
-        if ([n hasPrefix:@"FBPCategory"] || FBPIsSettingsTable((UIView *)r) || [n hasPrefix:@"FBPSettings"] || [n hasPrefix:@"FBPWallpaper"] ||
-            [n hasPrefix:@"FBPFont"] || [n hasPrefix:@"FBPSheet"] ||
-            [n hasPrefix:@"FBPWelcome"] || [n hasPrefix:@"FBPDownload"] ||
-            [n hasPrefix:@"FBPAppIcon"] || [n hasPrefix:@"FBPToast"] ||
-            (r == b && [n hasPrefix:@"_UI"]) || [n hasPrefix:@"WK"] ||
-            [n containsString:@"Keyboard"] || [n containsString:@"Avatar"] ||
-            [n containsString:@"SearchBar"] || [n containsString:@"SearchField"] ||
-            [n containsString:@"SearchBox"] || [n containsString:@"CommentInput"] ||
-            [n containsString:@"PhotoViewController"] || [n containsString:@"PhotoViewer"] ||
-            [n containsString:@"Lightbox"] || [r isKindOfClass:UIVisualEffectView.class] ||
-            [n containsString:@"Timestamp"] || [n containsString:@"TimeStamp"] ||
-            [n containsString:@"CommentBody"] || [n containsString:@"CommentText"] ||
-            [n containsString:@"CommentBubble"] || [n containsString:@"LinkPreview"] ||
-            [n containsString:@"StoryTray"] || [n containsString:@"TabBar"] ||
-            [n containsString:@"Facepile"] || [n containsString:@"InlineComposer"] ||
-            [n containsString:@"ProfilePicture"] || [n containsString:@"Thumbnail"] ||
-            [n containsString:@"Payment"] || [n containsString:@"Login"] ||
-            [n containsString:@"Checkpoint"] || [n containsString:@"Camera"] ||
-            [n containsString:@"CallView"] || [n containsString:@"WebView"] ||
-            [r isKindOfClass:UIAlertController.class] || [r isKindOfClass:UITextField.class] ||
-            [r isKindOfClass:UISearchBar.class] || [r isKindOfClass:UISegmentedControl.class]) return NO;
-        if ([n hasPrefix:@"FB"] || [n hasPrefix:@"CK"] || [n hasPrefix:@"RCT"]) facebook = YES;
+        FBPHost host = hostOf(r);
+        if ((host & FBPHostDeny) || (r == b && (host & FBPHostSystem)) || FBPIsSettingsTable((UIView *)r)) return NO;
+        if (host & FBPHostFacebook) facebook = YES;
         if ([r isKindOfClass:UIViewController.class] && facebook) break;
     }
     return facebook;
