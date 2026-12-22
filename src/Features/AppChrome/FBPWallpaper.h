@@ -22,6 +22,8 @@ void FBPStyleSettingsRow(UITableViewCell *cell);
 void FBPStyleSettingsTile(UIButton *tile, CGFloat radius, UIColor *base);
 void FBPButtonLayout(UIButton *button);
 void FBPResetButtons(void);
+// Round glass behind one of the mod's own buttons (Reels: eye, download, PiP).
+void FBPRoundButton(UIButton *button);
 UIButtonConfiguration *FBPButtonConfiguration(UIButton *button, UIButtonConfiguration *requested);
 BOOL FBPButtonAcceptImage(UIButton *button, UIImage *image, UIControlState key);
 UIColor *FBPButtonFill(UIButton *button, UIColor *requested);
@@ -38,6 +40,10 @@ void FBPScreenChanged(void);
 void FBPViewerClosed(void);
 // This view already carries a glass pane of ours.
 BOOL FBPHasPane(UIView *view);
+// Glass for a card of the mod's own, in the menu.
+void FBPCardGlass(UIView *view);
+// A post is about to be written: dress the screen as it comes up.
+void FBPComposerOpening(UIViewController *controller);
 // A pull-to-refresh control, restyled as it stretches.
 void FBPRefreshLayout(UIView *control);
 // A sheet, popover, dialog or toast that lives outside the screens.

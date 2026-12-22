@@ -8,6 +8,12 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.13
+
+- **Nút trên Reels** (ẩn giao diện, tải, hình trong hình) là đĩa kính tròn, biểu tượng nằm giữa. Nút kính ở mọi nơi khác cũng bo góc đúng.
+- **Thêm kính** ở đầu bảng tin, màn "Bài viết mới", "Xem thêm", "Cũng từ Meta" và hàng Facebook PV trong menu.
+- **Sửa lệch** ở menu ☰: kính không còn cắt qua biểu tượng, không còn hai lớp chồng nhau.
+
 ## Bản 1.2.12
 
 - **Liquid Glass:** không đặt kính chồng lên kính; bảng trượt và hộp thoại giữ kính, chữ dễ đọc; kính trở lại sau khi đóng trình xem ảnh; hàng và nút giữ kính khi cuộn.

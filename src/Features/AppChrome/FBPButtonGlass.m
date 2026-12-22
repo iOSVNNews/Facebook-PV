@@ -3,9 +3,39 @@
 #import "FBPWallpaper.h"
 #import <objc/runtime.h>
 
+// The face of a glass button. A configuration does not round system glass that is
+// handed to it as its visual effect: the corners stay square. This one clips itself.
+@interface FBPGlassFace : UIView
+@property(nonatomic) CGFloat radius;
+@property(nonatomic) UIEdgeInsets margin;
+@end
+@implementation FBPGlassFace {
+    UIVisualEffectView *_glass;
+}
+- (instancetype)initWithShade:(CGFloat)shade {
+    if ((self = [super initWithFrame:CGRectZero])) {
+        _glass = [[UIVisualEffectView alloc] initWithEffect:FBPGlassMaterial()];
+        _glass.clipsToBounds = YES;
+        _glass.layer.cornerCurve = kCACornerCurveContinuous;
+        if (shade > 0) _glass.contentView.backgroundColor = [UIColor colorWithWhite:0 alpha:shade];
+        [self addSubview:_glass];
+        self.userInteractionEnabled = NO;
+        self.accessibilityElementsHidden = YES;
+    }
+    return self;
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGRect face = UIEdgeInsetsInsetRect(self.bounds,_margin);
+    if (face.size.width < 1 || face.size.height < 1) return;
+    _glass.frame = face;
+    _glass.layer.cornerRadius = MIN(_radius,MIN(face.size.width,face.size.height)/2);
+}
+@end
+
 @interface FBPButtonStyle : NSObject
+@property(nonatomic,strong) FBPGlassFace *face;
 @property(nonatomic,strong) UIButtonConfiguration *original;
-@property(nonatomic,strong) UIVisualEffect *effect;
 @property(nonatomic,strong) UIColor *fill, *layerFill;
 @property(nonatomic,strong) NSMutableDictionary<NSNumber *, UIImage *> *images;
 @property(nonatomic) BOOL writing;
@@ -15,7 +45,7 @@
 @implementation FBPButtonStyle
 @end
 
-static char buttonKey;
+static char buttonKey, discKey;
 static NSHashTable<UIButton *> *styledButtons;
 
 static FBPButtonStyle *styleFor(UIButton *button) {
@@ -25,14 +55,42 @@ static FBPButtonStyle *styleFor(UIButton *button) {
 // ComponentKit also uses empty UIButtons as hit targets for entire rows,
 // comment bodies, link previews and avatars. Only a real button that owns
 // its own short label or glyph can safely take a UIButtonConfiguration.
+// A wide button ("Xem thêm") has the same grey plate as the small ones. A coloured
+// plate is the button's meaning and stays.
+static BOOL greyPlate(UIButton *b, UIButtonConfiguration *config) {
+    if (styleFor(b)) return YES;
+    UIColor *fill = config.background.backgroundColor ?: b.backgroundColor;
+    UIImage *image = b.currentBackgroundImage ?: config.background.image;
+    CGFloat r = 0, g = 0, bl = 0, a = 0;
+    if (image) {
+        static char toneKey;
+        fill = objc_getAssociatedObject(image,&toneKey);
+        if (!fill) {
+            uint8_t px[4] = {0};
+            CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+            CGContextRef c = CGBitmapContextCreate(px,1,1,8,4,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+            if (c && image.CGImage) CGContextDrawImage(c,CGRectMake(0,0,1,1),image.CGImage);
+            CGContextRelease(c); CGColorSpaceRelease(space);
+            CGFloat k = px[3] ? px[3] : 1;
+            fill = [UIColor colorWithRed:px[0]/k green:px[1]/k blue:px[2]/k alpha:px[3]/255.];
+            objc_setAssociatedObject(image,&toneKey,fill,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    }
+    if (!fill || ![[fill resolvedColorWithTraitCollection:b.traitCollection] getRed:&r green:&g blue:&bl alpha:&a]) return NO;
+    return a > .03 && MAX(r,MAX(g,bl)) - MIN(r,MIN(g,bl)) < .1;
+}
+
 static BOOL ownsContent(UIButton *b, UIButtonConfiguration *config) {
     CGSize size = b.bounds.size;
     // A large accessibility action can still own both its icon and title.
     // An empty hit target or a composer has no such configuration.
     BOOL labelledAction = config.image && (config.title.length || config.attributedTitle.length);
+    BOOL wide = size.width > MIN(265, b.window.bounds.size.width * .67);
+    if (wide && (size.width > b.window.bounds.size.width || size.height > 56 ||
+                 !(config.title.length || config.attributedTitle.length || b.currentTitle.length || b.currentAttributedTitle.length) ||
+                 !greyPlate(b,config))) return NO;
     if (size.width < 26 || size.height < 26 || size.height > (labelledAction ? 72 : 56) ||
-        size.width > MIN(265, b.window.bounds.size.width * .67) ||
-        config.background.customView || b.layer.contents) return NO;
+        (config.background.customView && ![config.background.customView isKindOfClass:FBPGlassFace.class]) || b.layer.contents) return NO;
     NSString *title = config.attributedTitle.string ?: config.title ?: b.currentAttributedTitle.string ?: b.currentTitle;
     UIImage *image = config.image ?: b.currentImage;
     if (config.subtitle.length || config.attributedSubtitle.length) return NO;
@@ -104,6 +162,7 @@ static BOOL hasBacking(UIButton *b) {
 }
 
 static BOOL eligible(UIButton *b) {
+    if (objc_getAssociatedObject(b,&discKey)) return NO;   // has its own round glass
     if (!b.window || b.window.windowLevel != UIWindowLevelNormal || b.hidden ||
         !ownsContent(b,b.configuration) || b.configuration.background.visualEffect || hasBacking(b)) return NO;
     BOOL facebook = NO;
@@ -123,20 +182,23 @@ static UIButtonConfiguration *material(UIButton *b, UIButtonConfiguration *sourc
     UIButtonConfiguration *c = [source copy] ?: [UIButtonConfiguration plainButtonConfiguration];
     UIBackgroundConfiguration *bg = [UIBackgroundConfiguration clearConfiguration];
     FBPButtonStyle *style = styleFor(b);
-    if (!style.effect) style.effect = FBPGlassMaterial();
-    bg.visualEffect = style.effect;
+    if (!style.face) style.face = [[FBPGlassFace alloc] initWithShade:0];
+    bg.customView = style.face;
     bg.backgroundColor = UIColor.clearColor;
     CGSize size = b.bounds.size;
     CGFloat padY = MIN(6, MAX(3, (size.height-34)/2));
     CGFloat padX = MIN(6, MAX(3, (size.width-34)/2));
     BOOL icon = !(source.title.length || source.attributedTitle.length || b.currentTitle.length || b.currentAttributedTitle.length);
+    if (size.width > MIN(265, b.window.bounds.size.width * .67)) padX = padY = 0;   // its plate is its full size
     if (icon) {
         CGFloat side = MIN(size.width-2*padX,size.height-2*padY);
         padX = (size.width-side)*.5;
         padY = (size.height-side)*.5;
     }
     bg.backgroundInsets = NSDirectionalEdgeInsetsMake(padY,padX,padY,padX);
-    bg.cornerRadius = MIN(icon ? 24 : 13, (size.height-2*padY)*.5);
+    style.face.radius = MIN(icon ? 24 : 13, (size.height-2*padY)*.5);
+    bg.cornerRadius = style.face.radius;
+    [style.face setNeedsLayout];
     c.background = bg;
     c.baseBackgroundColor = UIColor.clearColor;
     c.cornerStyle = UIButtonConfigurationCornerStyleFixed;
@@ -163,6 +225,30 @@ static void restore(UIButton *button) {
         [button setBackgroundImage:state.images[key] forState:key.unsignedIntegerValue];
     button.backgroundColor = state.fill;
     if (state.layerFill) button.layer.backgroundColor = state.layerFill.CGColor;
+}
+
+// The mod's own buttons over a video: a round piece of glass, the sign in its centre.
+void FBPRoundButton(UIButton *button) {
+    FBPGlassFace *disc = objc_getAssociatedObject(button,&discKey);
+    // Asked on every frame while the buttons are up.
+    if ([disc isKindOfClass:FBPGlassFace.class] && disc.superview == button && disc.hidden != FBPSurfaceGlass() &&
+        CGRectEqualToRect(disc.frame,button.bounds)) return;
+    if (!FBPSurfaceGlass() || !FBPGlassMaterial()) {
+        if ([disc isKindOfClass:FBPGlassFace.class]) disc.hidden = YES;
+        else if (!disc) objc_setAssociatedObject(button,&discKey,NSNull.null,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    if (![disc isKindOfClass:FBPGlassFace.class]) {
+        disc = [[FBPGlassFace alloc] initWithShade:.16];   // a white sign on a white picture
+        disc.radius = 100;
+        disc.margin = UIEdgeInsetsMake(3,3,3,3);
+        disc.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        objc_setAssociatedObject(button,&discKey,disc,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    disc.hidden = NO;
+    if (disc.superview != button) [button insertSubview:disc atIndex:0];
+    disc.layer.zPosition = -1;
+    disc.frame = button.bounds;
 }
 
 void FBPResetButtons(void) {

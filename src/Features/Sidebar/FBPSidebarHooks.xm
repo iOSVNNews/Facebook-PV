@@ -27,6 +27,7 @@
 #import "FBPTrace.h"
 #import "FBPResources.h"
 #import "FBPSettingsController.h"
+#import "../AppChrome/FBPWallpaper.h"
 
 #import <objc/runtime.h>
 
@@ -136,6 +137,7 @@ static const NSInteger kFBPSidebarFollowIdleFrames = 2;
                              MAX(0.0, width - kFBPSidebarCardInsetX * 2.0),
                              MAX(0.0, height - kFBPSidebarCardInsetY * 2.0));
     _card.frame = card;
+    FBPCardGlass(_card);
 
     CGFloat glyphX = _insetMeasured && _leadingInset > 0.0
         ? _leadingInset

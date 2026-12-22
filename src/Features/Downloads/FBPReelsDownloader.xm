@@ -9,6 +9,7 @@
 #import "FBPDownloadManagerController.h"
 #import "FBPReelsPiP.h"
 #import "FBPAlert.h"
+#import "../AppChrome/FBPWallpaper.h"
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
@@ -1375,14 +1376,16 @@ FBPGetOrCreateWindowButton(
         [UIColor clearColor];
 
     UIImage *image =
-        [UIImage fbp_imageNamed:@"download"];
+        [UIImage fbp_symbolNamed:@"arrow.down.to.line"
+                            size:17.0
+                          weight:UIImageSymbolWeightSemibold];
 
     [button
         setImage:image
         forState:UIControlStateNormal];
 
     button.imageView.contentMode =
-        UIViewContentModeScaleAspectFit;
+        UIViewContentModeCenter;
 
     button.contentEdgeInsets =
         UIEdgeInsetsMake(9, 9, 9, 9);
@@ -1419,6 +1422,7 @@ FBPGetOrCreateWindowButton(
         forControlEvents:
             UIControlEventTouchUpInside];
 
+    FBPRoundButton(button);   // before the general button glass meets it
     [window addSubview:button];
 
     return button;
@@ -1437,7 +1441,7 @@ static void FBPUpdateHideOverlayButtonIcon(UIButton *button) {
 
     UIImage *image =
         [UIImage fbp_symbolNamed:symbol
-                            size:21.0
+                            size:16.0
                           weight:UIImageSymbolWeightSemibold];
 
     [button setImage:image forState:UIControlStateNormal];
@@ -1485,7 +1489,7 @@ FBPGetOrCreateHideOverlayButton(
     FBPUpdateHideOverlayButtonIcon(button);
 
     button.imageView.contentMode =
-        UIViewContentModeScaleAspectFit;
+        UIViewContentModeCenter;
 
     button.contentEdgeInsets =
         UIEdgeInsetsMake(10, 10, 10, 10);
@@ -1522,6 +1526,7 @@ FBPGetOrCreateHideOverlayButton(
         forControlEvents:
             UIControlEventTouchUpInside];
 
+    FBPRoundButton(button);   // before the general button glass meets it
     [window addSubview:button];
 
     return button;
@@ -1560,12 +1565,12 @@ FBPGetOrCreatePiPButton(
     // Set before -imageView is touched, same main-thread reason as the eye.
     UIImage *image =
         [UIImage fbp_symbolNamed:@"pip.enter"
-                            size:20.0
+                            size:16.0
                           weight:UIImageSymbolWeightSemibold];
     [button setImage:image forState:UIControlStateNormal];
 
     button.imageView.contentMode =
-        UIViewContentModeScaleAspectFit;
+        UIViewContentModeCenter;
 
     button.contentEdgeInsets =
         UIEdgeInsetsMake(10, 10, 10, 10);
@@ -1597,6 +1602,7 @@ FBPGetOrCreatePiPButton(
         action:@selector(pipButtonPressed:)
         forControlEvents:UIControlEventTouchUpInside];
 
+    FBPRoundButton(button);   // before the general button glass meets it
     [window addSubview:button];
 
     return button;
@@ -1993,6 +1999,7 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
         if (download) {
             if (download.superview != host) [host addSubview:download];
             download.frame = base;
+            FBPRoundButton(download);
             [host bringSubviewToFront:download];
             [self setButton:download visible:YES];
         }
@@ -2002,6 +2009,7 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
             CGRect toggleFrame = base;
             toggleFrame.origin.y -= (base.size.height + kFBPButtonGap);
             toggle.frame = CGRectIntegral(toggleFrame);
+            FBPRoundButton(toggle);
             [host bringSubviewToFront:toggle];
             [self setButton:toggle visible:YES];
         }
@@ -2013,6 +2021,7 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
             CGRect pipFrame = base;
             pipFrame.origin.y -= 2.0 * (base.size.height + kFBPButtonGap);
             pip.frame = CGRectIntegral(pipFrame);
+            FBPRoundButton(pip);
             [host bringSubviewToFront:pip];
             [self setButton:pip visible:YES];
         }

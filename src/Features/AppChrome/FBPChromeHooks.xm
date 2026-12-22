@@ -483,6 +483,7 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
     FBPViewerVisibility(self,YES);
+    FBPComposerOpening(self);
 }
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
