@@ -35,6 +35,9 @@ BOOL FBPViewerActive(void);
 void FBPViewerVisibility(UIViewController *controller, BOOL visible);
 BOOL FBPVideoContrast(void);
 void FBPScreenChanged(void);
+void FBPViewerClosed(void);
+// This view already carries a glass pane of ours.
+BOOL FBPHasPane(UIView *view);
 // A pull-to-refresh control, restyled as it stretches.
 void FBPRefreshLayout(UIView *control);
 // A sheet, popover, dialog or toast that lives outside the screens.

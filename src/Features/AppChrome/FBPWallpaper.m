@@ -2,6 +2,8 @@
 #import "FBPPrefs.h"
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
+#import <QuartzCore/QuartzCore.h>
+#import <objc/runtime.h>
 
 // Only the picker-supplied file lives here. Never resolve an arbitrary path
 // from preferences, even when deleting the last wallpaper.
@@ -91,7 +93,17 @@ BOOL FBPVideoContrast(void) {
 }
 
 static NSHashTable<UIViewController *> *viewers;
-BOOL FBPViewerActive(void) { return viewers.allObjects.count > 0; }
+static char viewerSinceKey;
+// A viewer that was dropped without viewDidDisappear must not switch every
+// glass off for good: only one that is on screen, or just opening, counts.
+BOOL FBPViewerActive(void) {
+    if (!viewers.count) return NO;
+    for (UIViewController *vc in viewers) {
+        if (vc.viewIfLoaded.window) return YES;
+        if (CACurrentMediaTime() - [objc_getAssociatedObject(vc,&viewerSinceKey) doubleValue] < 1) return YES;
+    }
+    return NO;
+}
 
 @interface FBPWallpaper (Playback)
 + (void)updatePlayback;
@@ -101,9 +113,9 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
     if (!visible) {
         if (![viewers containsObject:vc]) return;
         [viewers removeObject:vc];
-        if (!viewers.count) {
+        if (!FBPViewerActive()) {
             [FBPWallpaper updatePlayback];
-            FBPScreenChanged();
+            FBPViewerClosed();
         }
         return;
     }
@@ -119,6 +131,7 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
     if (view.window && view.bounds.size.height < view.window.bounds.size.height * .62 && !vc.presentingViewController) return;
     if (!viewers) viewers = NSHashTable.weakObjectsHashTable;
     [viewers addObject:vc];
+    objc_setAssociatedObject(vc,&viewerSinceKey,@(CACurrentMediaTime()),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [player pause]; // retain player, decoder, current frame and playback position
 }
 

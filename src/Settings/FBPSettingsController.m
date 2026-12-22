@@ -187,7 +187,7 @@ static UIImage *FBPSettingsIcon(NSString *name) {
                                        forAxis:UILayoutConstraintAxisHorizontal];
 
         _descLabel = [[UILabel alloc] init];
-        _descLabel.font = FBPFont(12, UIFontWeightRegular);
+        _descLabel.font = FBPFont(13.5, UIFontWeightRegular);
         _descLabel.textColor = UIColor.secondaryLabelColor;
         _descLabel.numberOfLines = 0;
         _descLabel.lineBreakMode = NSLineBreakByWordWrapping;
@@ -1501,7 +1501,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
         UILabel *desc = [[UILabel alloc] init];
         desc.translatesAutoresizingMaskIntoConstraints = NO;
         desc.text = category[kRowDesc];
-        desc.font = FBPFont(12, UIFontWeightRegular);
+        desc.font = FBPFont(13, UIFontWeightRegular);
         desc.textColor = FBPGridColor(0xA8A8B3, 1);
         desc.numberOfLines = 2;
         [self addSubview:desc];

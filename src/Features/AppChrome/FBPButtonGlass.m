@@ -55,6 +55,15 @@ static BOOL hasBacking(UIButton *b) {
     CGRect face = b.frame;
     if (parent.layer.cornerRadius >= 8 && parent.bounds.size.height <= 70 &&
         CGColorGetAlpha(parent.backgroundColor.CGColor ?: UIColor.clearColor.CGColor) > .09) return YES;
+    // Inside a sheet, card or system platter that is glass already: glass on
+    // glass turns into a muddy double pane.
+    UIView *up = parent;
+    for (int i = 0; up && i < 6; i++, up = up.superview) {
+        if ([up isKindOfClass:UIScrollView.class] || [up isKindOfClass:UIWindow.class]) break;
+        if (FBPHasPane(up)) return YES;
+        NSString *n = NSStringFromClass(up.class);
+        if ([n containsString:@"Platter"] || [n containsString:@"LiquidGlass"]) return YES;
+    }
     for (UIView *sibling in parent.subviews) {
         if (sibling == b || sibling.hidden || sibling.alpha < .05 ||
             [sibling isKindOfClass:UIControl.class] || sibling.frame.size.height > 76) continue;

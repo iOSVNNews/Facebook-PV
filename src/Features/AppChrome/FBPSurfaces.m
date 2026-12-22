@@ -9,6 +9,7 @@ static BOOL started;
 static char ownKey, fillKey, pillKey, seenKey, stampKey, bandKey;
 static const NSInteger kCard = 3;
 BOOL FBPSurfaceGlass(void) { return glass; }
+BOOL FBPHasPane(UIView *v) { UIView *pane = objc_getAssociatedObject(v,&pillKey); return pane && pane.superview == v && !pane.hidden; }
 static void scheduleSweep(void);
 static void restoreSweep(void);
 static void sweepNewCells(UIScrollView *list);
@@ -262,6 +263,12 @@ static void givePill(UIView *v, CGFloat radius, NSInteger kind) {
         [pills addObject:v];
     }
     pane.tag = kind;
+    // A sheet that is dragged taller lays out its parts later than itself.
+    pane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    // Clear glass over a feed leaves the text on a sheet hard to read.
+    if (kind == 2 && [pane isKindOfClass:UIVisualEffectView.class])
+        ((UIVisualEffectView *)pane).contentView.backgroundColor =
+            [UIColor.systemBackgroundColor colorWithAlphaComponent:.55];
     if (pane.superview != v || v.subviews.firstObject != pane) [v insertSubview:pane atIndex:0];
     if (!CGRectEqualToRect(pane.frame,v.bounds)) pane.frame = v.bounds;
     pane.layer.cornerRadius = radius;
@@ -498,6 +505,30 @@ static void scheduleSweep(void) {
 
 void FBPScreenChanged(void) { scheduleSweep(); }
 
+// With glass but no wallpaper there is nothing to sweep, yet buttons laid out
+// while a photo was open were skipped. Give them one more look.
+static void relayoutButtons(void) {
+    if (!glass || FBPViewerActive()) return;
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class]) continue;
+        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+            if (!window.isKeyWindow || window.hidden) continue;
+            NSMutableArray<UIView *> *pending = [NSMutableArray arrayWithObject:window];
+            for (NSUInteger seen = 0; pending.count && seen < 4000; seen++) {
+                UIView *v = pending.lastObject;
+                [pending removeLastObject];
+                if (v.hidden || FBPIsSettingsTable(v)) continue;
+                if ([v isKindOfClass:UIButton.class]) { FBPButtonLayout((UIButton *)v); continue; }
+                [pending addObjectsFromArray:v.subviews];
+            }
+        }
+    }
+}
+void FBPViewerClosed(void) {
+    if (wallpaper) scheduleSweep();
+    else dispatch_after(dispatch_time(DISPATCH_TIME_NOW,50*NSEC_PER_MSEC),dispatch_get_main_queue(),^{ relayoutButtons(); });
+}
+
 static BOOL walledList(UIView *list) {
     for (UIResponder *r = list; r; r = r.nextResponder) {
         if ([r isKindOfClass:UIViewController.class] && excluded(NSStringFromClass(r.class))) return NO;
@@ -603,6 +634,20 @@ static void restoreSweep(void) {
     [screenWalls removeAllObjects];
 }
 
+// The rows and headers of a sheet bring their own opaque page colour, which
+// covers the glass just put behind them.
+static void clearInside(UIView *v, CGFloat width, int depth) {
+    if (depth > 9) return;
+    UIView *own = objc_getAssociatedObject(v,&pillKey);
+    for (UIView *child in v.subviews.copy) {
+        if (child == own || skipView(child) || isBar(child) || [child isKindOfClass:UIControl.class]) continue;
+        if (child.layer.cornerRadius < 3 && child.bounds.size.width >= .8 * width &&
+            child.bounds.size.height >= 2 && pagePaint(child.backgroundColor,child)) paint(child,UIColor.clearColor);
+        clearCellConfiguration(child);
+        clearInside(child,width,depth+1);
+    }
+}
+
 // Sheets, popovers, dialogs and toasts: swap the panel's own fill for glass.
 // Only a fill that is already visible is replaced, so an empty full-screen
 // container never turns into a sheet of glass.
@@ -617,6 +662,7 @@ static BOOL glassPanel(UIView *v, int depth) {
         (made || pagePaint(v.backgroundColor,v))) {
         if (pagePaint(v.backgroundColor,v)) paint(v,UIColor.clearColor);
         givePill(v,v.layer.cornerRadius > 0 ? v.layer.cornerRadius : 24,2);
+        clearInside(v,v.bounds.size.width,0);
         return YES;
     }
     for (UIView *child in v.subviews.copy) if (glassPanel(child,depth+1)) return YES;
