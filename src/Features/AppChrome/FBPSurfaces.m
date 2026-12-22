@@ -6,11 +6,14 @@
 static BOOL glass, wallpaper, cards, readable;
 static NSUInteger generation;
 static BOOL started;
-static char ownKey, fillKey, pillKey, seenKey;
+static char ownKey, fillKey, pillKey, seenKey, stampKey, bandKey;
+static const NSInteger kCard = 3;
 BOOL FBPSurfaceGlass(void) { return glass; }
 static void scheduleSweep(void);
 static void restoreSweep(void);
 static void sweepNewCells(UIScrollView *list);
+static void markLate(UIView *view);
+static void dropCard(UIView *v);
 static BOOL glassPanel(UIView *v, int depth);
 
 static BOOL realGlass(void) {
@@ -41,6 +44,12 @@ UIVisualEffect *FBPGlassMaterial(void) {
     return [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterial];
 }
 
+// Two see-through paints are the same paint, whatever their colour channels say.
+static BOOL sameFill(UIColor *a, UIColor *b) {
+    if (!a || !b) return NO;
+    return [a isEqual:b] || (CGColorGetAlpha(a.CGColor) < .01 && CGColorGetAlpha(b.CGColor) < .01);
+}
+
 // One snapshot per ownership interval. Never overwrite it on a scroll pass.
 // If Facebook reconfigured a row in between, its newer style takes priority.
 @interface FBPFill : NSObject
@@ -56,7 +65,7 @@ UIVisualEffect *FBPGlassMaterial(void) {
     if (self.applied) {
         if ([[(UITableViewCell *)v backgroundConfiguration] isEqual:self.applied])
             [(UITableViewCell *)v setBackgroundConfiguration:self.original];
-    } else if ([v.backgroundColor isEqual:self.after ?: UIColor.clearColor]) v.backgroundColor = self.before;
+    } else if (sameFill(v.backgroundColor,self.after ?: UIColor.clearColor)) v.backgroundColor = self.before;
 }
 @end
 
@@ -143,13 +152,18 @@ static BOOL greyFill(UIColor *color, UIView *v) {
 // A replacement is allowed to suppress ONLY the opaque page paint that
 // this view previously contributed. Accent colours and unowned views pass.
 UIColor *FBPSurfaceFill(UIView *view, UIColor *requested) {
-    if ((!wallpaper && !glass) || !requested) return requested;
+    if (!wallpaper && !glass) return requested;
+    UIView *pane = objc_getAssociatedObject(view,&pillKey);
     FBPFill *entry = objc_getAssociatedObject(view,&fillKey);
-    if (!entry.after || [requested isEqual:entry.after]) return requested;
-    if (pagePaint(requested,view) || (objc_getAssociatedObject(view,&pillKey) && greyFill(requested,view))) {
+    // A nil (a row going back from its pressed look, for one) never takes the
+    // glass away here. The next look at the cell decides.
+    if (!requested) return requested;
+    if (entry.after && [requested isEqual:entry.after]) return requested;
+    if (entry.after && (pagePaint(requested,view) || (pane && greyFill(requested,view)))) {
         entry.before = requested;
         return entry.after;
     }
+    if (wallpaper && view.window && (pagePaint(requested,view) || greyFill(requested,view))) markLate(view);
     return requested;
 }
 
@@ -193,6 +207,41 @@ static void removePill(UIView *v) {
     UIView *pane = objc_getAssociatedObject(v,&pillKey);
     [pane removeFromSuperview];
     objc_setAssociatedObject(v,&pillKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+// Drops a card and forgets its paint, so whatever the view gets next passes
+// through and is judged afresh.
+static void dropCard(UIView *v) {
+    removePill(v);
+    FBPFill *entry = objc_getAssociatedObject(v,&fillKey);
+    BOOL ours = sameFill(v.backgroundColor,entry.after);
+    entry.after = nil;
+    // A bubble that grew past card size must get its own fill back.
+    if (ours) v.backgroundColor = entry.before;
+}
+
+// One system glass per card, behind everything the view holds. It follows the
+// view by itself, so nothing has to chase it while the list scrolls.
+static void giveCard(UIView *v, CGRect frame, CGFloat radius) {
+    UIView *pane = objc_getAssociatedObject(v,&pillKey);
+    if (pane && pane.tag != kCard) return;
+    [UIView performWithoutAnimation:^{
+        UIView *glassPane = pane;
+        if (!glassPane) {
+            glassPane = newPane();
+            glassPane.tag = kCard;
+            glassPane.layer.zPosition = -1;
+            objc_setAssociatedObject(v,&pillKey,glassPane,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [pills addObject:v];
+        }
+        if (glassPane.superview != v) [v insertSubview:glassPane atIndex:0];
+        if (!CGRectEqualToRect(glassPane.frame,frame)) glassPane.frame = frame;
+        glassPane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        glassPane.layer.cornerRadius = radius;
+        if ([glassPane isKindOfClass:UIVisualEffectView.class])
+            ((UIVisualEffectView *)glassPane).contentView.backgroundColor =
+                readable ? [UIColor.systemBackgroundColor colorWithAlphaComponent:.22] : UIColor.clearColor;
+    }];
 }
 
 static BOOL buttonView(UIView *v) {
@@ -286,32 +335,97 @@ static BOOL holdsWall(UIView *v) {
     return NO;
 }
 
-static void sweepView(UIView *v, CGFloat width, BOOL walled, BOOL inBar, int depth) {
-    if (depth > 26 || skipView(v) || buttonView(v)) return;
+typedef struct {
+    BOOL walled, inBar, inGlass, menu;
+    __unsafe_unretained UIView *cell;
+} FBPPlace;
+
+static BOOL isCell(UIView *v) {
+    return [v isKindOfClass:UITableViewCell.class] || [v isKindOfClass:UICollectionViewCell.class];
+}
+
+// The side menu: the only place where full-width rows become cards of their own.
+static BOOL inMenu(UIView *v) {
+    for (UIResponder *r = v; r; r = r.nextResponder)
+        if ([r isKindOfClass:UIViewController.class] && [NSStringFromClass(r.class) containsString:@"Bookmarks"]) return YES;
+    return NO;
+}
+
+static BOOL pictureName(NSString *name) {
+    return [name containsString:@"Avatar"] || [name containsString:@"ProfilePicture"] ||
+           [name containsString:@"Thumbnail"] || [name containsString:@"Facepile"];
+}
+
+// A view that draws its own text or picture would have the glass laid over it.
+static BOOL drawsItself(UIView *v) {
+    if ([v isKindOfClass:UILabel.class] || [v isKindOfClass:UIScrollView.class]) return YES;
+    if (![v.layer isMemberOfClass:CALayer.class]) return YES;
+    static IMP plain;
+    if (!plain) plain = [UIView instanceMethodForSelector:@selector(drawRect:)];
+    return [v.class instanceMethodForSelector:@selector(drawRect:)] != plain;
+}
+
+// A grey rounded box of the size of a menu entry, a chip or a wide button, or a
+// full-width menu row. Returns YES once the view carries glass.
+static BOOL card(UIView *v, CGFloat width, FBPPlace at) {
+    if (!at.walled || at.inBar || at.inGlass || !realGlass()) return NO;
+    CGSize size = v.bounds.size;
+    CGFloat radius = v.layer.cornerRadius;
+    UIView *pane = objc_getAssociatedObject(v,&pillKey);
+    BOOL shaped = radius >= 3 && size.height >= 28 && size.height <= 220 &&
+                  size.width >= .4 * width && size.width <= width + 1;
+    BOOL row = at.menu && radius < 3 && at.cell && size.height >= 36 && size.height <= 96 &&
+               size.width >= .8 * width && fabs(at.cell.bounds.size.height - size.height) <= 8;
+    if (pane && pane.tag != kCard) return NO;
+    CGRect frame = row ? CGRectInset(v.bounds,11,2.5) : v.bounds;
+    CGFloat corner = row ? 12 : (v.clipsToBounds ? radius : MAX(radius,12));
+    BOOL fits = (shaped || row) && !v.layer.contents && !drawsItself(v);
+    CGFloat c[4];
+    if (pane) {
+        if (fits && (!v.backgroundColor || (rgba(v.backgroundColor,v,c) && c[3] < .05))) { giveCard(v,frame,corner); return YES; }
+        // Another job or another colour from Facebook: judge it afresh.
+        dropCard(v);
+    }
+    if (!fits || pictureName(NSStringFromClass(v.class))) return NO;
+    UIColor *color = v.backgroundColor;
+    if (!pagePaint(color,v) && !(shaped && greyFill(color,v) && rgba(color,v,c) && c[3] >= .05)) return NO;
+    paint(v,UIColor.clearColor);
+    giveCard(v,frame,corner);
+    return YES;
+}
+
+static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
+    if (depth > 26 || skipView(v)) return;
+    // Wide rows are sometimes buttons; a short one is left to the button pass.
+    if (buttonView(v) && v.bounds.size.width < .6 * width) return;
     if ([v isKindOfClass:UIRefreshControl.class]) { FBPRefreshLayout(v); return; }
     BOOL bar = isBar(v);
     if (bar && !realGlass()) return;
     // A sheet or dialog keeps its paint unless glass can take its place.
     if (isPanel(v) && !(realGlass() && glassPanel(v,0))) return;
-    BOOL nowBar = inBar || bar;
-    walled = walled || holdsWall(v);
+    at.inBar = at.inBar || bar;
+    at.walled = at.walled || holdsWall(v);
+    if (isCell(v) || [v isKindOfClass:UICollectionReusableView.class] ||
+        [v isKindOfClass:UITableViewHeaderFooterView.class]) at.cell = v;
+    if (!at.menu && [v.nextResponder isKindOfClass:UIViewController.class]) at.menu = inMenu(v);
     CGSize size = v.bounds.size;
     CGFloat radius = v.layer.cornerRadius;
     UIColor *color = v.backgroundColor;
-    if (walled && radius >= 6 && size.height > 56 && size.width >= .4 * width && pagePaint(color,v)) {
+    if (card(v,width,at)) {
+        at.inGlass = YES;   // never a second sheet of glass inside the first
+    } else if (at.walled && radius >= 6 && size.height > 56 && size.width >= .4 * width && pagePaint(color,v)) {
         paint(v,[color colorWithAlphaComponent:readable ? .74 : .55]);
-    } else if (walled && radius < 2 && size.height >= 2 && size.width >= 24 && pagePaint(color,v)) {
-        BOOL row = [v isKindOfClass:UITableViewCell.class] || [v isKindOfClass:UICollectionViewCell.class] ||
-                   [v isKindOfClass:UITableViewHeaderFooterView.class];
-        if (!nowBar && !(size.width >= .9 * width && floatsOverList(v))) {
-            UIColor *replacement = (readable && row) ? [color colorWithAlphaComponent:.60] : UIColor.clearColor;
+    } else if (at.walled && radius < 3 && size.height >= 2 && size.width >= 24 && pagePaint(color,v)) {
+        BOOL row = isCell(v) || [v isKindOfClass:UITableViewHeaderFooterView.class];
+        if (!at.inBar && !(size.width >= .9 * width && floatsOverList(v))) {
+            UIColor *replacement = (readable && row && !at.menu) ? [color colorWithAlphaComponent:.60] : UIColor.clearColor;
             paint(v,replacement);
         }
     }
-    if (walled) clearCellConfiguration(v);
+    if (at.walled) clearCellConfiguration(v);
     UIView *own = objc_getAssociatedObject(v,&pillKey);
     for (UIView *child in v.subviews.copy)
-        if (child != own) sweepView(child,width,walled,nowBar,depth+1);
+        if (child != own) sweepView(child,width,at,depth+1);
 }
 
 static void installWall(UIViewController *vc) {
@@ -368,7 +482,7 @@ static void sweep(void) {
             walkControllers(vc,YES);
             for (UIViewController *over = vc.presentedViewController; over; over = over.presentedViewController)
                 walkControllers(over,NO);
-            sweepView(window,window.bounds.size.width,NO,NO,0);
+            sweepView(window,window.bounds.size.width,(FBPPlace){0},0);
         }
     }
     for (NSInteger i = (NSInteger)sweptFills.count-1; i >= 0; i--)
@@ -384,23 +498,90 @@ static void scheduleSweep(void) {
 
 void FBPScreenChanged(void) { scheduleSweep(); }
 
-// A cell entering the screen is restyled at once, or it flashes white first.
-static void sweepNewCells(UIScrollView *list) {
-    if (!wallpaper || !list.window || ![list respondsToSelector:@selector(visibleCells)]) return;
-    if (FBPIsSettingsTable(list)) return;
-    BOOL walled = NO;
-    for (UIResponder *r = list; r && !walled; r = r.nextResponder) {
-        if ([r isKindOfClass:UIViewController.class] && excluded(NSStringFromClass(r.class))) return;
+static BOOL walledList(UIView *list) {
+    for (UIResponder *r = list; r; r = r.nextResponder) {
+        if ([r isKindOfClass:UIViewController.class] && excluded(NSStringFromClass(r.class))) return NO;
         if ([r isKindOfClass:UIView.class])
             for (UIView *child in ((UIView *)r).subviews)
-                if ([child isKindOfClass:FBPWallpaper.class]) { walled = YES; break; }
+                if ([child isKindOfClass:FBPWallpaper.class]) return YES;
     }
-    if (!walled) return;
-    for (UIView *cell in [(UITableView *)list visibleCells]) {
-        if ([objc_getAssociatedObject(cell,&seenKey) unsignedIntegerValue] == generation) continue;
-        objc_setAssociatedObject(cell,&seenKey,@(generation),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        sweepView(cell,list.bounds.size.width,YES,NO,8);
+    return NO;
+}
+
+static void sweepCell(UIView *cell, CGFloat width, BOOL menu) {
+    objc_setAssociatedObject(cell,&seenKey,@(generation),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(cell,&stampKey,@(CACurrentMediaTime()),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    sweepView(cell,width,(FBPPlace){ .walled = YES, .menu = menu },8);
+}
+
+// A cell entering the screen is restyled at once, or it flashes its grey first.
+static void sweepNewCells(UIScrollView *list) {
+    if (!wallpaper || !list.window || ![list respondsToSelector:@selector(visibleCells)]) return;
+    if (FBPIsSettingsTable(list) || !walledList(list)) return;
+    BOOL menu = inMenu(list);
+    CFTimeInterval now = CACurrentMediaTime();
+    NSArray *cells = [(UITableView *)list visibleCells];
+    // In the menu, section headers and the mod's own row are not cells.
+    if (menu) cells = list.subviews;
+    for (UIView *cell in cells) {
+        if ([cell isKindOfClass:FBPWallpaper.class] || objc_getAssociatedObject(cell,&ownKey)) continue;
+        if ([objc_getAssociatedObject(cell,&seenKey) unsignedIntegerValue] == generation &&
+            now - [objc_getAssociatedObject(cell,&stampKey) doubleValue] < .3) continue;
+        sweepCell(cell,list.bounds.size.width,menu);
     }
+}
+
+// A view painted after its cell was already styled: restyle that one cell.
+static NSHashTable<UIView *> *lateCells;
+static void markLate(UIView *view) {
+    UIView *up = view;
+    for (int i = 0; up && i < 14; i++, up = up.superview) {
+        if (!isCell(up)) continue;
+        if (!objc_getAssociatedObject(up,&seenKey)) return;
+        if (!lateCells) lateCells = NSHashTable.weakObjectsHashTable;
+        BOOL idle = !lateCells.allObjects.count;
+        [lateCells addObject:up];
+        if (idle) dispatch_async(dispatch_get_main_queue(),^{
+            NSArray<UIView *> *cells = lateCells.allObjects;
+            [lateCells removeAllObjects];
+            if (!wallpaper || FBPViewerActive()) return;
+            for (UIView *cell in cells) {
+                UIView *list = cell.superview;
+                while (list && ![list isKindOfClass:UIScrollView.class]) list = list.superview;
+                if (list.window && !FBPIsSettingsTable(list) && walledList(list))
+                    sweepCell(cell,list.bounds.size.width,inMenu(list));
+            }
+        });
+        return;
+    }
+}
+
+// The side menu scrolls up under the clock and battery. A glass strip there
+// keeps them readable.
+static void statusBand(UIScrollView *list) {
+    UIWindow *w = list.window;
+    UIView *host = list.superview;
+    if (!w || !host || !inMenu(list)) return;
+    UIView *band = objc_getAssociatedObject(host,&bandKey);
+    CGRect seen = [list convertRect:list.bounds toView:w];
+    CGFloat top = w.safeAreaInsets.top;
+    BOOL want = realGlass() && wallpaper && top > 20 && CGRectGetMinY(seen) < top - 8 &&
+                seen.size.height > w.bounds.size.height * .6 && seen.size.width > w.bounds.size.width * .6 &&
+                list.contentOffset.y > -list.adjustedContentInset.top + 4;
+    if (!want) { band.hidden = YES; return; }
+    if (!band) {
+        band = newPane();
+        band.layer.zPosition = 20;
+        objc_setAssociatedObject(host,&bandKey,band,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if ([band isKindOfClass:UIVisualEffectView.class])
+            ((UIVisualEffectView *)band).contentView.backgroundColor =
+                [UIColor.systemBackgroundColor colorWithAlphaComponent:.45];
+        [screenWalls addObject:band];
+    }
+    if (band.superview != host) [host addSubview:band];
+    CGRect frame = [host convertRect:CGRectMake(seen.origin.x,0,seen.size.width,top) fromView:w];
+    if (!CGRectEqualToRect(band.frame,frame)) band.frame = frame;
+    band.hidden = NO;
 }
 
 static void restoreSweep(void) {
@@ -458,6 +639,7 @@ void FBPListLayout(UIScrollView *list) {
         scheduleSweep();
     }
     sweepNewCells(list);
+    statusBand(list);
 }
 
 // Header controls and the floating tab bar own their own materials.

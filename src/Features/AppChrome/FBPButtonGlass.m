@@ -156,14 +156,24 @@ void FBPButtonLayout(UIButton *button) {
     if (!FBPSurfaceGlass() && !styledButtons.count) return;
     FBPButtonStyle *state = styleFor(button);
     if (state.writing) return;
-    if (!button.window || !FBPSurfaceGlass() || UIAccessibilityIsReduceTransparencyEnabled()) {
+    if (!FBPSurfaceGlass() || UIAccessibilityIsReduceTransparencyEnabled()) {
         if (state) restore(button);
         return;
     }
-    if (FBPViewerActive()) return;
+    // Off screen or mid-reuse keeps its glass, so it is already there when the
+    // button comes back. Taking it away and adding it again is what blinks.
+    if (!button.window || FBPViewerActive() || button.bounds.size.width < 2 || button.bounds.size.height < 2) return;
     if (state) {
-        if (state.parent == button.superview && CGSizeEqualToSize(state.size,button.bounds.size) &&
-            ownsContent(button,button.configuration) && !hasBacking(button)) return;
+        if (ownsContent(button,button.configuration) && !hasBacking(button)) {
+            state.parent = button.superview;
+            if (!CGSizeEqualToSize(state.size,button.bounds.size)) {
+                state.size = button.bounds.size;
+                state.writing = YES;
+                [UIView performWithoutAnimation:^{ button.configuration = material(button,state.original); }];
+                state.writing = NO;
+            }
+            return;
+        }
         restore(button);
     }
     if (!eligible(button)) return;

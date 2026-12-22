@@ -261,6 +261,9 @@ static BOOL FBPCGColorIsDark(CGColorRef cg) {
 
 /// The tweak's own UI keeps its own colours.
 static BOOL FBPOLEDSkip(UIView *view) {
+    // Painting a glass view's own parts black is how the glass goes missing.
+    if (FBPSurfaceGlass() && ([view isKindOfClass:UIVisualEffectView.class] ||
+        [view.superview isKindOfClass:UIVisualEffectView.class])) return YES;
     return FBPClassIsOurs([view class]);
 }
 

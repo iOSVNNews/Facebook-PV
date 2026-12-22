@@ -91,7 +91,7 @@ BOOL FBPVideoContrast(void) {
 }
 
 static NSHashTable<UIViewController *> *viewers;
-BOOL FBPViewerActive(void) { return viewers.count > 0; }
+BOOL FBPViewerActive(void) { return viewers.allObjects.count > 0; }
 
 @interface FBPWallpaper (Playback)
 + (void)updatePlayback;
