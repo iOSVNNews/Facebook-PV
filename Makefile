@@ -50,6 +50,15 @@ FacebookPV_FILES = \
 	src/Features/Reels/FBPReelsMidCardHooks.xm \
 	src/Features/Reels/FBPReelsAutoScrollHooks.xm \
 	src/Features/Reels/FBPReelsOverlayHooks.xm \
+	src/Features/Feed/FBPFeedRestoreHooks.xm \
+	src/Features/Feed/FBPAILabelHooks.xm \
+	src/Features/Feed/FBPFeedSeenHooks.xm \
+	src/Features/Feed/FBPAIPostHooks.xm \
+	src/Features/Reels/FBPReelsResumeHooks.xm \
+	src/Features/Reels/FBPReelsChromeHooks.xm \
+	src/Features/Privacy/FBPTelemetryHooks.xm \
+	src/Features/Privacy/FBPWatchHistoryHooks.xm \
+	src/Features/Reels/FBPReelsCinemaFill.xm \
 	src/Features/Stories/FBPStoryHooks.xm \
 	src/Features/Stories/FBPLongStorySplitter.m \
 	src/Features/Sidebar/FBPSidebarHooks.xm \
@@ -127,6 +136,7 @@ FBP_INCLUDE_DIRS = \
 	src/Features/Notifications \
 	src/Features/OLED \
 	src/Features/Onboarding \
+	src/Features/Privacy \
 	src/Features/Reels \
 	src/Features/Stories \
 	src/Features/Update \

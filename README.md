@@ -8,6 +8,18 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.19
+
+- **Cuộc gọi bị từ chối khi bấm nghe:** Facebook và Messenger cùng đổ chuông, nghe ở app này thì app kia báo từ chối. Giờ máy có Messenger thì chỉ Messenger đổ chuông (**Hệ thống → Chỉ đổ chuông ở Messenger**, bật sẵn).
+- **Chặn quảng cáo chèn giữa video**, trước đây chỉ chặn quảng cáo xen giữa các bài.
+- **Ẩn bài gợi ý chuẩn hơn:** dựa đúng dấu mà Facebook dùng cho "Gợi ý cho bạn".
+- **Nhớ chỗ đang xem / Không tự tải lại:** rời app rồi quay lại vẫn ở đúng bài hoặc Reels đang xem. Bật sẵn.
+- **Reels tràn màn hình** hết dải đen ở đáy, thanh dưới không nháy lại khi chuyển video; ẩn giao diện thì ẩn cả tiêu đề và thanh tua.
+- **Âm thanh Reels khi rời app** không còn hiện khung phát nhạc trên Dynamic Island.
+- **Tuỳ chọn mới, tắt sẵn:** bỏ bài tạo bằng AI, bỏ bài đã lướt qua, bớt theo dõi ngầm, không báo Reels đã xem.
+
+Phần Reels, bảng tin và chặn theo dõi lấy từ [Facebook Plus 1.1.4](https://github.com/shajon-dev/Facebook-Plus) của S. SHAJON (GPLv3).
+
 ## Bản 1.2.18
 
 - **Màn viết bài:** các ô "Thư viện", "Trực tiếp", "Ảnh GIF"... là kính thật. Trước đây kính nằm bên dưới lớp sơn xám nên không thấy gì. Thanh nút trên bàn phím thành một viên kính nổi, bỏ vệt xám ở góc phải dưới.

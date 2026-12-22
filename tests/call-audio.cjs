@@ -10,8 +10,13 @@ const handBack = audio.split('static void FBPHandBackAudio')[1].split('\n}')[0];
 assert.match(handBack, /FBPNoActiveCall\(\)/);
 assert.match(handBack, /AVAudioSessionModeDefault/);
 assert.match(handBack, /FBPIsPlayback\(session\.category\)/);
-assert.doesNotMatch(calls, /%hook\s+CX|completion\s*\(|CXEndCallAction/);
-assert.match(calls, /FBPEnabled\(FBPKeyBlockCalls\) && \[desiredPushTypes/);
+// Facebook never ends or answers a call here; it keeps quiet about one, and only
+// when Messenger is there to ring and no call push obliges Facebook to report it.
+assert.doesNotMatch(calls, /CXEndCallAction|CXAnswerCallAction|performEndCall/);
+assert.match(calls, /if \(!FBPEnabled\(FBPKeyBlockCalls\)\) return NO/);
+assert.match(calls, /if \(!\[UIApplication\.sharedApplication canOpenURL:messenger\]\) return NO/);
+assert.match(calls, /if \(atomic_load\(&gCallPushesOff\) && FBPMessengerTakesCalls\(\)\)/);
+assert.equal((calls.match(/completion\(nil\)/g)||[]).length, 1);
 assert.match(calls, /%orig\(desiredPushTypes\)/);
 assert.equal((audio.match(/FBPAllowsMediaAdjustment\(self, category,/g)||[]).length,4);
 assert.match(audio, /if \(!call\.hasEnded\) return NO/);

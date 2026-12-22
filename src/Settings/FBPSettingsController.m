@@ -1019,6 +1019,12 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyNoRecs, FBPL(@"row.norecs.title"), FBPL(@"row.norecs.desc"), @"sparkles.rectangle.stack"),
                 FBPSwitchRow(FBPKeyNoThreads, FBPL(@"row.nothreads.title"), FBPL(@"row.nothreads.desc"), @"at.circle.fill"),
+                FBPSwitchRow(FBPKeyNoAILabels, FBPL(@"row.noailabels.title"), FBPL(@"row.noailabels.desc"), @"cpu"),
+                FBPSwitchRow(FBPKeyNoSeenPosts, FBPL(@"row.noseenposts.title"), FBPL(@"row.noseenposts.desc"), @"checkmark.circle.fill"),
+            ]),
+            FBPSection(nil, @[
+                FBPSwitchRow(FBPKeyKeepFeedPosition, FBPL(@"row.keepfeedposition.title"), FBPL(@"row.keepfeedposition.desc"), @"bookmark.fill"),
+                FBPSwitchRow(FBPKeyNoAutoRefresh, FBPL(@"row.noautorefresh.title"), FBPL(@"row.noautorefresh.desc"), @"arrow.clockwise.circle.fill"),
             ]),
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyNoPYMK, FBPL(@"row.nopymk.title"), nil, @"person.badge.plus"),
@@ -1116,6 +1122,10 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
             FBPSection(FBPL(@"footer.history"), @[
                 FBPSwitchRow(FBPKeyNoSearchHistory, FBPL(@"row.nosearchhistory.title"), FBPL(@"row.nosearchhistory.desc"), @"magnifyingglass"),
                 FBPSwitchRow(FBPKeyNoVisitHistory, FBPL(@"row.novisithistory.title"), FBPL(@"row.novisithistory.desc"), @"person.crop.circle.badge.xmark"),
+            ]),
+            FBPSection(nil, @[
+                FBPSwitchRow(FBPKeyNoTelemetry, FBPL(@"row.notelemetry.title"), FBPL(@"row.notelemetry.desc"), @"antenna.radiowaves.left.and.right.slash"),
+                FBPSwitchRow(FBPKeyNoWatchHistory, FBPL(@"row.nowatchhistory.title"), FBPL(@"row.nowatchhistory.desc"), @"film"),
             ]),
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyAudioFocus, FBPL(@"row.audiofocus.title"), FBPL(@"row.audiofocus.desc"), @"speaker.wave.2.fill"),

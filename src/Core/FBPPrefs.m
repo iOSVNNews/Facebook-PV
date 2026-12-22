@@ -44,6 +44,15 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyNoGroupSuggestions : @YES,
         FBPKeyNoSuggestedPages : @YES,
         FBPKeyNoSurveys        : @YES,
+        FBPKeyKeepFeedPosition : @YES,
+        FBPKeyNoAutoRefresh    : @YES,
+        // Off: each takes something away that not everyone wants gone. Whole
+        // posts by honest creators, posts worth a second look, the record the
+        // Reels feed avoids repeats with, and what Facebook hears from iOS.
+        FBPKeyNoAILabels       : @NO,
+        FBPKeyNoSeenPosts      : @NO,
+        FBPKeyNoTelemetry      : @NO,
+        FBPKeyNoWatchHistory   : @NO,
         FBPKeyNoCommentProductBanner : @YES,
         FBPKeyPublicAlias : @YES,
         FBPKeyNoSearchHistory  : @NO,
@@ -51,7 +60,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyNoCommentEmojiBar : @YES,
         FBPKeyAllComments      : @YES,
         FBPKeyReelsAutoScroll    : @YES,
-        FBPKeyBlockCalls         : @NO,
+        FBPKeyBlockCalls         : @YES,  // only with Messenger installed, see FBPCallBlocker
         FBPKeyNoReelsRecommended : @YES,
         FBPKeyNoReelsSearchBar : @YES,
         FBPKeyNoReelsCards     : @YES,

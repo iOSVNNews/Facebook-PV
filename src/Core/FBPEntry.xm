@@ -9,6 +9,14 @@
 
 extern "C" void FBPInstallPublicAlias(void);
 extern void FBPInitFeedHooks(void);
+extern void FBPInitFeedRestoreHooks(void);
+extern void FBPInitAILabelHooks(void);
+extern void FBPInitFeedSeenHooks(void);
+extern void FBPInitAIPostHooks(void);
+extern void FBPInitReelsResumeHooks(void);
+extern void FBPInitReelsChromeHooks(void);
+extern void FBPInitTelemetryHooks(void);
+extern void FBPInitWatchHistoryHooks(void);
 extern void FBPInitLanguagePackHooks(void);
 extern void FBPInitFeedSurveyHooks(void);
 extern void FBPInitAdsHooks(void);
@@ -17,6 +25,7 @@ extern void FBPInitReelsSurveyHooks(void);
 extern void FBPInitReelsMidCardHooks(void);
 extern void FBPInitReelsAutoScrollHooks(void);
 extern void FBPInitReelsOverlayHooks(void);
+extern void FBPInitReelsCinemaFill(void);
 extern void FBPInitStoryHooks(void);
 extern void FBPInitHistoryHooks(void);
 extern void FBPInitConfirmHooks(void);
@@ -44,6 +53,14 @@ extern "C" void FBPVP9BridgePrewarm(void);
 /// Each group latches with FBP_ONCE, so repeat calls install each hook once.
 static void FBPInstallHooks(void) {
     FBPInitFeedHooks();
+    FBPInitFeedRestoreHooks();
+    FBPInitAILabelHooks();
+    FBPInitFeedSeenHooks();
+    FBPInitAIPostHooks();
+    FBPInitReelsResumeHooks();
+    FBPInitReelsChromeHooks();
+    FBPInitTelemetryHooks();
+    FBPInitWatchHistoryHooks();
     FBPInitLanguagePackHooks();
     FBPInitFeedSurveyHooks();
     FBPInitAdsHooks();
@@ -52,6 +69,7 @@ static void FBPInstallHooks(void) {
     FBPInitReelsMidCardHooks();
     FBPInitReelsAutoScrollHooks();
     FBPInitReelsOverlayHooks();
+    FBPInitReelsCinemaFill();
     FBPInitStoryHooks();
     FBPInitHistoryHooks();
     FBPInitConfirmHooks();
