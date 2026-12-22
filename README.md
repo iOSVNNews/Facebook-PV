@@ -1,12 +1,20 @@
 # Facebook PV
 
-Bản Facebook thuần Việt cho iOS (Facebook 590.1.0): chặn quảng cáo, tải video/ảnh/Reels/tin
+Bản Facebook thuần Việt cho iOS (Facebook 591.0.0): chặn quảng cáo, tải video/ảnh/Reels/tin
 chất lượng cao, xem tin ẩn danh, ẩn Meta AI, gợi ý và Reels khỏi bảng tin, chế độ tối OLED,
 xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội dung thật trên bản cài ngoài…
 
 - Giao diện cài đặt: **Tiếng Việt** (mặc định) và English.
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
+
+## Bản 1.2.12
+
+- **Liquid Glass:** không đặt kính chồng lên kính; bảng trượt và hộp thoại giữ kính, chữ dễ đọc; kính trở lại sau khi đóng trình xem ảnh; hàng và nút giữ kính khi cuộn.
+- **Cuộn nhẹ hơn:** mỗi loại ô chỉ được xét tên một lần, các hàng đã có kính được kiểm lại từng ít một.
+- Chữ mô tả trong cài đặt lớn hơn.
+
+Kính và hình nền bật trong **Facebook PV → Màu sắc & chữ → Hình nền & Liquid Glass**, cần iOS 26 trở lên để có kính của hệ thống.
 
 ## Biệt danh công khai
 
