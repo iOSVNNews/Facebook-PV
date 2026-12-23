@@ -3633,7 +3633,9 @@ static void clearInside(UIView *v, CGFloat width, int depth) {
 // Sheets, popovers, dialogs and toasts: swap the panel's own fill for glass.
 // Only a fill that is already visible is replaced, so an empty full-screen
 // container never turns into a sheet of glass.
+static char sheetKey;                                                  // a sheet that FBPSheetLayout looks after
 static BOOL glassPanel(UIView *v, int depth) {
+    if (depth == 0) for (UIView *up = v; up; up = up.superview) if (objc_getAssociatedObject(up,&sheetKey)) return NO;
     if (depth > 4 || v.hidden || FBPIsSettingsTable(v) || objc_getAssociatedObject(v,&ownKey) ||
         !v.window || buttonView(v) || [v isKindOfClass:UIScrollView.class] ||
         [v isKindOfClass:UITableViewCell.class] || [v isKindOfClass:UICollectionViewCell.class] ||
@@ -3649,6 +3651,63 @@ static BOOL glassPanel(UIView *v, int depth) {
     }
     for (UIView *child in v.subviews.copy) if (glassPanel(child,depth+1)) return YES;
     return NO;
+}
+
+// The sheet behind "...": two boxes of choices on a plate. The plate came out clear, with the page
+// and its words running through it, and the boxes stayed solid. One pane that blurs lies under all of
+// it now, and the boxes are only a little lighter than it.
+static void sheetParts(UIView *v, UIView *plate, UIView *pane, BOOL inBox, int depth) {
+    CGFloat width = plate.bounds.size.width;
+    for (UIView *sub in v.subviews.copy) {
+        if (sub == pane || sub.hidden || [sub isKindOfClass:UIImageView.class] || [sub isKindOfClass:UILabel.class] || (kindOf(sub) & FBPKindDraws)) continue;
+        if (objc_getAssociatedObject(sub,&ownKey)) { if (sub.bounds.size.width >= .9 * width) sub.hidden = YES; continue; }
+        CGSize size = sub.bounds.size;
+        CGFloat c[4];
+        BOOL filled = rgba(fillOf(sub),sub,c) && c[3] > .02, box = inBox;
+        if (filled && size.width >= .92 * width && size.height >= 20) paint(sub,UIColor.clearColor);
+        else if (filled && size.width >= .6 * width && size.height >= 30 && MAX(c[0],MAX(c[1],c[2])) - MIN(c[0],MIN(c[1],c[2])) < .08) {
+            BOOL dark = pane.overrideUserInterfaceStyle == UIUserInterfaceStyleDark;
+            if (!inBox) paint(sub,[UIColor colorWithWhite:dark ? 1 : 0 alpha:dark ? .10 : .06]);
+            else if (c[3] > .3) paint(sub,UIColor.clearColor);
+            box = YES;
+        }
+        if (depth < 16) sheetParts(sub,plate,pane,box,depth + 1);
+    }
+}
+static BOOL darkSheet(UIView *v, int depth, BOOL *found) {               // told by its boxes, not by the phone: Facebook has a dark of its own
+    CGFloat c[4];
+    if (v.bounds.size.height >= 30 && v.bounds.size.width > 200 && rgba(fillOf(v),v,c) && c[3] > .9) { *found = YES; return MAX(c[0],MAX(c[1],c[2])) < .45; }
+    if (depth < 16) for (UIView *sub in v.subviews) { BOOL dark = darkSheet(sub,depth + 1,found); if (*found) return dark; }
+    return v.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+}
+void FBPSheetLayout(UIView *plate) {
+    if (!plate.window || !sweptFills || !realGlass() || plate.bounds.size.height < 60) return;
+    UIView *pane = objc_getAssociatedObject(plate,&sheetKey);
+    if (!pane) {
+        pane = readablePane();
+        pane.tag = 0;
+        pane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        pane.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+        objc_setAssociatedObject(plate,&sheetKey,pane,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        removePill(plate);
+        FBPScreensFloated(plate);
+    }
+    // Dark or light is settled by the first solid box seen: the rows may come after the plate.
+    if (pane.tag != 7) {
+        BOOL found = NO, dark = darkSheet(plate,0,&found);
+        if (found) pane.tag = 7;
+        pane.overrideUserInterfaceStyle = dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+        if ([pane isKindOfClass:UIVisualEffectView.class]) ((UIVisualEffectView *)pane).contentView.backgroundColor = dark ? [UIColor colorWithRed:.06 green:.065 blue:.085 alpha:.62] : [UIColor colorWithWhite:1 alpha:.55];
+    }
+    CGFloat radius = MAX(16,viewRadius(plate));
+    [UIView performWithoutAnimation:^{
+        if (pane.superview != plate || plate.subviews.firstObject != pane) [plate insertSubview:pane atIndex:0];
+        if (!CGRectEqualToRect(pane.frame,plate.bounds)) pane.frame = plate.bounds;
+        pane.layer.cornerRadius = radius;
+        CGFloat c[4];
+        if (rgba(fillOf(plate),plate,c) && c[3] > .02) paint(plate,UIColor.clearColor);
+        sheetParts(plate,plate,pane,NO,0);
+    }];
 }
 
 void FBPFloatingLayout(UIView *view) {
@@ -3722,7 +3781,7 @@ static void sheetRows(UIScrollView *list) {
 }
 
 void FBPListLayout(UIScrollView *list) {
-    if (list.window && (list.isDragging || list.isDecelerating)) { FBPTitleScrolling(); FBPSeasonScrolling(); FBPFramesScrolled(); }
+    if (list.window && (list.isDragging || list.isDecelerating)) { FBPTitleScrolling(); FBPFramesScrolled(); }
     if (list.window && glass && !FBPViewerActive() && !FBPIsSettingsTable(list)) sheetRows(list);
     if (!wallpaper || !list.window || FBPViewerActive() || FBPIsSettingsTable(list)) return;
     if (list.isDragging || list.isDecelerating) {

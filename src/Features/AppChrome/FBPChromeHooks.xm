@@ -687,6 +687,19 @@ static void FBPWatchTitle(void) {
 }
 %end
 %end
+%group FBPChoiceSheet
+%hook FBLightweightBottomSheetViewController
+- (void)viewDidLayoutSubviews {
+    %orig;
+    UIView *plate = ((id (*)(id,SEL))objc_msgSend)(self,@selector(containerView));
+    if (![plate isKindOfClass:UIView.class]) return;
+    FBPSheetLayout(plate);
+    // Its rows are put in a moment later.
+    __weak UIView *weak = plate;
+    for (int i = 1; i < 4; i++) dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.12 * i * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ if (weak) FBPSheetLayout(weak); });
+}
+%end
+%end
 %group FBPFloatPopover
 %hook FBPopoverView
 - (void)layoutSubviews {
@@ -846,6 +859,9 @@ void FBPInitChromeHooks(void) {
     if (objc_getClass("CKCustomShapeView")) { FBP_ONCE(gShapeCustom) { %init(FBPShapeCustom); } }
     if (objc_getClass("_FBRoundedBorderInternalView")) { FBP_ONCE(gShapeBorder) { %init(FBPShapeBorder); } }
     if (objc_getClass("FBShapeView")) { FBP_ONCE(gShapeFill) { %init(FBPShapeFill); } }
+    Class choices = objc_getClass("FBLightweightBottomSheetViewController");
+    Method held = choices ? class_getInstanceMethod(choices,@selector(containerView)) : NULL;
+    if (held && method_getTypeEncoding(held)[0] == '@') { FBP_ONCE(gChoices) { %init(FBPChoiceSheet); } }
     if (objc_getClass("FBBottomSheetView")) { FBP_ONCE(gSheet) { %init(FBPFloatSheet); } }
     if (objc_getClass("FBPopoverView")) { FBP_ONCE(gPopover) { %init(FBPFloatPopover); } }
     if (objc_getClass("FBModalDialogView")) { FBP_ONCE(gDialog) { %init(FBPFloatDialog); } }

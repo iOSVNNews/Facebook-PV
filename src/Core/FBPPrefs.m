@@ -2,6 +2,7 @@
 // a change notification on commit.
 
 #import "FBPPrefs.h"
+#import "FBPHealth.h"
 #import "FBPWallpaper.h"
 #import "FBPFaces.h"
 #import "FBPTitle.h"
@@ -146,6 +147,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
 }
 
 - (BOOL)boolForKey:(NSString *)key {
+    FBPHealthAsked(key);
     return [_defaults boolForKey:key];
 }
 

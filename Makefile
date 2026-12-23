@@ -23,6 +23,7 @@ FacebookPV_FILES = \
 	src/Core/FBPPrefs.m \
 	src/Core/FBPResources.m \
 	src/Core/FBPTrace.m \
+	src/Core/FBPHealth.m \
 	src/Core/FBPField.m \
 	src/Core/FBPForce.m \
 	src/Core/FBPEntry.xm \

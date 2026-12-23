@@ -1,6 +1,7 @@
 // Light mode. A film as the wallpaper, live glass and faces that move all cost the graphics chip;
 // a phone that is hot or nearly empty is better off without them. What was set stays set.
 #import "FBPExtras.h"
+#import "FBPHealth.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import "FBPToast.h"
@@ -38,7 +39,7 @@ static void look(BOOL chosen) {
     }
     easing++;
     atomic_store(&level,next);
-    FBPTraceLine(@"chế độ nhẹ: mức %d, %@",next,why ? FBPL(why) : @"theo cài đặt");
+    FBPHealthNote(FBPKeyLight,YES,[NSString stringWithFormat:@"mức %d, %@",next,why ? FBPL(why) : @"theo cài đặt"]);
     [NSNotificationCenter.defaultCenter postNotificationName:FBPSettingsDidChangeNotification object:nil];
     if (why && next > now && UIApplication.sharedApplication.applicationState == UIApplicationStateActive) [FBPToastManager.shared showMessage:FBPL(why) success:YES];
 }
@@ -46,6 +47,7 @@ void FBPLightStart(void) {
     UIDevice.currentDevice.batteryMonitoringEnabled = YES;
     NSString *why = nil;
     atomic_store(&level,wanted(&why));
+    FBPHealthNote(FBPKeyLight,YES,[NSString stringWithFormat:@"đang theo dõi máy, mức %d",FBPLight()]);
     for (NSString *name in @[NSProcessInfoThermalStateDidChangeNotification,NSProcessInfoPowerStateDidChangeNotification,UIDeviceBatteryLevelDidChangeNotification,UIDeviceBatteryStateDidChangeNotification])
         [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) { look(NO); }];
     __block NSString *mode = [FBPPrefs.shared stringForKey:FBPKeyLight];

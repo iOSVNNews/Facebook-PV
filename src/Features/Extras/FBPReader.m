@@ -2,6 +2,7 @@
 // copied, translated or kept on this phone together with the photos. Words in a photo are read by
 // iOS itself, on the phone.
 #import "FBPExtras.h"
+#import "FBPHealth.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import "FBPToast.h"
@@ -48,6 +49,7 @@ static void save(NSString *text, NSArray<UIImage *> *photos, void (^done)(BOOL))
         NSData *card = [NSJSONSerialization dataWithJSONObject:@{ @"text":text ?: @"", @"photos":@(n), @"date":@(NSDate.date.timeIntervalSince1970) } options:0 error:nil];
         yes = yes && [card writeToURL:[folder URLByAppendingPathComponent:@"post.json"] atomically:YES] && n == (int)photos.count;
         if (!yes) [files removeItemAtURL:folder error:nil];
+        FBPHealthNote(@"extras.saved",yes,yes ? [NSString stringWithFormat:@"đã lưu, %d ảnh",n] : @"không ghi được tệp");
         dispatch_async(dispatch_get_main_queue(),^{ done(yes); });
     });
 }
@@ -158,6 +160,7 @@ static CGRect place(UIView *v) { return [v convertRect:v.bounds toView:nil]; }
         dispatch_async(dispatch_get_main_queue(),^{
             FBPReaderPage *page = weak;
             if (!page) return;
+            FBPHealthNote(@"extras.ocr",YES,[NSString stringWithFormat:@"đọc được %lu dòng",(unsigned long)lines.count]);
             page->_read = lines.count ? [lines componentsJoinedByString:@"\n"] : FBPL(@"reader.nowords");
             [page show];
         });
@@ -177,10 +180,11 @@ static CGRect place(UIView *v) { return [v convertRect:v.bounds toView:nil]; }
     for (NSString *name in @[@"_translate:",@"translate:"]) {
         SEL way = NSSelectorFromString(name);
         if (![_text respondsToSelector:way] || ![_text canPerformAction:way withSender:nil]) continue;
+        FBPHealthNote(@"extras.translate",YES,[@"bằng " stringByAppendingString:name]);
         ((void (*)(id,SEL,id))objc_msgSend)(_text,way,nil);
         return;
     }
-    FBPTraceLine(@"dịch: iOS không có lệnh dịch sẵn");
+    FBPHealthNote(@"extras.translate",NO,@"iOS này không có lệnh dịch sẵn");
     [FBPToastManager.shared showMessage:FBPL(@"reader.choose") success:YES];
 }
 - (void)keep {
@@ -238,8 +242,8 @@ static CGRect place(UIView *v) { return [v convertRect:v.bounds toView:nil]; }
         if (![images containsObject:v.image] && images.count < 12) [images addObject:v.image];
         if (CGRectContainsPoint(box,at) && box.size.width * box.size.height < least) { under = v.image; least = box.size.width * box.size.height; }
     }
-    if (!part && !whole.count && !under) { [FBPToastManager.shared showMessage:FBPL(@"reader.nothing") success:NO]; return; }
-    FBPTraceLine(@"giữ hai ngón: %lu đoạn chữ, %lu ảnh, %@",(unsigned long)whole.count,(unsigned long)images.count,NSStringFromClass(root.class));
+    if (!part && !whole.count && !under) { FBPHealthNote(FBPKeyReader,NO,[NSString stringWithFormat:@"không thấy chữ hay ảnh ở %@",NSStringFromClass(root.class)]); [FBPToastManager.shared showMessage:FBPL(@"reader.nothing") success:NO]; return; }
+    FBPHealthNote(FBPKeyReader,YES,[NSString stringWithFormat:@"%lu đoạn chữ, %lu ảnh, %@",(unsigned long)whole.count,(unsigned long)images.count,NSStringFromClass(root.class)]);
     // What lay under the fingers must not take the touch as a tap when they are lifted.
     for (UIGestureRecognizer *other in hit.gestureRecognizers) if (other.enabled) { other.enabled = NO; other.enabled = YES; }
     [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];
@@ -253,16 +257,39 @@ static CGRect place(UIView *v) { return [v convertRect:v.bounds toView:nil]; }
     [FBPTopPage() presentViewController:page animated:YES completion:nil];
 }
 @end
-void FBPReaderStart(void) {
+static void attach(UIWindow *window) {
     static char doneKey;
-    [NSNotificationCenter.defaultCenter addObserverForName:UIWindowDidBecomeKeyNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
-        UIWindow *window = note.object;
-        if (![window isKindOfClass:UIWindow.class] || window.windowLevel > UIWindowLevelNormal + 1 || objc_getAssociatedObject(window,&doneKey)) return;
-        objc_setAssociatedObject(window,&doneKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:FBPTwoFingers.shared action:@selector(held:)];
-        hold.numberOfTouchesRequired = 2; hold.minimumPressDuration = .45; hold.allowableMovement = 14;
-        hold.cancelsTouchesInView = YES; hold.delaysTouchesBegan = NO; hold.delegate = FBPTwoFingers.shared;
-        [window addGestureRecognizer:hold];
+    if (![window isKindOfClass:UIWindow.class] || window.windowLevel > UIWindowLevelNormal + 1 || objc_getAssociatedObject(window,&doneKey)) return;
+    objc_setAssociatedObject(window,&doneKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:FBPTwoFingers.shared action:@selector(held:)];
+    hold.numberOfTouchesRequired = 2; hold.minimumPressDuration = .4; hold.allowableMovement = 24;
+    hold.cancelsTouchesInView = YES; hold.delaysTouchesBegan = NO; hold.delegate = FBPTwoFingers.shared;
+    [window addGestureRecognizer:hold];
+    FBPHealthNote(FBPKeyReader,YES,[@"đã gắn cử chỉ, chờ hai ngón, " stringByAppendingString:NSStringFromClass(window.class)]);
+}
+void FBPReaderTry(void) {
+    FBPReaderPage *page = [FBPReaderPage new];
+    page.part = FBPL(@"reader.sample");
+    page.modalPresentationStyle = UIModalPresentationPageSheet;
+    [FBPTopPage() presentViewController:page animated:YES completion:nil];
+}
+void FBPReaderStart(void) {
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserverForName:UIWindowDidBecomeKeyNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) { attach(note.object); }];
+    [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) if ([scene isKindOfClass:UIWindowScene.class]) for (UIWindow *window in ((UIWindowScene *)scene).windows) attach(window);
+        // Nothing on the screen tells of two fingers: said once.
+        static NSString *const told = @"FBPVToldFingers";
+        if (!FBPEnabled(FBPKeyReader) || [NSUserDefaults.standardUserDefaults boolForKey:told]) return;
+        static BOOL waiting;
+        if (waiting) return;
+        waiting = YES;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(14 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+            waiting = NO;
+            if (FBPLocked() || FBPViewerActive() || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+            [NSUserDefaults.standardUserDefaults setBool:YES forKey:told];
+            [FBPToastManager.shared showMessage:FBPL(@"reader.hint") success:YES];
+        });
     }];
 }
 

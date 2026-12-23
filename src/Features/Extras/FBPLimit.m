@@ -1,6 +1,7 @@
 // How long Facebook was open today, and a word when the time set for a day is over. Counted on this
 // phone only, while the app is in front.
 #import "FBPExtras.h"
+#import "FBPHealth.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import "FBPWallpaper.h"
@@ -61,7 +62,7 @@ void FBPLimitStart(void) {
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) { if (since <= 0) since = CACurrentMediaTime(); }];
     [center addObserverForName:UIApplicationWillResignActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) { keep(); since = 0; }];
-    NSTimer *clock = [NSTimer timerWithTimeInterval:20 repeats:YES block:^(__unused NSTimer *t) { if (since > 0) { keep(); check(); } }];
+    NSTimer *clock = [NSTimer timerWithTimeInterval:20 repeats:YES block:^(__unused NSTimer *t) { if (since > 0) { keep(); check(); FBPHealthNote(FBPKeyLimit,YES,@"đang đếm thời gian"); } }];
     clock.tolerance = 5;
     [NSRunLoop.mainRunLoop addTimer:clock forMode:NSRunLoopCommonModes];
 }

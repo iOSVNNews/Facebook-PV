@@ -19,8 +19,13 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.53
+## Mới nhất: 1.2.54
 
+- **Mục "Tiện ích" lên đầu trang cài đặt.** Ở 1.2.53 nó nằm tận cuối nên khó thấy.
+- **Tiện ích thấy được ngay:** thêm nút thử tuyết rơi, thử chép và dịch, thử màn khoá Face ID. Tuyết không còn biến mất khi vừa chạm lướt, bông to hơn. Câu mẫu có sẵn 4 câu. App nhắc một lần về cử chỉ giữ hai ngón.
+- **Trang "Kiểm tra tính năng"** trong Gỡ lỗi: tính năng nào chạy, lỗi vì sao, chưa gặp hay đang tắt. Bảng này nằm ngay đầu nhật ký xuất ra, kèm lần văng app gần nhất.
+- **Bảng menu "..." của bài viết** có kính mờ, không còn chữ phía sau xuyên qua, hai khối lựa chọn hết xám đặc.
+- **Icon của người xem tin** không còn bay ra ở bảng tin.
 - **Mục "Tiện ích" mới** gom tám tính năng dưới đây.
 - **Chế độ nhẹ:** tự dừng video nền và hiệu ứng khi pin yếu hoặc đang tiết kiệm pin, máy nóng thì tắt cả kính. Có thể luôn bật hoặc tắt.
 - **Giao diện theo mùa:** gần Noel và Tết tự đổi bộ cảm xúc, tuyết hoặc cánh hoa rơi vài giây khi mở app. Bạn chọn bộ khác thì mod theo bạn, hết mùa trở về bộ cũ.

@@ -24,6 +24,7 @@
 #import "FBPPeople.h"
 #import "FBPWallpaper.h"
 #import "FBPExtras.h"
+#import "FBPHealth.h"
 #import "FBPFaces.h"
 #import "FBPLanguageController.h"
 #import "FBPUpdateChecker.h"
@@ -104,6 +105,10 @@ static NSString *const kActionLimit       = @"limit";
 static NSString *const kActionSaved       = @"saved";
 static NSString *const kActionPhrases     = @"phrases";
 static NSString *const kActionBook        = @"book";
+static NSString *const kActionHealth      = @"health";
+static NSString *const kActionTrySnow     = @"try.snow";
+static NSString *const kActionTryReader   = @"try.reader";
+static NSString *const kActionTryLock     = @"try.lock";
 static NSString *const kActionSuspend     = @"suspend";
 static NSString *const kActionLanguage    = @"language";
 static NSString *const kActionCheckUpdate = @"checkUpdate";
@@ -1136,6 +1141,12 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
         ]},
         @{ kRowTitle : FBPL(@"cat.extras.title"), kRowDesc : FBPL(@"cat.extras.summary"),
            kRowIcon : @"wand.and.stars", kRowCategory : @[
+            FBPSection(FBPL(@"footer.try"), @[
+                FBPActionRow(kActionTrySnow, FBPL(@"try.snow"), nil, @"snowflake", NO),
+                FBPActionRow(kActionTryReader, FBPL(@"try.reader"), nil, @"character.bubble", NO),
+                FBPActionRow(kActionTryLock, FBPL(@"try.lock"), nil, @"faceid", NO),
+                FBPActionRow(kActionHealth, FBPL(@"row.health.title"), nil, @"stethoscope", NO),
+            ]),
             FBPSection(nil, @[
                 FBPChoiceRow(kActionLight, @"light", @"leaf.fill"),
                 FBPChoiceRow(kActionSeason, @"season", @"snowflake"),
@@ -1240,6 +1251,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPInfoRow(FBPL(@"logs.recordedlines"),
                            [NSString stringWithFormat:@"%lu", (unsigned long)FBPLogLineCount()],
                            @"doc.text", nil),
+                FBPActionRow(kActionHealth, FBPL(@"row.health.title"), FBPL(@"row.health.desc"), @"stethoscope", NO),
                 FBPSwitchRow(FBPKeyLogsKeep, FBPL(@"row.logskeep.title"),
                              FBPL(@"row.logskeep.desc"), @"tray.full.fill"),
 #if FBP_DIAG
@@ -1284,6 +1296,7 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         order = @[
+            @"wand.and.stars",       // light mode, seasons, lock, reading
             @"ads",                  // what the feed shows you
             @"reels",
             @"incognito",            // stories
@@ -1307,6 +1320,122 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         return left < right ? NSOrderedAscending : NSOrderedDescending;
     }];
 }
+
+#pragma mark - What works
+
+@interface FBPHealthController : UITableViewController
+@end
+
+// What a trace point tells of which switch. The others are known by their hooks asking for them.
+static NSDictionary<NSString *, NSString *> *FBPHealthMarks(void) {
+    static NSDictionary *marks;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ marks = @{
+        FBPKeyNoAds:@"ads.", FBPKeyNoRecs:@"feed.recommendation", FBPKeyNoAILabels:@"feed.aiPost.unitDropped", FBPKeyNoSeenPosts:@"feed.seenPosts.modelDropped",
+        FBPKeyNoThreads:@"feed.quickPromotion.threadsDropped", FBPKeyNoStories:@"feed.discoverUnit.storiesDropped", FBPKeyNoMainStories:@"story.FBSnacksTrayCollectionComponent.refused",
+        FBPKeyNoSurveys:@"feed.storyBumper.", FBPKeyNoStoryPYMK:@"feed.storyBucket.suggestionDropped", FBPKeyNoCommentProductBanner:@"comments.FBCommentStreamRootComponentModel.",
+        FBPKeyNoCommentEmojiBar:@"comments.FBStaticEmojiBannerController.", FBPKeyNoVisitHistory:@"history.", FBPKeyNoSearchHistory:@"history.", FBPKeyHDPhotos:@"upload.photo.raisedToHD",
+        FBPKeyNoAppUpdate:@"promotion.appUpgrade", FBPKeyDisableHDR:@"hdr.", FBPKeyOLED:@"oled.", FBPKeyLinksInSafari:@"links.", FBPKeyNoTelemetry:@"telemetry.",
+        FBPKeyNoWatchHistory:@"privacy.FBShortsSeenStateMutator.", FBPKeyReelsAutoScroll:@"reels.autoscroll.", FBPKeyReelsCinema:@"reels.cinema.", FBPKeyReelsKeepSpeed:@"reels.speed.",
+        FBPKeyReelsDownloaderEnabled:@"downloads.reels.", FBPKeyStoryDownloaderEnabled:@"downloads.story.", FBPKeyAnonymousStories:@"story.FBSnacksUnifiedSeenStateMutator.",
+        FBPKeyNoAutoNext:@"story.FBSnacksBucketViewController.mediaViewDidPlayToEnd", FBPKeyNotifFlatList:@"notif.list.unfolded", FBPKeyNotifNewestFirst:@"notif.list.sorted",
+        FBPKeyBlockCalls:@"calls.", FBPKeyOwnSeal:@"profile.own.nameDressed", FBPKeyOwnColour:@"profile.own.nameDressed", FBPKeyKeepFeedPosition:@"feed.FBFeedRestoreManager.",
+        FBPKeyNoAutoRefresh:@"feed.FBFeedHeadLoadDecisionManager.", FBPKeyFeedLike:@"confirm.",
+    }; });
+    return marks;
+}
+// Four groups: broken, at work, on but not met yet, off. Each entry is a name and what is known.
+static NSArray<NSArray<NSArray<NSString *> *> *> *FBPHealthGroups(void) {
+    NSMutableArray *broken = [NSMutableArray array], *works = [NSMutableArray array], *waits = [NSMutableArray array], *off = [NSMutableArray array];
+    NSDictionary *good = FBPHealthNotes(YES), *bad = FBPHealthNotes(NO);
+    NSArray<NSString *> *fires = FBPHealthFires();
+    NSMutableSet *done = [NSMutableSet set];
+    void (^add)(NSString *, NSString *, BOOL) = ^(NSString *name, NSString *key, BOOL on) {
+        if (!name.length || [done containsObject:key]) return;
+        [done addObject:key];
+        NSArray *yes = good[key], *no = bad[key];
+        // The last word counts: what failed once and worked since is well again.
+        if (no && (!yes || [no[1] doubleValue] > [yes[1] doubleValue])) { [broken addObject:@[name, no[0]]]; return; }
+        if (!on) { [off addObject:@[name, @""]]; return; }
+        if (yes) { [works addObject:@[name, yes[0]]]; return; }
+        NSString *mark = FBPHealthMarks()[key];
+        BOOL hit = NO;
+        if (mark) for (NSString *fire in fires) if ([fire hasPrefix:mark]) hit = YES;
+        unsigned asked = FBPHealthCount(key);
+        if (hit) [works addObject:@[name, asked ? [NSString stringWithFormat:FBPL(@"health.acted.times"), asked] : FBPL(@"health.acted")]];
+        else if (asked) [works addObject:@[name, [NSString stringWithFormat:FBPL(@"health.asked"), asked]]];
+        else [waits addObject:@[name, FBPL(@"health.waits")]];
+    };
+    add(FBPL(@"row.light.title"), kActionLight, ![[FBPPrefs.shared stringForKey:kActionLight] isEqualToString:@"off"]);
+    add(FBPL(@"row.season.title"), kActionSeason, ![[FBPPrefs.shared stringForKey:kActionSeason] isEqualToString:@"off"]);
+    add(FBPL(@"row.lock.title"), kActionLock, ![[FBPPrefs.shared stringForKey:kActionLock] isEqualToString:@"off"]);
+    add(FBPL(@"row.limit.title"), FBPKeyLimit, YES);
+    add(FBPL(@"row.reader.title"), FBPKeyReader, FBPEnabled(FBPKeyReader));
+    add(FBPL(@"health.translate"), @"extras.translate", FBPEnabled(FBPKeyReader));
+    add(FBPL(@"health.ocr"), @"extras.ocr", FBPEnabled(FBPKeyReader));
+    add(FBPL(@"row.saved.title"), @"extras.saved", YES);
+    add(FBPL(@"row.phrases.title"), FBPKeyPhrases, FBPPhrases().count > 0);
+    add(FBPL(@"row.book.title"), FBPKeyBook, FBPEnabled(FBPKeyBook));
+    for (NSDictionary *category in FBPCategories())
+        for (NSDictionary *section in category[kRowCategory])
+            for (NSDictionary *row in section[kSecRows])
+                if ([row[kRowType] isEqualToString:kTypeSwitch]) add(row[kRowTitle], row[kRowKey], FBPEnabled(row[kRowKey]));
+    return @[broken, works, waits, off];
+}
+NSString *FBPHealthText(void) {
+    FBPHealthQuiet(YES);
+    NSArray *groups = FBPHealthGroups();
+    NSArray *names = @[@"health.broken", @"health.works", @"health.waiting", @"health.off"];
+    NSMutableString *text = [NSMutableString stringWithFormat:@"=== Kiểm tra tính năng · bản %@ · %.0f phút từ lúc mở app ===\n", FBP_VERSION, FBPHealthMinutes()];
+    NSString *crash = FBPHealthCrash();
+    [text appendFormat:@"Lần văng gần nhất: %@\n", crash ?: @"chưa ghi nhận"];
+    for (NSUInteger i = 0; i < groups.count; i++) {
+        [text appendFormat:@"\n%@ (%lu)\n", FBPL(names[i]), (unsigned long)[groups[i] count]];
+        for (NSArray<NSString *> *one in groups[i]) [text appendFormat:@"  %@ %@%@%@\n", @[@"✗", @"✓", @"·", @"–"][i], one[0], one[1].length ? @" · " : @"", FBPLogScrub(one[1])];
+    }
+    [text appendString:@"\n"];
+    return text;
+}
+@implementation FBPHealthController {
+    NSArray<NSArray<NSArray<NSString *> *> *> *_groups;
+}
+- (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    _groups = FBPHealthGroups();
+    self.title = FBPL(@"row.health.title");
+    self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
+    self.view.tintColor = FBPTintColor();
+    self.tableView.backgroundColor = FBPPanelColor();
+    self.tableView.rowHeight = UITableViewAutomaticDimension; self.tableView.estimatedRowHeight = 64;
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction target:self action:@selector(send:)];
+}
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; FBPStyleSettingsTable(self.tableView); }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)table { return (NSInteger)_groups.count; }
+- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return (NSInteger)_groups[section].count; }
+- (NSString *)tableView:(UITableView *)table titleForHeaderInSection:(NSInteger)section {
+    return [NSString stringWithFormat:@"%@ (%lu)", FBPL((@[@"health.broken", @"health.works", @"health.waiting", @"health.off"][section])), (unsigned long)_groups[section].count];
+}
+- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { return section == 0 && !_groups[0].count ? FBPL(@"health.none") : section == 2 ? FBPL(@"health.note") : nil; }
+- (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
+    UITableViewCell *cell = [table dequeueReusableCellWithIdentifier:@"row"] ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"row"];
+    NSArray<NSString *> *one = _groups[path.section][path.row];
+    cell.backgroundColor = FBPCardColor(); cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    cell.textLabel.font = FBPFont(18, UIFontWeightSemibold); cell.textLabel.textColor = path.section == 3 ? UIColor.secondaryLabelColor : UIColor.labelColor; cell.textLabel.numberOfLines = 0;
+    cell.detailTextLabel.font = FBPFont(15, UIFontWeightRegular); cell.detailTextLabel.textColor = UIColor.secondaryLabelColor; cell.detailTextLabel.numberOfLines = 0;
+    cell.textLabel.text = one[0]; cell.detailTextLabel.text = one[1].length ? one[1] : nil;
+    cell.imageView.image = [UIImage fbp_symbolNamed:@[@"xmark.circle.fill", @"checkmark.circle.fill", @"clock", @"minus.circle"][path.section] size:22];
+    cell.imageView.tintColor = @[UIColor.systemRedColor, UIColor.systemGreenColor, UIColor.systemYellowColor, UIColor.tertiaryLabelColor][path.section];
+    return cell;
+}
+- (void)tableView:(UITableView *)table willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)path { FBPStyleSettingsRow(cell); }
+- (void)send:(UIBarButtonItem *)from {
+    UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[FBPHealthText()] applicationActivities:nil];
+    sheet.popoverPresentationController.barButtonItem = from;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+@end
 
 #pragma mark - Category detail page
 
@@ -1390,6 +1519,14 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         [FBPUpdateChecker checkManuallyFromViewController:self];
     } else if ([action isEqualToString:kActionLight] || [action isEqualToString:kActionSeason] || [action isEqualToString:kActionLock]) {
         [self choose:action titled:row[kRowTitle] from:[tableView cellForRowAtIndexPath:indexPath]];
+    } else if ([action isEqualToString:kActionTrySnow]) {
+        FBPSeasonTry();
+    } else if ([action isEqualToString:kActionTryReader]) {
+        FBPReaderTry();
+    } else if ([action isEqualToString:kActionTryLock]) {
+        FBPLockTry();
+    } else if ([action isEqualToString:kActionHealth]) {
+        [self.navigationController pushViewController:[FBPHealthController new] animated:YES];
     } else if ([action isEqualToString:kActionLimit]) {
         [self.navigationController pushViewController:[FBPLimitController new] animated:YES];
     } else if ([action isEqualToString:kActionSaved]) {
@@ -1817,6 +1954,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
 }
 
 - (void)dealloc {
+    FBPHealthQuiet(NO);                                          // however the page went away, the hooks are counted again
     [_search removeFromSuperview];
 }
 
@@ -1871,6 +2009,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
 }
 
 - (void)viewWillAppear:(BOOL)animated {
+    FBPHealthQuiet(YES);
     [super viewWillAppear:animated];
     [self installSearchBar];
     _search.hidden = NO;
@@ -1913,8 +2052,11 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
     NSString *osTitle = [NSString stringWithFormat:FBPL(@"info.osVersion"), osName];
     NSString *osVersion = UIDevice.currentDevice.systemVersion ?: @"";
 
-    _sectionTitles = @[FBPL(@"menu.quick"), FBPL(@"menu.features"), FBPL(@"menu.about"), @""];
+    _sectionTitles = @[FBPL(@"menu.new"), FBPL(@"menu.quick"), FBPL(@"menu.features"), FBPL(@"menu.about"), @""];
+    NSMutableArray *fresh = [NSMutableArray array];                    // on the front page as a row of its own
+    for (NSDictionary *row in categoryRows) if ([row[kRowIcon] isEqualToString:@"wand.and.stars"]) [fresh addObject:row];
     _sections = @[
+        fresh,
         // Facebook VN: the switches people reach for most, right on the front page.
         @[
             FBPSwitchRow(FBPKeyNoAds, FBPL(@"row.noads.title"), nil, @"nosign"),
@@ -2125,6 +2267,7 @@ static UIView *FBPBrandHeaderView(CGFloat width) {
     // Paint the container black up front so the panel slides in already-dark —
     // otherwise the cards appear a frame before the background fills in.
     navigation.view.backgroundColor = FBPPanelColor();
+    FBPHealthQuiet(YES);
     [host presentViewController:navigation animated:YES completion:nil];
 }
 

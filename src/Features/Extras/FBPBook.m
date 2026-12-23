@@ -7,6 +7,7 @@
 // model with owningProfile; a row is laid out as a name with the identifier comment-author-name
 // and the words right under it, at the same left edge.
 #import "FBPExtras.h"
+#import "FBPHealth.h"
 #import "FBPField.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
@@ -53,8 +54,8 @@ void FBPBookModel(id model) {
     id feedback = FBPField(model,@"feedbackFromListeningController"), owner = FBPField(feedback,@"owningProfile");
     id who = FBPField(owner,@"graphQLID") ?: FBPField(owner,@"id"), mark = FBPField(feedback,@"graphQLID") ?: FBPField(feedback,@"id");
     BOOL mine = [who isKindOfClass:NSString.class] && [me isKindOfClass:NSString.class] && [who isEqual:me];
-    static int told;
-    if (told++ < 6) FBPTraceLine(@"sổ bình luận: %@, chủ bài %@, %@",feedback ? NSStringFromClass([feedback class]) : @"không có dữ liệu",who ? @"đọc được" : @"không đọc được",mine ? @"bài của mình" : @"không ghi");
+    if (!who) FBPHealthNote(FBPKeyBook,NO,feedback ? [@"không đọc được chủ bài ở " stringByAppendingString:NSStringFromClass([feedback class])] : @"trang bình luận không có dữ liệu bài");
+    else FBPHealthNote(FBPKeyBook,YES,mine ? @"đang xem bài của mình" : @"bài của người khác, không ghi");
     @synchronized (NSURL.class) { post = mine ? ([mark isKindOfClass:NSString.class] ? [mark copy] : @"?") : nil; }
 }
 
@@ -93,6 +94,7 @@ static void readRows(UIView *root) {
         row[@"last"] = @(time);
     }
     if (!names.count) return;
+    FBPHealthNote(FBPKeyBook,YES,[NSString stringWithFormat:@"trong sổ có %lu bình luận",(unsigned long)book.count]);
     opened[now] = @(time);
     static BOOL waiting;
     if (waiting) return;

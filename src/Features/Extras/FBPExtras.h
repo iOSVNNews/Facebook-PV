@@ -20,13 +20,15 @@ void FBPLightStart(void);
 NSString *FBPSeason(void);
 void FBPSeasonOverruled(void);                   // other faces were picked meanwhile
 void FBPSeasonStart(void);
-void FBPSeasonScrolling(void);                   // a list moves: the snow is gone
+void FBPSeasonTry(void);                         // shown at once, whatever the date
 void FBPLockStart(void);
 BOOL FBPLocked(void);
 void FBPLockChoose(NSString *value, dispatch_block_t done);      // asks for the face first
+void FBPLockTry(void);                           // the cover, once
 void FBPLimitStart(void);
 double FBPUsed(NSInteger daysAgo);               // seconds
 void FBPReaderStart(void);
+void FBPReaderTry(void);                         // its page, with a few words of its own
 NSArray<NSString *> *FBPPhrases(void);
 void FBPBookModel(id model);                     // comments of a post are about to be shown
 void FBPBookRows(UIViewController *page);        // a row of them has come up

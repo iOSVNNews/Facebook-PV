@@ -12,6 +12,8 @@ NSArray<NSString *> *FBPPhrases(void) {
     id read = kept.length ? [NSJSONSerialization JSONObjectWithData:[kept dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
     NSMutableArray *list = [NSMutableArray array];
     if ([read isKindOfClass:NSArray.class]) for (id one in read) if ([one isKindOfClass:NSString.class] && [one length]) [list addObject:one];
+    // A few to begin with. Who deletes them all has an empty list, which is something else than none.
+    if (!kept.length) [list addObjectsFromArray:[FBPL(@"phrases.samples") componentsSeparatedByString:@"|"]];
     lastKept = [kept copy]; last = [list copy];
     return last;
 }
@@ -76,7 +78,7 @@ NSArray<NSString *> *FBPPhrases(void) {
 }
 - (void)tableView:(UITableView *)table willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)path { FBPStyleSettingsRow(cell); }
 - (void)keep {
-    NSData *data = _list.count ? [NSJSONSerialization dataWithJSONObject:_list options:0 error:nil] : nil;
+    NSData *data = [NSJSONSerialization dataWithJSONObject:_list options:0 error:nil];
     [FBPPrefs.shared setString:data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil forKey:FBPKeyPhrases];
     [FBPPrefs.shared commit];
     [self.tableView reloadData];

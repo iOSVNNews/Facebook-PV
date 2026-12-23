@@ -64,6 +64,8 @@ void FBPComposerLaidOut(UIView *composer);
 void FBPRefreshLayout(UIView *control);
 // A sheet, popover, dialog or toast that lives outside the screens.
 void FBPFloatingLayout(UIView *view);
+// The plate of a sheet of choices, each time it is laid out.
+void FBPSheetLayout(UIView *plate);
 BOOL FBPSurfaceGlass(void);
 void FBPNoteBubble(UIView *bubble);
 void FBPDockedBar(UIView *bar);

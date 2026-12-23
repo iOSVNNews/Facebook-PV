@@ -1,4 +1,5 @@
 #import "FBPTrace.h"
+#import "FBPHealth.h"
 
 #import <fcntl.h>
 #import <os/lock.h>
@@ -679,6 +680,7 @@ void FBPDiagFail(NSString *feature, NSString *format, ...) {
 
 void FBPTraceDidFire(const char *name) {
     if (!name) return;
+    FBPHealthFired(@(name));
     FBPLogRecord(YES, @"fire", @(name));
 }
 
@@ -865,7 +867,8 @@ NSURL *_Nullable FBPLogWriteExportFile(void) {
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
 
     NSError *error = nil;
-    BOOL ok = [FBPLogExportText() writeToFile:path atomically:YES
+    // First what works and what does not, then how it came to it.
+    BOOL ok = [[FBPHealthText() stringByAppendingString:FBPLogExportText()] writeToFile:path atomically:YES
                                      encoding:NSUTF8StringEncoding error:&error];
     if (!ok) {
         os_log(FBPTraceLog(), "log export failed %{public}s",

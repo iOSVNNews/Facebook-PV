@@ -820,7 +820,10 @@ void FBPStoryTapped(UIView *view) {
         BOOL crowd = ofCrowd(view), finger = fingered(view), early = CACurrentMediaTime() - activeSince < 10;
         static int told;
         if (told++ < 30) FBPTraceLine(@"tin: hoạt ảnh thả cảm xúc, %@%@%@",crowd ? @"của người xem" : @"của mình",finger ? @", có chạm" : @", tự chạy",early ? @", app vừa mở" : @"");
-        if (crowd ? early : !finger) return;
+        // Facebook plays the viewers' answers wherever a story of one's own is drawn, the feed too.
+        BOOL viewer = NO;
+        for (UIResponder *r = view; r && !viewer; r = r.nextResponder) viewer = [r isKindOfClass:UIViewController.class] && [NSStringFromClass(r.class) containsString:@"FBSnacks"];
+        if (crowd ? early || !viewer : !finger) return;
     }
     UIWindow *window = view.window;
     if (!window) return;

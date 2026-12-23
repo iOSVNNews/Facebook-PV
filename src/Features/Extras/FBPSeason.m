@@ -1,6 +1,7 @@
 // Christmas and Tet: the faces of the season stand in for the chosen ones, and for a few seconds
 // after the app is opened snow or petals come down. What was chosen is back when it is over.
 #import "FBPExtras.h"
+#import "FBPHealth.h"
 #import "FBPPrefs.h"
 #import "FBPFaces.h"
 #import "FBPResources.h"
@@ -53,19 +54,27 @@ void FBPSeasonOverruled(void) {
 #pragma mark - What comes down
 
 static __weak UIView *sky;
-void FBPSeasonScrolling(void) {
+static void clearSky(void) {
     UIView *now = sky;
     if (!now) return;
     sky = nil;
     [UIView animateWithDuration:.35 animations:^{ now.alpha = 0; } completion:^(__unused BOOL done) { [now removeFromSuperview]; }];
 }
 static double between(double low, double high) { return low + (high - low) * arc4random_uniform(10001) / 10000.; }
-static void comeDown(void) {
-    NSString *set = FBPSeason();
-    if (!set || sky || FBPLight() || FBPLocked() || FBPViewerActive() || UIAccessibilityIsReduceMotionEnabled() || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+// NO: it cannot be now, and is worth another try a little later. Asked for by hand, it always comes.
+static BOOL comeDown(NSString *wanted) {
+    NSString *set = wanted ?: FBPSeason();
+    if (!set || sky) return YES;
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return NO;
+    if (!wanted) {
+        if (UIAccessibilityIsReduceMotionEnabled()) { FBPHealthNote(FBPKeySeason,YES,@"không rơi vì máy bật Giảm chuyển động"); return YES; }
+        if (FBPLight()) { FBPHealthNote(FBPKeySeason,YES,@"không rơi vì đang ở chế độ nhẹ"); return YES; }
+        if (FBPLocked() || FBPViewerActive()) return NO;
+    }
     UIWindow *window = [FBPToastWindow appKeyWindow];
     UIImage *flake = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:[NSString stringWithFormat:@"face_%@_prop@3x",set] ofType:@"png"] ?: @""];
-    if (!window || !flake) return;
+    if (!window || !flake) { FBPHealthNote(FBPKeySeason,NO,window ? @"thiếu hình tuyết hoặc cánh hoa" : @"không thấy cửa sổ app"); return NO; }
+    FBPHealthNote(FBPKeySeason,YES,[NSString stringWithFormat:@"bộ %@, đã rơi",set]);
     UIView *view = [[UIView alloc] initWithFrame:window.bounds];
     view.userInteractionEnabled = NO; view.accessibilityElementsHidden = YES;
     [window addSubview:view];
@@ -73,9 +82,9 @@ static void comeDown(void) {
     CGSize screen = window.bounds.size;
     CFTimeInterval now = [view.layer convertTime:CACurrentMediaTime() fromLayer:nil];
     double last = 0;
-    for (int i = 0; i < 22; i++) {
+    for (int i = 0; i < 30; i++) {
         CALayer *one = [CALayer layer];
-        CGFloat side = between(9,22), x = between(0,screen.width), sway = between(14,44) * (i % 2 ? 1 : -1);
+        CGFloat side = between(14,30), x = between(0,screen.width), sway = between(14,44) * (i % 2 ? 1 : -1);
         one.contents = (id)flake.CGImage; one.minificationFilter = kCAFilterTrilinear; one.bounds = CGRectMake(0,0,side,side); one.opacity = 0;
         [view.layer addSublayer:one];
         UIBezierPath *way = [UIBezierPath bezierPath];
@@ -87,19 +96,24 @@ static void comeDown(void) {
         see.values = @[@0,@.95,@.95,@0]; see.keyTimes = @[@0,@.08,@.8,@1];
         CAAnimationGroup *all = [CAAnimationGroup animation];
         all.animations = @[fall,turn,see];
-        all.duration = between(5.5,8.5); double wait = between(0,3.5); all.beginTime = now + wait;
+        all.duration = between(5.5,8.5); double wait = between(0,6); all.beginTime = now + wait;
         if (@available(iOS 15.0, *)) all.preferredFrameRateRange = CAFrameRateRangeMake(15,30,30);
         [one addAnimation:all forKey:@"fall"];
         last = MAX(last,wait + all.duration);
     }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)((last + .2) * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ [view removeFromSuperview]; });
+    return YES;
 }
+static void soon(int tries) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(2.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ if (!comeDown(nil) && tries > 0) soon(tries - 1); });
+}
+void FBPSeasonTry(void) { comeDown(FBPSeason() ?: @"13"); }
 void FBPSeasonStart(void) {
     static CFTimeInterval before;
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
         if (!FBPSeason() || (before > 0 && CACurrentMediaTime() - before < 600)) return;
         before = CACurrentMediaTime();
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(2.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ comeDown(); });
+        soon(8);
     }];
     __block NSString *mode = [FBPPrefs.shared stringForKey:FBPKeySeason];
     [NSNotificationCenter.defaultCenter addObserverForName:FBPSettingsDidChangeNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
@@ -107,7 +121,7 @@ void FBPSeasonStart(void) {
         if ([next isEqual:mode]) return;
         mode = next;
         [FBPPrefs.shared setString:nil forKey:FBPKeySeasonSkip];
-        FBPSeasonScrolling();
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ comeDown(); });      // a look at it
+        clearSky();
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ NSString *set = FBPSeason(); if (set) comeDown(set); });      // a look at it
     }];
 }

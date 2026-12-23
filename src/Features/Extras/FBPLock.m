@@ -1,6 +1,7 @@
 // Facebook behind Face ID. The cover is a window of its own over everything, there before iOS takes
 // its picture for the app switcher. The phone's passcode works where the face does not.
 #import "FBPExtras.h"
+#import "FBPHealth.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import "FBPToast.h"
@@ -25,10 +26,10 @@ static NSInteger delay(void) {                    // below zero: no lock
 static void prove(NSString *why, void (^done)(BOOL yes, BOOL able)) {
     if (asking) return;
     LAContext *lock = [LAContext new];
-    if (![lock canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:nil]) { done(NO,NO); return; }
+    if (![lock canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:nil]) { FBPHealthNote(FBPKeyLock,NO,@"máy chưa đặt mật mã"); done(NO,NO); return; }
     asking = YES;
-    [lock evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:why reply:^(BOOL yes, __unused NSError *error) {
-        dispatch_async(dispatch_get_main_queue(),^{ asking = NO; answered = clockNow(); done(yes,YES); });
+    [lock evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:why reply:^(BOOL yes, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(),^{ asking = NO; answered = clockNow(); FBPHealthNote(FBPKeyLock,YES,yes ? @"đã mở đúng" : [NSString stringWithFormat:@"chưa mở, mã %ld",(long)error.code]); done(yes,YES); });
     }];
 }
 static void unlock(void) {
@@ -75,7 +76,7 @@ static void hide(void) {                          // everything behind the cover
     if (cover) return;
     UIWindowScene *scene = nil;
     for (UIScene *one in UIApplication.sharedApplication.connectedScenes) if ([one isKindOfClass:UIWindowScene.class] && (!scene || one.activationState == UISceneActivationStateForegroundActive)) scene = (UIWindowScene *)one;
-    if (!scene) return;
+    if (!scene) { FBPHealthNote(FBPKeyLock,NO,@"chưa có cửa sổ để che"); return; }
     for (UIWindow *w in scene.windows) [w endEditing:YES];
     cover = [[UIWindow alloc] initWithWindowScene:scene];
     cover.windowLevel = UIWindowLevelAlert + 500;
@@ -93,6 +94,7 @@ static void arrive(void) {
     // Closing the question makes the app active again: asking at once would never end. The button is there.
     if (clockNow() - answered > 1.5) ask();
 }
+void FBPLockTry(void) { shut = YES; hide(); ask(); }
 void FBPLockStart(void) {
     shut = delay() >= 0;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
