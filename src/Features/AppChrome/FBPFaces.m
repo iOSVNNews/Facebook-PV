@@ -36,7 +36,12 @@ static NSString *stone(void) {
     NSInteger n = [FBPPrefs.shared stringForKey:FBPFacesGem].integerValue;
     return n >= 1 && n <= kStones ? [NSString stringWithFormat:@"gem%ld",(long)n] : nil;
 }
+// The heart of the set of stones is the stone itself, the one that was chosen.
+static NSString *drawnAs(NSString *name) {
+    return [name hasPrefix:@"11_love"] ? [name stringByReplacingCharactersInRange:NSMakeRange(0,2) withString:stone() ?: @"gem1"] : name;
+}
 static UIImage *art(NSString *name) {
+    name = drawnAs(name);
     static NSCache<NSString *,UIImage *> *kept; static dispatch_once_t once;
     dispatch_once(&once,^{ kept = [NSCache new]; kept.countLimit = 32; });
     UIImage *image = [kept objectForKey:name];
@@ -51,6 +56,7 @@ static UIImage *art(NSString *name) {
 // A cut stone rocks in place, and the light runs from face to face: sixteen pictures of it, traced
 // one by one, in a sheet of four by four. Nil where a face has none and stands still.
 static NSArray *turning(NSString *name) {
+    name = drawnAs(name);
     static NSCache<NSString *,NSArray *> *kept; static dispatch_once_t once;
     dispatch_once(&once,^{ kept = [NSCache new]; kept.countLimit = 9; });
     NSArray *frames = [kept objectForKey:name];
@@ -354,7 +360,7 @@ static BOOL dress(CALayer *host, NSString *name) {
         mine.base.contents = own ? own.frames.firstObject : (id)base.CGImage; mine.part.contents = (id)part.CGImage;
         for (CALayer *l in @[mine.base,mine.part]) { l.contentsGravity = kCAGravityResizeAspect; l.minificationFilter = kCAFilterTrilinear; [mine addSublayer:l]; }
         objc_setAssociatedObject(host,&mineKey,mine,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if ([set hasPrefix:@"gem"]) {
+        if ([set hasPrefix:@"gem"] || [name isEqual:@"11_love"]) {
             if (!UIAccessibilityIsReduceMotionEnabled()) [mine addAnimation:move(@"transform.scale",@[@1,@1.09,@1,@1.06,@1,@1],1.5) forKey:@"a"];
         }
         else if (!own) enliven(mine,face,side);

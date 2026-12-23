@@ -2,6 +2,10 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.45
+
+- **Bộ Kim cương:** cảm xúc tim giờ là nguyên viên tim, bỏ quả bóng hồng bọc ngoài, và theo mẫu tim bạn chọn.
+
 ## Bản 1.2.44
 
 - **Bộ cảm xúc số 11, Kim cương:** cả bảy cảm xúc là đá quý, xoay nhẹ và lấp lánh. Chọn ở trang Bộ cảm xúc.

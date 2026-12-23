@@ -19,8 +19,9 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.44
+## Mới nhất: 1.2.45
 
+- **Bộ Kim cương:** cảm xúc tim giờ là nguyên viên tim, bỏ quả bóng hồng bọc ngoài, và theo mẫu tim bạn chọn.
 - **Bộ cảm xúc số 11, Kim cương:** cả bảy cảm xúc là đá quý, xoay nhẹ và lấp lánh. Chọn ở trang Bộ cảm xúc.
 - **Tim kim cương ở tin chuyển động thật:** viên đá xoay, ánh sáng chạy qua từng mặt cắt. Có 6 mẫu, mẫu cũ là mặc định.
 - **Siêu tim:** thả tim ở tin hoặc bài viết thì tim bung ra bay khắp màn hình. Có công tắc riêng và chạm để xem thử.
