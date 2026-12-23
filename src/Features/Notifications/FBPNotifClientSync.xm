@@ -20,6 +20,7 @@
 #import <dlfcn.h>
 
 #import "FBPTrace.h"
+#import "FBPNotifBackground.h"
 #import "Header.h"
 
 @interface FBPClientSyncTrigger: NSObject
@@ -168,19 +169,11 @@ static void fbpAskNotificationListToRefresh(id loader) {
 /// alive holds the rows it had and no new ones, and no refresh of Facebook's
 /// own follows the push, so nothing is posted until the app is next opened.
 /// That is the gap this read closes, through fbpAskNotificationListToRefresh.
-static void fbpReadNotificationListOnPush(void) {
-	// Background only, and Inactive counts as in front: a cold launch is
-	// Inactive, not Active.
-	UIApplicationState state = UIApplication.sharedApplication.applicationState;
-	if (state != UIApplicationStateBackground) {
-		FBPDiag(@"notify", @"list read: app is not in the background (state=%ld)", (long)state);
-		return;
-	}
-
+static id fbpNotificationLoader(void) {
 	id session = gSession;
 	if (!fbpSessionIsUsable(session)) {
 		FBPDiag(@"notify", @"list read: no usable session yet");
-		return;
+		return nil;
 	}
 
 	static id (*serviceWithSession)(id);
@@ -195,20 +188,60 @@ static void fbpReadNotificationListOnPush(void) {
 		if (fbpNotifySeenOnceHere(@"list-read-exports")) {
 			FBPDiagFail(@"notify", @"list read: FBSharedFramework entry points not found");
 		}
-		return;
+		return nil;
 	}
 
 	@try {
 		id service = serviceWithSession(session);
 		id manager = service ? managerForService(service) : nil;
-		id loader = manager ? [manager valueForKey:@"_notificationsDataLoader"] : nil;
-		NSArray *rows = ((id (*)(id, SEL))objc_msgSend)(loader, @selector(notificationRows));
-		NSUInteger held = [rows isKindOfClass:NSArray.class] ? rows.count : 0;
+		return manager ? [manager valueForKey:@"_notificationsDataLoader"] : nil;
+	} @catch (NSException *exception) {
+		FBPDiagFail(@"notify", @"list read: threw %@", exception.name);
+		return nil;
+	}
+}
+
+static NSUInteger fbpRowsInHand(id loader) {
+	if (![loader respondsToSelector:@selector(notificationRows)]) return 0;
+	NSArray *rows = ((id (*)(id, SEL))objc_msgSend)(loader, @selector(notificationRows));
+	return [rows isKindOfClass:NSArray.class] ? rows.count : 0;
+}
+
+static void fbpReadNotificationListOnPush(void) {
+	// Background only, and Inactive counts as in front: a cold launch is
+	// Inactive, not Active.
+	UIApplicationState state = UIApplication.sharedApplication.applicationState;
+	if (state != UIApplicationStateBackground) {
+		FBPDiag(@"notify", @"list read: app is not in the background (state=%ld)", (long)state);
+		return;
+	}
+	FBPNotifCheckBegan();
+
+	@try {
+		id loader = fbpNotificationLoader();
+		if (!loader) return;
+		NSUInteger held = fbpRowsInHand(loader);
 		FBPDiag(@"notify", @"list read: %lu row(s) in hand when the push arrived",
 		        (unsigned long)held);
 		if (held > 0) fbpAskNotificationListToRefresh(loader);
 	} @catch (NSException *exception) {
 		FBPDiagFail(@"notify", @"list read: threw %@", exception.name);
+	}
+}
+
+// Without a push there is no refresh of Facebook's own to wait for, so an empty list is asked as
+// well: it has nothing to lose, and the cache on disk is left alone.
+BOOL FBPNotifAskList(void) {
+	if (!gRefreshAskable) return NO;
+	@try {
+		id loader = fbpNotificationLoader();
+		if (!loader) return NO;
+		FBPDiag(@"notify", @"background look: %lu row(s) in hand", (unsigned long)fbpRowsInHand(loader));
+		fbpAskNotificationListToRefresh(loader);
+		return YES;
+	} @catch (NSException *exception) {
+		FBPDiagFail(@"notify", @"background look: threw %@", exception.name);
+		return NO;
 	}
 }
 

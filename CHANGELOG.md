@@ -2,6 +2,12 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.38
+
+- **Thông báo khi Facebook ở nền không cần chờ thông báo đẩy.** Mỗi lần iOS cho Facebook chạy nền, mod tải danh sách thông báo và hiện những cái mới kể từ lúc bạn rời app. Nhiều quá thì hiện 5 cái mới nhất và một dòng đếm số còn lại. iOS chọn thời điểm nên có thể trễ, và vuốt tắt app thì ngừng.
+- **Trang Thông báo có mục "Làm mới trong nền":** báo iOS có đang tắt nó không và lần kiểm tra gần nhất.
+- **Bảng "ai đã thả cảm xúc" và bảng bình luận** có kính ở cả các dòng. Trước đây các dòng nạp sau vẫn xám đặc.
+
 ## Bản 1.2.37
 
 - **Hết cảnh hai nút like giống nhau ở hàng đếm.** Hình thứ nhất là "thích đặc biệt" (trả phí) của người khác, trước đây mod để nguyên nên trông trùng với nút like của bạn. Giờ nó có viền vàng và ngôi sao.

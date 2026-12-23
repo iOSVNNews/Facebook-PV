@@ -50,6 +50,8 @@
 #import <dlfcn.h>
 
 #import "FBPTrace.h"
+#import "FBPNotifBackground.h"
+#import "FBPResources.h"
 #import "Header.h"
 
 @interface FBPNotifText: NSObject
@@ -145,6 +147,14 @@ static BOOL fbpNotifyClaim(NSString *identifier) {
 		}
 		[store setObject:[updated copy] forKey:kFBPNotifyPostedKey];
 		return YES;
+	}
+}
+
+static BOOL fbpNotifyWasShown(NSString *identifier) {
+	@synchronized (fbpNotifyLock()) {
+		id stored = [[[NSUserDefaults alloc] initWithSuiteName:kFBPNotifySuite]
+		    objectForKey:kFBPNotifyPostedKey];
+		return [stored isKindOfClass:NSArray.class] && [stored containsObject:identifier];
 	}
 }
 
@@ -643,9 +653,12 @@ static void fbpNotifyConsiderRowsRetrying(id syncManager, NSString *source, BOOL
 		return;
 	}
 
-	// Fifteen minutes covers a delayed background wake without announcing history.
+	// Fifteen minutes covers a delayed background wake without announcing history. A look
+	// iOS allowed only hours later goes back to when the app was left.
 	NSTimeInterval now = NSDate.date.timeIntervalSince1970;
-	const NSTimeInterval window = 15 * 60;
+	const NSTimeInterval window = FBPNotifWindow();
+	const BOOL looking = FBPNotifChecking();
+	NSUInteger rest = 0;
 	NSUInteger considered = 0;
 
 	// Why each row was passed over, counted: every test below returns in
@@ -672,9 +685,21 @@ static void fbpNotifyConsiderRowsRetrying(id syncManager, NSString *source, BOOL
 			identifier = fbpNotifyIdentifier(notification, nil, sentence, NULL);
 		}
 
+		// After hours away there may be a page of them. The newest five are shown, the others
+		// counted in one line; each is claimed, so the next look does not bring it up again.
+		if (looking && considered >= 5) {
+			if (fbpNotifyClaim(identifier)) rest++;
+			continue;
+		}
+		if (looking && fbpNotifyWasShown(identifier)) continue;
 		considered++;
 		fbpNotifyPost(identifier, nil, sentence, source);
 	}
+	if (rest > 0) {
+		NSString *line = [NSString stringWithFormat:FBPL(@"notify.more"), (unsigned long)rest];
+		fbpNotifyPost([NSString stringWithFormat:@"more.%.0f", now], nil, line, source);
+	}
+	if ([source isEqualToString:@"list/network"]) FBPNotifCheckAnswered(considered + rest);
 
 	FBPDiag(@"notify", @"list: %@ · %lu row(s), %lu worth showing "
 	                   @"(unreadable %lu, older than the window %lu, already read %lu, "

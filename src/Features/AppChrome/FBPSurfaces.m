@@ -3679,7 +3679,29 @@ void FBPListDetached(UIScrollView *list) {
     objc_setAssociatedObject(list,&seenKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+// The rows of a sheet arrive after the sheet was laid out (who reacted, a list of comments), each
+// with the sheet's own solid grey. The glass behind them was there and never seen.
+static void sheetRows(UIScrollView *list) {
+    if (!realGlass() || !sweptFills || ![list respondsToSelector:@selector(visibleCells)]) return;
+    UIView *sheet = nil;
+    int up = 0;
+    for (UIView *v = list.superview; v && ![v isKindOfClass:UIWindow.class] && up < 9; v = v.superview, up++) {
+        UIView *pane = objc_getAssociatedObject(v,&pillKey);
+        if (pane && !pane.hidden && pane.superview && v.bounds.size.height > 200) { sheet = v; break; }
+    }
+    if (!sheet) return;
+    CGFloat width = sheet.bounds.size.width;
+    for (UIView *v = list; v && v != sheet; v = v.superview)
+        if (v.bounds.size.width >= .8 * width && pagePaint(v.backgroundColor,v)) paint(v,UIColor.clearColor);
+    for (UIView *cell in [(UITableView *)list visibleCells]) {
+        if (objc_getAssociatedObject(cell,&ownKey)) continue;
+        if (cell.bounds.size.width >= .8 * width && pagePaint(cell.backgroundColor,cell)) paint(cell,UIColor.clearColor);
+        clearCellConfiguration(cell);
+    }
+}
+
 void FBPListLayout(UIScrollView *list) {
+    if (list.window && glass && !FBPViewerActive() && !FBPIsSettingsTable(list)) sheetRows(list);
     if (!wallpaper || !list.window || FBPViewerActive() || FBPIsSettingsTable(list)) return;
     if (list.isDragging || list.isDecelerating) {
         lastScroll = CACurrentMediaTime();

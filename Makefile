@@ -106,6 +106,7 @@ FacebookPV_FILES = \
 	src/Features/Links/FBPLinkHooks.xm \
 	src/Features/Links/FBPLinkBridge.xm \
 	src/Features/Calls/FBPCallBlocker.xm \
+	src/Features/Notifications/FBPNotifBackground.xm \
 	src/Features/Notifications/FBPNotifClientSync.xm \
 	src/Features/Notifications/FBPLocalNotify.xm \
 	src/Features/Notifications/FBPNotifListOrder.xm \

@@ -592,3 +592,10 @@
 "people.fail.list" = "Facebook did not give the lists, try again later";
 "people.fail.version" = "The lists cannot be opened in this Facebook version";
 "people.fail.session" = "No signed-in account found. Open Facebook again and retry";
+"notify.more" = "And %lu more notifications";
+"notifydiag.background" = "Background Refresh";
+"notifydiag.background.off" = "Turned off";
+"notifydiag.background.offdetail" = "iOS has background refresh turned off for Facebook. Open Settings, General, Background App Refresh and turn Facebook on. Low Power Mode turns it off too.";
+"notifydiag.background.never" = "On, not checked yet";
+"notifydiag.background.last" = "On, last checked %@";
+"notifydiag.background.detail" = "Facebook sends its notifications without their text. Whenever iOS lets Facebook run in the background, the mod loads the notifications list and shows what is new. iOS picks the moment, so it can be late. After you swipe Facebook away, iOS stops running it until you open it again.";

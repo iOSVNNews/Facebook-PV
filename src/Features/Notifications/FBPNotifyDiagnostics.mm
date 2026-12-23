@@ -1,6 +1,7 @@
 // See FBPNotifyDiagnostics.h.
 
 #import "FBPNotifyDiagnostics.h"
+#import "FBPNotifBackground.h"
 
 #import <UIKit/UIKit.h>
 #import <UserNotifications/UserNotifications.h>
@@ -166,6 +167,25 @@ static NSString *FBPNotifyPushEnvironment(void) {
         gFBPNotifyAlertSetting = settings.alertSetting;
         gFBPNotifyAuthorizationKnown = YES;
     }];
+}
+
+/// With this off iOS neither hands the app a silent push in the background nor gives it a turn of
+/// its own, and a notification without text can only be seen by opening Facebook.
++ (FBPNotifyCheck *)backgroundCheck {
+    NSString *title = FBPL(@"notifydiag.background");
+    NSString *base = FBPL(@"notifydiag.background.detail");
+    BOOL on = UIApplication.sharedApplication.backgroundRefreshStatus == UIBackgroundRefreshStatusAvailable;
+    if (!on)
+        return FBPCheck(title, FBPL(@"notifydiag.background.off"), FBPNotifyStateFail,
+                        FBPDetail(base, FBPL(@"notifydiag.background.offdetail")));
+    NSDate *last = FBPNotifLastCheck();
+    NSString *value = FBPL(@"notifydiag.background.never");
+    if (last) {
+        NSDateFormatter *clock = [[NSDateFormatter alloc] init];
+        clock.dateFormat = @"HH:mm dd/MM";
+        value = [NSString stringWithFormat:FBPL(@"notifydiag.background.last"), [clock stringFromDate:last]];
+    }
+    return FBPCheck(title, value, FBPNotifyStatePass, base);
 }
 
 + (FBPNotifyCheck *)permissionCheck {
@@ -468,6 +488,7 @@ static NSString *FBPNotifyPushEnvironment(void) {
     [self refreshPermission];
     return @[
         [self permissionCheck],
+        [self backgroundCheck],
         [self bundleIdentifierCheck],
         [self signingCheck],
         [self extensionCheck],

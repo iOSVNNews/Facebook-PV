@@ -19,8 +19,11 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.37
+## Mới nhất: 1.2.38
 
+- **Thông báo khi Facebook ở nền không cần chờ thông báo đẩy.** Mỗi lần iOS cho Facebook chạy nền, mod tải danh sách thông báo và hiện những cái mới kể từ lúc bạn rời app. Nhiều quá thì hiện 5 cái mới nhất và một dòng đếm số còn lại. iOS chọn thời điểm nên có thể trễ, và vuốt tắt app thì ngừng.
+- **Trang Thông báo có mục "Làm mới trong nền":** báo iOS có đang tắt nó không và lần kiểm tra gần nhất.
+- **Bảng "ai đã thả cảm xúc" và bảng bình luận** có kính ở cả các dòng. Trước đây các dòng nạp sau vẫn xám đặc.
 - **Hết cảnh hai nút like giống nhau ở hàng đếm.** Hình thứ nhất là "thích đặc biệt" (trả phí) của người khác, trước đây mod để nguyên nên trông trùng với nút like của bạn. Giờ nó có viền vàng và ngôi sao.
 - **Nút Thích đổi sang biểu tượng của bạn ngay lúc bấm.** Trước đây Facebook chạy hiệu ứng của nó khoảng một giây rồi hình của mod mới hiện. Giờ hình của mod đứng ở đó từ đầu, hình cũ bị giấu cho tới khi Facebook đổi xong.
 - **Phân tích tài khoản** (mục Tài khoản): ai không theo dõi lại, ai theo dõi bạn, ai không còn là bạn bè từ lần quét thứ hai. Mod chỉ cuộn danh sách của chính Facebook, kết quả nằm trong máy.

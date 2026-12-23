@@ -558,3 +558,10 @@
 "people.fail.list" = "Facebook chưa cho đọc danh sách, thử lại sau";
 "people.fail.version" = "Bản Facebook này không mở được danh sách";
 "people.fail.session" = "Chưa thấy tài khoản đang đăng nhập. Mở lại Facebook rồi thử";
+"notify.more" = "Và %lu thông báo khác";
+"notifydiag.background" = "Làm mới trong nền";
+"notifydiag.background.off" = "Đang tắt";
+"notifydiag.background.offdetail" = "iOS đang tắt làm mới trong nền cho Facebook. Vào Cài đặt, Cài đặt chung, Làm mới ứng dụng trong nền rồi bật Facebook. Chế độ nguồn điện thấp cũng tắt nó.";
+"notifydiag.background.never" = "Đang bật, chưa kiểm tra lần nào";
+"notifydiag.background.last" = "Đang bật, kiểm tra lần cuối %@";
+"notifydiag.background.detail" = "Thông báo của Facebook gửi về không kèm nội dung. Mỗi khi iOS cho Facebook chạy ở nền, mod tải danh sách thông báo rồi hiện những cái mới. iOS chọn thời điểm nên có thể trễ. Nếu bạn vuốt tắt Facebook, iOS ngừng cho app chạy nền tới khi bạn mở lại.";
