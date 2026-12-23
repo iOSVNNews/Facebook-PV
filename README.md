@@ -19,19 +19,14 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.45
+## Mới nhất: 1.2.46
 
-- **Bộ Kim cương:** cảm xúc tim giờ là nguyên viên tim, bỏ quả bóng hồng bọc ngoài, và theo mẫu tim bạn chọn.
-- **Bộ cảm xúc số 11, Kim cương:** cả bảy cảm xúc là đá quý, xoay nhẹ và lấp lánh. Chọn ở trang Bộ cảm xúc.
-- **Tim kim cương ở tin chuyển động thật:** viên đá xoay, ánh sáng chạy qua từng mặt cắt. Có 6 mẫu, mẫu cũ là mặc định.
+- **Bộ Kim cương vẽ lại và gom còn một bộ dùng chung** cho bài viết, bình luận và tin: thân, mắt, miệng đều là đá quý mài cạnh. Haha đeo kính râm, Phẫn nộ có sừng, Thương thương ôm tim, nút like có cổ tay vàng. Chọn mẫu số 11 ở trang Bộ cảm xúc.
 - **Siêu tim:** thả tim ở tin hoặc bài viết thì tim bung ra bay khắp màn hình. Có công tắc riêng và chạm để xem thử.
 - **Dấu tích và tên nhiều màu trên trang cá nhân hết chập chờn:** Facebook viết lại tên nhiều lần, giờ dấu tích đứng yên và đi theo tên.
-- **Tim kim cương vẽ lại:** dựng 3D có khúc xạ ánh sáng.
 - **Quét bạn bè không còn dừng ở 10 người,** nếu vẫn dừng sớm thì tự đọc lại một lần.
 - **Bộ cảm xúc bạn chọn hiện cả ở tin (story):** hàng nút dưới tin, hình nhỏ ở danh sách người xem và các hình bay lên khi bấm.
-- **Tim kim cương ở tin:** nút tim thành viên pha lê, bấm vào thì tim bay đầy màn hình. Hình do mod tự vẽ, chỉ máy bạn thấy, người kia vẫn nhận tim thường. Bật tắt ở trang Bộ cảm xúc.
 - **Quét tài khoản không còn đọc hết người theo dõi khi có quá nhiều.** Quá 300 người thì mod hỏi Facebook danh sách theo dõi lẫn nhau, rồi tra tên một vài người để kiểm chứng. Danh sách đó không đáng tin thì mod tra tên từng người bạn đang theo dõi.
-- **Bỏ lượt tải 100 người của 1.2.40:** Facebook từ chối, làm mất thêm một lần đọc.
 - **Màn quét có nền kín, chữ to hơn** và không còn nháy kính.
 - **Log ghi tiến độ quét** và không còn báo "khựng" nhầm lúc app nằm ở nền.
 - **Biểu tượng ứng dụng "Mặc định" trả đúng hình xanh của Facebook.** Trước đây bấm vào lại ra hình cam của Facebook VN. Hình cam giờ là ô "Facebook VN" riêng.

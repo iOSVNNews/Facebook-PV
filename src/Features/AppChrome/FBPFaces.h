@@ -3,7 +3,6 @@
 #import <UIKit/UIKit.h>
 #define FBPFacesSet @"chrome.faces.set"        // "1" to "11", "own" for the person's pictures, "off" for Facebook's
 #define FBPFacesFill @"chrome.faces.fill"      // the set that fills in where an own picture is missing
-#define FBPFacesGem @"chrome.faces.stone"      // the heart of a story is a cut stone: "1" to "6", "off"
 #define FBPFacesSuper @"chrome.faces.super"    // a heart that is given breaks into a crowd
 @interface FBPFacesController : UITableViewController
 @end

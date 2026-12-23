@@ -30,18 +30,7 @@ static NSString *filler(void) {
     NSString *set = [FBPPrefs.shared stringForKey:FBPFacesFill];
     return set.integerValue >= 1 && set.integerValue <= kSets ? set : @"1";
 }
-// The stone in place of a story's heart, "gem1" to "gem6", or nil.
-static const int kStones = 6;
-static NSString *stone(void) {
-    NSInteger n = [FBPPrefs.shared stringForKey:FBPFacesGem].integerValue;
-    return n >= 1 && n <= kStones ? [NSString stringWithFormat:@"gem%ld",(long)n] : nil;
-}
-// The heart of the set of stones is the stone itself, the one that was chosen.
-static NSString *drawnAs(NSString *name) {
-    return [name hasPrefix:@"11_love"] ? [name stringByReplacingCharactersInRange:NSMakeRange(0,2) withString:stone() ?: @"gem1"] : name;
-}
 static UIImage *art(NSString *name) {
-    name = drawnAs(name);
     static NSCache<NSString *,UIImage *> *kept; static dispatch_once_t once;
     dispatch_once(&once,^{ kept = [NSCache new]; kept.countLimit = 32; });
     UIImage *image = [kept objectForKey:name];
@@ -56,7 +45,6 @@ static UIImage *art(NSString *name) {
 // A cut stone rocks in place, and the light runs from face to face: sixteen pictures of it, traced
 // one by one, in a sheet of four by four. Nil where a face has none and stands still.
 static NSArray *turning(NSString *name) {
-    name = drawnAs(name);
     static NSCache<NSString *,NSArray *> *kept; static dispatch_once_t once;
     dispatch_once(&once,^{ kept = [NSCache new]; kept.countLimit = 9; });
     NSArray *frames = [kept objectForKey:name];
@@ -83,7 +71,7 @@ static NSArray *turning(NSString *name) {
     [kept setObject:all forKey:name];
     return all.count ? all : nil;
 }
-static BOOL glittering(NSString *set) { return [set hasPrefix:@"gem"] || [set isEqual:@"11"]; }
+static BOOL glittering(NSString *set) { return [set isEqual:@"11"]; }
 // Read and unpacked before the tray is first opened.
 static void ready(void) {
     NSString *set = chosen();
@@ -99,8 +87,6 @@ void FBPFacesReady(void) {
     dispatch_once(&once,^{
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(6 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
             ready();
-            NSString *heart = stone();
-            if (heart) dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{ turning([heart stringByAppendingString:@"_love"]); });
         });
     });
 }
@@ -360,7 +346,7 @@ static BOOL dress(CALayer *host, NSString *name) {
         mine.base.contents = own ? own.frames.firstObject : (id)base.CGImage; mine.part.contents = (id)part.CGImage;
         for (CALayer *l in @[mine.base,mine.part]) { l.contentsGravity = kCAGravityResizeAspect; l.minificationFilter = kCAFilterTrilinear; [mine addSublayer:l]; }
         objc_setAssociatedObject(host,&mineKey,mine,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if ([set hasPrefix:@"gem"] || [name isEqual:@"11_love"]) {
+        if ([name isEqual:@"11_love"] || [name isEqual:@"11_like"]) {          // a stone all of one piece
             if (!UIAccessibilityIsReduceMotionEnabled()) [mine addAnimation:move(@"transform.scale",@[@1,@1.09,@1,@1.06,@1,@1],1.5) forKey:@"a"];
         }
         else if (!own) enliven(mine,face,side);
@@ -497,7 +483,6 @@ static NSString *faceOfStory(id reaction) {
 }
 static NSString *storyArt(NSString *face) {                            // "set_face", or nil for Facebook's
     if (!face) return nil;
-    if ([face isEqual:@"love"] && stone()) return [stone() stringByAppendingString:@"_love"];
     NSString *set = chosen();
     return set ? [NSString stringWithFormat:@"%@_%@",set,face] : nil;
 }
@@ -1134,57 +1119,13 @@ static void look(UITableViewController *page, NSString *title) {
 }
 @end
 
-static UIImage *stonePicture(NSString *set) {                         // nil: Facebook's own heart, drawn as a plain one
+static UIImage *heartPicture(void) {                                  // of the set, or a plain one for Facebook's
     return [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(56,56)] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+        NSString *set = chosen();
         if (set) { drawFace(set,@"love",CGRectMake(0,0,56,56)); return; }
-        UIImage *plain = [[UIImage systemImageNamed:@"heart.fill"] imageWithTintColor:UIColor.systemPinkColor];
-        [plain drawInRect:CGRectMake(8,10,40,36)];
+        [[[UIImage systemImageNamed:@"heart.fill"] imageWithTintColor:UIColor.systemPinkColor] drawInRect:CGRectMake(8,10,40,36)];
     }];
 }
-@interface FBPStonesController : UITableViewController
-@end
-@implementation FBPStonesController
-- (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
-- (void)viewDidLoad { [super viewDidLoad]; look(self,FBPL(@"faces.gem")); self.tableView.rowHeight = 76; }
-- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; FBPStyleSettingsTable(self.tableView); }
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)table { return 2; }
-- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return section ? kStones + 1 : 1; }
-- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { return FBPL(section ? @"faces.gem.note" : @"faces.super.note"); }
-- (void)great:(UISwitch *)on {
-    [FBPPrefs.shared setBool:on.on forKey:FBPFacesSuper]; [FBPPrefs.shared commit];
-    if (on.on) superHeart(self.view.window,[on convertPoint:CGPointMake(25,15) toView:self.view.window],storyArt(@"love") ?: @"plain_love");
-}
-- (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
-    FBPFacesCell *cell = [table dequeueReusableCellWithIdentifier:@"set" forIndexPath:path];
-    cell.accessoryView = nil;
-    if (!path.section) {
-        cell.name.text = FBPL(@"faces.super");
-        cell.strip.image = stonePicture(stone());
-        cell.accessoryType = UITableViewCellAccessoryNone;
-        UISwitch *on = [UISwitch new];
-        on.onTintColor = FBPTintColor(); on.on = FBPEnabled(FBPFacesSuper); on.accessibilityLabel = cell.name.text;
-        [on addTarget:self action:@selector(great:) forControlEvents:UIControlEventValueChanged];
-        cell.accessoryView = on;
-        return cell;
-    }
-    NSString *set = path.row ? [NSString stringWithFormat:@"gem%ld",(long)path.row] : nil;
-    cell.name.text = FBPL(set ? [@"faces." stringByAppendingString:set] : @"faces.gem.off");
-    cell.strip.image = stonePicture(set);
-    cell.accessoryType = set == stone() || [set isEqual:stone()] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-    return cell;
-}
-- (void)tableView:(UITableView *)table willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)path { FBPStyleSettingsRow(cell); }
-- (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
-    [table deselectRowAtIndexPath:path animated:YES];
-    if (!path.section) {                                               // a look at it
-        if (FBPEnabled(FBPFacesSuper)) superHeart(table.window,[table convertPoint:CGPointMake(60,76) toView:table.window],storyArt(@"love") ?: @"plain_love");
-        return;
-    }
-    [FBPPrefs.shared setString:path.row ? [NSString stringWithFormat:@"%ld",(long)path.row] : @"off" forKey:FBPFacesGem];
-    [FBPPrefs.shared commit];
-    [table reloadData];
-}
-@end
 
 @implementation FBPFacesController {
     NSMutableDictionary<NSString *,UIImage *> *_strips;
@@ -1202,22 +1143,31 @@ static UIImage *stonePicture(NSString *set) {                         // nil: Fa
     [self.tableView reloadData];
 }
 // First Facebook's and the person's own, then the sets.
-- (NSString *)setAt:(NSIndexPath *)path { return path.section ? [NSString stringWithFormat:@"%ld",(long)path.row + 1] : path.row == 2 ? @"gem" : path.row ? @"own" : @"off"; }
+- (NSString *)setAt:(NSIndexPath *)path { return path.section ? [NSString stringWithFormat:@"%ld",(long)path.row + 1] : path.row == 2 ? @"super" : path.row ? @"own" : @"off"; }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)table { return 2; }
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return section ? kSets : 3; }
-- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { return section ? FBPL(@"faces.note") : nil; }
+- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { return FBPL(section ? @"faces.note" : @"faces.super.note"); }
+- (void)great:(UISwitch *)on {
+    [FBPPrefs.shared setBool:on.on forKey:FBPFacesSuper]; [FBPPrefs.shared commit];
+    if (on.on) superHeart(self.view.window,[on convertPoint:CGPointMake(25,15) toView:self.view.window],storyArt(@"love") ?: @"plain_love");
+}
 - (CGFloat)rowWidth { return self.tableView.bounds.size.width - 40 - 32 - 44; }   // card margins, its own, the tick
 - (CGFloat)tableView:(UITableView *)table heightForRowAtIndexPath:(NSIndexPath *)path {
-    if ([[self setAt:path] isEqual:@"gem"]) return 76;
+    if ([[self setAt:path] isEqual:@"super"]) return 76;
     return [[self setAt:path] isEqual:@"off"] ? 52 : 54 + MAX(20,floor(self.rowWidth / 7));
 }
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
     FBPFacesCell *cell = [table dequeueReusableCellWithIdentifier:@"set" forIndexPath:path];
     NSString *set = [self setAt:path];
-    if ([set isEqual:@"gem"]) {
-        cell.name.text = FBPL(@"faces.gem");
-        cell.strip.image = stonePicture(stone());
-        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    cell.accessoryView = nil;
+    if ([set isEqual:@"super"]) {
+        cell.name.text = FBPL(@"faces.super");
+        cell.strip.image = heartPicture();
+        cell.accessoryType = UITableViewCellAccessoryNone;
+        UISwitch *on = [UISwitch new];
+        on.onTintColor = FBPTintColor(); on.on = FBPEnabled(FBPFacesSuper); on.accessibilityLabel = cell.name.text;
+        [on addTarget:self action:@selector(great:) forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = on;
         return cell;
     }
     BOOL off = [set isEqual:@"off"], own = [set isEqual:@"own"], now = [chosen() ?: @"off" isEqual:set];
@@ -1251,8 +1201,8 @@ static UIImage *stonePicture(NSString *set) {                         // nil: Fa
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
     [table deselectRowAtIndexPath:path animated:YES];
     NSString *set = [self setAt:path];
-    if ([set isEqual:@"gem"]) {
-        [self.navigationController pushViewController:[FBPStonesController new] animated:YES];
+    if ([set isEqual:@"super"]) {                                      // a look at it
+        if (FBPEnabled(FBPFacesSuper)) superHeart(table.window,[table convertPoint:CGPointMake(60,CGRectGetMidY([table rectForRowAtIndexPath:path])) toView:table.window],storyArt(@"love") ?: @"plain_love");
         return;
     }
     BOOL own = [set isEqual:@"own"], any = NO;

@@ -606,15 +606,6 @@
 "people.many" = "You have too many followers, and Facebook did not let the mod check who follows back";
 "people.fans.part" = "They follow you, you do not follow them. You have too many followers, so only the first %ld in the list were looked at.";
 "people.unsure" = "%ld people could not be checked and are in no group.";
-"faces.gem.off" = "Heart of the reaction set";
-"faces.gem.note" = "Takes the place of the heart under a story and of the hearts that fly up on a tap. Only this phone shows it, the other person gets an ordinary heart.";
 "faces.11" = "Diamond";
-"faces.gem1" = "Crystal";
-"faces.gem2" = "Aurora";
-"faces.gem3" = "Ruby";
-"faces.gem4" = "Ice";
-"faces.gem5" = "Sunset";
-"faces.gem6" = "Flat";
-"faces.gem" = "Diamond heart and super heart";
 "faces.super" = "Super heart";
 "faces.super.note" = "A heart given to a story or a post bursts and flies all over the screen. Tap this row to see it.";

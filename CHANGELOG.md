@@ -2,6 +2,11 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.46
+
+- **Bộ Kim cương vẽ lại và gom còn một bộ dùng chung** cho bài viết, bình luận và tin: thân, mắt, miệng đều là đá quý mài cạnh. Haha đeo kính râm, Phẫn nộ có sừng, Thương thương ôm tim, nút like có cổ tay vàng. Chọn mẫu số 11 ở trang Bộ cảm xúc.
+- **Siêu tim** nằm ngay ở trang Bộ cảm xúc, chạm để xem thử.
+
 ## Bản 1.2.45
 
 - **Bộ Kim cương:** cảm xúc tim giờ là nguyên viên tim, bỏ quả bóng hồng bọc ngoài, và theo mẫu tim bạn chọn.
@@ -26,7 +31,7 @@ Trước bản 1.2.26 app tên là Facebook PV.
 ## Bản 1.2.41
 
 - **Quét tài khoản không còn đọc hết người theo dõi khi có quá nhiều.** Quá 300 người thì mod hỏi Facebook danh sách theo dõi lẫn nhau, rồi tra tên một vài người để kiểm chứng. Danh sách đó không đáng tin thì mod tra tên từng người bạn đang theo dõi.
-- **Bỏ lượt tải 100 người của 1.2.40:** Facebook từ chối, làm mất thêm một lần đọc.
+- **Bỏ lượt tải 100 người của 1.2.40,** trở lại cỡ lượt của Facebook. Lần đọc dừng ở 10 người là lỗi khác, sửa ở 1.2.43.
 - **Màn quét có nền kín, chữ to hơn** và không còn nháy kính.
 
 ## Bản 1.2.40
