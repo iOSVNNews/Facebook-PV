@@ -81,8 +81,6 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         FBPStyleSettingsTile(self,16,FBPTileFill());
-        self.layer.cornerRadius = 16.0;
-        self.layer.cornerCurve = kCACornerCurveContinuous;
         self.layer.borderColor = FBPTileBorder().CGColor;
 
         _art = [[UIImageView alloc] init];

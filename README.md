@@ -19,8 +19,9 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.50
+## Mới nhất: 1.2.51
 
+- **Trang Icon app hết viền kính đôi:** bỏ tấm kính thừa dưới mỗi hàng, khung chọn bo góc khớp với ô.
 - **Bớt lag khi lướt bảng tin và xem tin:** hiệu ứng ở chữ "facebook" đứng yên lúc lướt và chạy nhẹ hơn nhiều, bộ Kim cương ở tin bớt lớp lấp lánh.
 - **Tám icon app mới:** Liquid Glass, Vàng đen, Neon, Cực quang, Hoàng hôn, Kim cương, Tết và Noel. Chọn ở mục Icon app.
 - **Hai bộ cảm xúc Tết và Noel** do Long vẽ, là mẫu 12 và 13, có cánh hoa và tuyết rơi.

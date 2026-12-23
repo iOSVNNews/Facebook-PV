@@ -2,6 +2,10 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.51
+
+- **Trang Icon app hết viền kính đôi:** bỏ tấm kính thừa dưới mỗi hàng, khung chọn bo góc khớp với ô.
+
 ## Bản 1.2.50
 
 - **Bớt lag khi lướt bảng tin và xem tin:** hiệu ứng ở chữ "facebook" đứng yên lúc lướt và chạy nhẹ hơn nhiều, bộ Kim cương ở tin bớt lớp lấp lánh.

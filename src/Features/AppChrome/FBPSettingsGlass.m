@@ -89,7 +89,9 @@ void FBPStyleSettingsTile(UIButton *tile, CGFloat radius, UIColor *base) {
 }
 
 void FBPStyleSettingsRow(UITableViewCell *cell) {
-    if ([NSStringFromClass(cell.class) containsString:@"Grid"]) return;
+    // Rows of tiles: each tile is a pane, and one more under the pair drew every edge twice.
+    NSString *kind = NSStringFromClass(cell.class);
+    if ([kind containsString:@"Grid"] || [kind isEqual:@"FBPAppIconRowCell"]) return;
     if (!FBPSettingsGlassEnabled()) {
         if (objc_getAssociatedObject(cell,&settingsKey)) {
             id old = objc_getAssociatedObject(cell,&settingsKey);
