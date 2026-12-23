@@ -36,6 +36,10 @@ FacebookPV_FILES = \
 	src/Settings/FBPSearchBar.m \
 	src/Settings/FBPSettingsController.m \
 	src/Settings/FBPBackup.m \
+	src/Features/People/FBPPeople.m \
+	src/Features/People/FBPPeopleScan.m \
+	src/Features/People/FBPPeopleStore.m \
+	src/Features/People/FBPProfileLook.xm \
 	src/Features/AppIcons/FBPAppIconController.m \
 	src/Features/Language/FBPLanguageController.m \
 	src/Features/Language/FBPLanguagePackHooks.xm \
@@ -141,6 +145,7 @@ FBP_INCLUDE_DIRS = \
 	src/Features/Confirmation \
 	src/Features/Downloads \
 	src/Features/Feed \
+	src/Features/People \
 	src/Features/Fonts \
 	src/Features/Language \
 	src/Features/Links \

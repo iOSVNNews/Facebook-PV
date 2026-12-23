@@ -277,7 +277,34 @@ static void FBPTraceOpenFileLocked(NSString *path) {
     }
 }
 
+// Lines reach the file in order, on a queue of their own: one write on the main thread, with the
+// disk busy, held the whole app up for an eighth of a second. The notification extension lives
+// for a moment only, so there each line is written at once.
+static dispatch_queue_t FBPLogFileQueue(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        if (![NSBundle.mainBundle.bundlePath hasSuffix:@".appex"])
+            queue = dispatch_queue_create("com.iosvn.facebookpv.log",
+                dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
+    });
+    return queue;
+}
+
+/// Everything recorded so far is in the file once this returns.
+static void FBPLogFileSettle(void) {
+    dispatch_queue_t queue = FBPLogFileQueue();
+    if (queue) dispatch_sync(queue, ^{});
+}
+
+static void FBPLogWriteLine(NSString *line);
 static void FBPLogMirrorToFile(NSString *line) {
+    dispatch_queue_t queue = FBPLogFileQueue();
+    if (queue) dispatch_async(queue, ^{ @autoreleasepool { FBPLogWriteLine(line); } });
+    else FBPLogWriteLine(line);
+}
+
+static void FBPLogWriteLine(NSString *line) {
     // Never resolves: this runs under gFBPLogLock, and resolving there would
     // re-enter FBPLogRecord through the redirect hook's own logging and
     // deadlock. FBPLogRecord resolves the path before locking.
@@ -450,6 +477,7 @@ static void FBPLogReloadIfChangedLocked(void) {
     // repeat arriving afterwards must start a fresh entry rather than keep
     // counting into one that is no longer the last line in memory.
     FBPLogFlushPendingLocked();
+    FBPLogFileSettle();
 
     NSString *path = FBPTracePathNoResolve();
     if (!path.length) return;
@@ -587,6 +615,7 @@ NSUInteger FBPLogLineCount(void) {
 
 // So a kept-across-launches log does not bring the cleared lines back.
 static void FBPLogEmptyFileMirror(void) {
+    FBPLogFileSettle();
     os_unfair_lock_lock(&gFBPTraceFileLock);
     if (gFBPTraceFD >= 0) {
         if (ftruncate(gFBPTraceFD, 0) == 0) lseek(gFBPTraceFD, 0, SEEK_SET);

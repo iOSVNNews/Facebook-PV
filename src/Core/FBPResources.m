@@ -71,9 +71,29 @@ static NSString *FBPBundleBesideCode(void) {
 
 @end
 
+// Looking one up goes through the system's whole catalogue. The settings asked for dozens of the
+// same ones with every row that came into sight, and that is what made them stutter.
+static UIImage *kept(NSString *key, UIImage *(^make)(void)) {
+    // A name that is not there is remembered as well: looking for it read the whole folder each time.
+    static NSCache<NSString *,id> *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ cache = [NSCache new]; });
+    id known = [cache objectForKey:key];
+    if (!known) {
+        known = make() ?: (id)NSNull.null;
+        [cache setObject:known forKey:key];
+    }
+    return known == NSNull.null ? nil : known;
+}
+
 @implementation UIImage (FBPV)
 
 + (UIImage *)fbp_imageNamed:(NSString *)name {
+    if (!name.length) return nil;
+    return kept(name, ^UIImage *{ return [self fbp_readImageNamed:name]; });
+}
+
++ (UIImage *)fbp_readImageNamed:(NSString *)name {
     // Facebook VN: its own glyph set (SF Symbols) instead of the bundled one.
     static NSDictionary<NSString *, NSString *> *symbols;
     static dispatch_once_t symbolsOnce;
@@ -105,10 +125,13 @@ static NSString *FBPBundleBesideCode(void) {
 + (UIImage *)fbp_symbolNamed:(NSString *)name
                         size:(CGFloat)size
                       weight:(UIImageSymbolWeight)weight {
-    UIImageSymbolConfiguration *config =
-        [UIImageSymbolConfiguration configurationWithPointSize:size weight:weight];
-    UIImage *image = [UIImage systemImageNamed:name withConfiguration:config];
-    return [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    if (!name.length) return nil;
+    return kept([NSString stringWithFormat:@"%@/%.1f/%ld", name, size, (long)weight], ^UIImage *{
+        UIImageSymbolConfiguration *config =
+            [UIImageSymbolConfiguration configurationWithPointSize:size weight:weight];
+        UIImage *image = [UIImage systemImageNamed:name withConfiguration:config];
+        return [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    });
 }
 
 @end

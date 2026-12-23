@@ -79,6 +79,9 @@ extern NSString *const FBPKeyReelsSpeed;        // ... and this is it, a double
 extern NSString *const FBPKeyHDPhotos;          // Photos go up at 2048 points, as HD
 extern NSString *const FBPKeyHideTyping;        // Chats inside Facebook do not tell that you type
 extern NSString *const FBPKeyNoAppUpdate;       // No "update Facebook" promotions
+extern NSString *const FBPKeyOwnSeal;           // One's own profile, for one's own eyes: a seal after the name
+extern NSString *const FBPKeyOwnColour;         // ... the name in colour
+extern NSString *const FBPKeyOwnFollowers;      // ... and this in place of the number of followers
 extern NSString *const FBPKeyFeedWords;         // Words and names whose posts stay out of the feed, one a line
 
 // Confirmations (opt-in: guard an action behind a prompt)

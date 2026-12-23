@@ -21,6 +21,7 @@
 #import "FBPFontController.h"
 #import "FBPBackup.h"
 #import "FBPFeedWords.h"
+#import "FBPPeople.h"
 #import "FBPWallpaper.h"
 #import "FBPFaces.h"
 #import "FBPLanguageController.h"
@@ -91,6 +92,8 @@ static NSString *const kActionFonts       = @"fonts";
 static NSString *const kActionLongStory   = @"longStory"; // Facebook VN
 static NSString *const kActionBackup      = @"backup";
 static NSString *const kActionRestore     = @"restore";
+static NSString *const kActionPeople      = @"people";
+static NSString *const kActionFollowers   = @"followers";
 static NSString *const kActionFeedWords   = @"feedWords";
 static NSString *const kActionReset       = @"reset";
 static NSString *const kActionSuspend     = @"suspend";
@@ -702,6 +705,7 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
                            [row[kRowKey] isEqualToString:kActionFaces] ||
                            [row[kRowKey] isEqualToString:kActionFonts] ||
                            [row[kRowKey] isEqualToString:kActionFeedWords] ||
+                           [row[kRowKey] isEqualToString:kActionPeople] ||
                            [row[kRowKey] isEqualToString:kActionLanguage] ||
                            [row[kRowKey] isEqualToString:kActionDownloads];
         NSString *glyph = row[kRowGlyph];
@@ -1104,6 +1108,19 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPSwitchRow(FBPKeyDownloadQualityPicker, FBPL(@"row.downloadquality.title"), FBPL(@"row.downloadquality.desc"), @"4k.tv.fill"),
             ]),
         ]},
+        @{ kRowTitle : FBPL(@"cat.people.title"), kRowDesc : FBPL(@"cat.people.summary"),
+           kRowIcon : @"people", kRowCategory : @[
+            FBPSection(nil, @[
+                FBPActionRow(kActionPeople, FBPL(@"row.people.title"), FBPL(@"row.people.desc"), @"person.2.circle.fill", NO),
+            ]),
+            FBPSection(FBPL(@"footer.own"), @[
+                FBPSwitchRow(FBPKeyOwnSeal, FBPL(@"row.ownseal.title"), FBPL(@"row.ownseal.desc"), @"checkmark.seal.fill"),
+                FBPSwitchRow(FBPKeyOwnColour, FBPL(@"row.owncolour.title"), FBPL(@"row.owncolour.desc"), @"paintpalette.fill"),
+                FBPActionRow(kActionFollowers, FBPL(@"row.ownfollowers.title"),
+                             [FBPPrefs.shared stringForKey:FBPKeyOwnFollowers].length ? [NSString stringWithFormat:FBPL(@"row.ownfollowers.now"), [FBPPrefs.shared stringForKey:FBPKeyOwnFollowers]] : FBPL(@"row.ownfollowers.desc"),
+                             @"number.circle.fill", NO),
+            ]),
+        ]},
         @{ kRowTitle : FBPL(@"cat.appearance.title"), kRowDesc : FBPL(@"cat.appearance.summary"),
            kRowIcon : @"magic", kRowCategory : @[
             FBPSection(nil, @[
@@ -1228,6 +1245,7 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
             @"alert",                // what it asks before acting
             @"bell.badge.fill",      // what it tells you
             @"download",             // what you keep
+            @"people",               // the account and its people
             @"magic",                // how it looks
             @"line.3.horizontal",    // sidebar
             @"crown.fill",           // the subscription preview
@@ -1327,6 +1345,10 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         [FBPUpdateChecker checkManuallyFromViewController:self];
     } else if ([action isEqualToString:kActionFeedWords]) {
         [self.navigationController pushViewController:[FBPFeedWordsController new] animated:YES];
+    } else if ([action isEqualToString:kActionPeople]) {
+        [self.navigationController pushViewController:[FBPPeopleController new] animated:YES];
+    } else if ([action isEqualToString:kActionFollowers]) {
+        [self askFollowers];
     } else if ([action isEqualToString:kActionBackup]) {
         FBPBackupShare(self, [tableView cellForRowAtIndexPath:indexPath]);
     } else if ([action isEqualToString:kActionRestore]) {
@@ -1356,6 +1378,25 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
 }
 
 // Action sheet to pick how often the caches are swept automatically.
+- (void)askFollowers {
+    UIAlertController *ask = [UIAlertController alertControllerWithTitle:FBPL(@"row.ownfollowers.title") message:FBPL(@"ownfollowers.ask") preferredStyle:UIAlertControllerStyleAlert];
+    [ask addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.text = [FBPPrefs.shared stringForKey:FBPKeyOwnFollowers];
+        field.placeholder = @"1,2 triệu";
+        field.clearButtonMode = UITextFieldViewModeAlways;
+    }];
+    __weak UIAlertController *weak = ask;
+    [ask addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [ask addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x) {
+        NSString *text = [weak.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if (text.length > 16) text = [text substringWithRange:[text rangeOfComposedCharacterSequencesForRange:NSMakeRange(0, 16)]];
+        [FBPPrefs.shared setString:text.length ? text : nil forKey:FBPKeyOwnFollowers];
+        [FBPPrefs.shared commit];
+        [self reloadCurrentCategory];
+    }]];
+    [self presentViewController:ask animated:YES completion:nil];
+}
+
 - (void)presentCacheSchedulePicker {
     UIAlertController *sheet = [UIAlertController
         alertControllerWithTitle:FBPL(@"row.cacheschedule.title")

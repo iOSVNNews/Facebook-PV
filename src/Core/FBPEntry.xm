@@ -26,6 +26,7 @@ extern void FBPInitReelsMidCardHooks(void);
 extern void FBPInitReelsAutoScrollHooks(void);
 extern void FBPInitReelsSpeed(void);
 extern void FBPInitSmallHooks(void);
+extern void FBPInitProfileLook(void);
 extern void FBPInitReelsOverlayHooks(void);
 extern void FBPInitReelsCinemaFill(void);
 extern void FBPInitStoryHooks(void);
@@ -72,6 +73,7 @@ static void FBPInstallHooks(void) {
     FBPInitReelsAutoScrollHooks();
     FBPInitReelsSpeed();
     FBPInitSmallHooks();
+    FBPInitProfileLook();
     FBPInitReelsOverlayHooks();
     FBPInitReelsCinemaFill();
     FBPInitStoryHooks();

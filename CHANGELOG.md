@@ -2,6 +2,15 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.35
+
+- **Phân tích tài khoản** (mục Tài khoản): ai không theo dõi lại, ai theo dõi bạn, ai không còn là bạn bè từ lần quét thứ hai. Mod chỉ cuộn danh sách của chính Facebook, kết quả nằm trong máy.
+- **Trang trí trang cá nhân:** dấu tích sau tên, tên nhiều màu, số người theo dõi tự gõ. Chỉ máy bạn thấy.
+- **Ô "Nhạc" ở dãy tin** có kính cả khi kéo ngang mới hiện ra. Trước đây mod chỉ xem các ô có sẵn lúc trang đứng yên.
+- **Gõ chữ trong tin:** thanh "Aa" có kính, kiểu chữ đang chọn (Classic) chuyển từ nền trắng sang kính màu nhấn.
+- **Bớt khựng:** ghi nhật ký không còn chạy trên luồng chính (từng làm app đứng 0,13 giây), biểu tượng trong cài đặt chỉ tra một lần.
+- **Bài của chính bạn** không bao giờ bị ẩn theo từ khoá.
+
 ## Bản 1.2.34
 
 - **Sao lưu và khôi phục cài đặt** (Hệ thống): một tệp gồm mọi công tắc, hình nền, biểu tượng cảm xúc riêng và font đã thêm. Không có tài khoản, tin nhắn hay nhật ký.

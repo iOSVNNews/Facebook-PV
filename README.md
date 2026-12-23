@@ -19,8 +19,14 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.34
+## Mới nhất: 1.2.35
 
+- **Phân tích tài khoản** (mục Tài khoản): ai không theo dõi lại, ai theo dõi bạn, ai không còn là bạn bè từ lần quét thứ hai. Mod chỉ cuộn danh sách của chính Facebook, kết quả nằm trong máy.
+- **Trang trí trang cá nhân:** dấu tích sau tên, tên nhiều màu, số người theo dõi tự gõ. Chỉ máy bạn thấy.
+- **Ô "Nhạc" ở dãy tin** có kính cả khi kéo ngang mới hiện ra. Trước đây mod chỉ xem các ô có sẵn lúc trang đứng yên.
+- **Gõ chữ trong tin:** thanh "Aa" có kính, kiểu chữ đang chọn (Classic) chuyển từ nền trắng sang kính màu nhấn.
+- **Bớt khựng:** ghi nhật ký không còn chạy trên luồng chính (từng làm app đứng 0,13 giây), biểu tượng trong cài đặt chỉ tra một lần.
+- **Bài của chính bạn** không bao giờ bị ẩn theo từ khoá.
 - **Sao lưu và khôi phục cài đặt** (Hệ thống): một tệp gồm mọi công tắc, hình nền, biểu tượng cảm xúc riêng và font đã thêm. Không có tài khoản, tin nhắn hay nhật ký.
 - **Ẩn bài theo từ khoá, người, Trang, nhóm:** tìm nguyên từ, có phân biệt dấu, xét cả bài được chia sẻ lại. Danh sách chỉ nằm trong máy.
 - **Giữ tốc độ phát Reels:** chọn tốc độ ở một video, các video sau phát cùng tốc độ.
@@ -80,6 +86,10 @@ Các bản trước: xem [CHANGELOG.md](CHANGELOG.md).
 
 **Chống bấm nhầm**
 - Hỏi lại trước khi thả tim, bình luận, chia sẻ, đăng bài, kết bạn, theo dõi.
+
+**Tài khoản**
+- Phân tích ai không theo dõi lại, ai theo dõi bạn, ai không còn là bạn bè. Kết quả chỉ nằm trong máy.
+- Trang trí trang cá nhân cho riêng mình xem: dấu tích, tên nhiều màu, số người theo dõi.
 
 **Khác**
 - Sao lưu, khôi phục toàn bộ cài đặt ra một tệp.

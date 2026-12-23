@@ -112,7 +112,9 @@ static BOOL holdsPane(UIView *v, int depth);
 static BOOL platePicture(UIView *v);
 
 static BOOL realGlass(void) {
-    return glass && !UIAccessibilityIsReduceTransparencyEnabled() && NSClassFromString(@"UIGlassEffect") != nil;
+    static BOOL has; static dispatch_once_t once;
+    dispatch_once(&once,^{ has = NSClassFromString(@"UIGlassEffect") != nil; });
+    return glass && has && !UIAccessibilityIsReduceTransparencyEnabled();
 }
 
 // "Liquid LS": the glass of LSNguyen's ZaloLiquidGlass. Clear glass with a thin dark shade, and
@@ -2165,8 +2167,13 @@ static void roundBelow(UIView *root, UIView *cover, int depth) {
 @interface FBPTile : NSObject
 @property(nonatomic,weak) UIView *face, *host, *row;
 @property(nonatomic,strong) UIView *pane, *plus;
-@property(nonatomic,strong) NSArray<UIView *> *hidden;
+@property(nonatomic,strong) NSArray<UIView *> *hidden, *cleared;
+@property(nonatomic) BOOL shaded, guessed;
+@property(nonatomic,strong) CAGradientLayer *thinned;       // when words lie in the shade itself, only its colours are thinned
+@property(nonatomic,copy) NSArray *colours;
 @end
+static BOOL smoothFace(UIView *v);
+static BOOL hasRing(UIView *v, int depth);
 @implementation FBPTile
 // The row of the feed is darkened for its words. This one holds pictures only, but the same row
 // carries a post later on, and has its veil back by then.
@@ -2187,6 +2194,13 @@ static void roundBelow(UIView *root, UIView *cover, int depth) {
 - (void)undo {
     [self.pane removeFromSuperview]; [self.plus removeFromSuperview];
     for (UIView *v in self.hidden) { [plates removeObject:v]; v.alpha = 1; }
+    if (self.thinned) self.thinned.colors = self.colours;
+    for (UIView *v in self.cleared) {
+        FBPFill *entry = objc_getAssociatedObject(v,&fillKey);
+        objc_setAssociatedObject(v,&fillKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [entry restore];
+        [sweptFills removeObject:entry];
+    }
     [self leaveRow];
 }
 @end
@@ -2210,10 +2224,87 @@ static void checkTiles(void) {
     for (FBPTile *tile in tiles.copy) {
         UIView *face = tile.face, *host = tile.host;
         if (host && !host.window) { [tile leaveRow]; continue; }    // scrolled away for now
-        if (face && host && [face isDescendantOfView:host] && !face.hidden) { [tile takeRow]; continue; }
+        // The row is handed round: what was a shade a moment ago can hold somebody's photo now.
+        if (face && host && [face isDescendantOfView:host] && !face.hidden && (!tile.shaded || (tile.guessed ? !hasRing(host,0) : smoothFace(face)))) { [tile takeRow]; continue; }
         [tile undo];
         [tiles removeObject:tile];
     }
+}
+// Is it one shade from edge to edge? A gradient of the system, or a picture whose every line has
+// one colour: "Nhạc" is a tile of that kind, and which of the two it is changes with the app.
+static BOOL evenLines(CGImageRef image) {
+    enum { W = 5, H = 7 };
+    uint8_t px[H][W][4] = {{{0}}};
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(px,W,H,8,W * 4,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(space);
+    if (!c) return NO;
+    CGContextDrawImage(c,CGRectMake(0,0,W,H),image);
+    CGContextRelease(c);
+    int colour = 0;
+    for (int y = 0; y < H; y++) for (int k = 0; k < 3; k++) {
+        int lo = 255, hi = 0;
+        for (int x = 0; x < W; x++) { if (px[y][x][3] < 200) return NO; lo = MIN(lo,px[y][x][k]); hi = MAX(hi,px[y][x][k]); }
+        if (hi - lo > 16) return NO;
+        colour = MAX(colour,abs(px[y][0][k] - px[y][0][(k + 1) % 3]));
+    }
+    return colour > 40;                              // a grey one is a photo on its way
+}
+static BOOL smoothFace(UIView *v) {
+    if ([v.layer isKindOfClass:CAGradientLayer.class]) return ((CAGradientLayer *)v.layer).colors.count > 1;
+    for (CALayer *layer in v.layer.sublayers)
+        if ([layer isKindOfClass:CAGradientLayer.class] && ![layer.delegate isKindOfClass:UIView.class] && !layer.hidden && ((CAGradientLayer *)layer).colors.count > 1 &&
+            layer.bounds.size.width >= .95 * v.bounds.size.width && layer.bounds.size.height >= .9 * v.bounds.size.height) return YES;
+    CGImageRef image = NULL;
+    if ([v isKindOfClass:UIImageView.class]) image = shownCG((UIImageView *)v);
+    else if (v.layer.contents && CFGetTypeID((__bridge CFTypeRef)v.layer.contents) == CGImageGetTypeID()) image = (__bridge CGImageRef)v.layer.contents;
+    if (!image) return NO;
+    static char evenKey;
+    NSArray *seen = objc_getAssociatedObject(v,&evenKey);
+    if (seen && [seen[0] pointerValue] == image) return [seen[1] boolValue];
+    BOOL even = evenLines(image);
+    objc_setAssociatedObject(v,&evenKey,@[[NSValue valueWithPointer:image],@(even)],OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return even;
+}
+static UIView *faceIn(UIView *v, CGSize whole, int depth) {
+    if (v.hidden || v.alpha < .3 || objc_getAssociatedObject(v,&ownKey) || v.bounds.size.width < .95 * whole.width || v.bounds.size.height < .95 * whole.height) return nil;
+    if (smoothFace(v)) return v;
+    if (depth < 12) for (UIView *sub in v.subviews) { UIView *found = faceIn(sub,whole,depth + 1); if (found) return found; }
+    return nil;
+}
+static UIColor *anyTone(UIView *v);
+static BOOL pureWhite(UIColor *color, UIView *v);
+static UIView *centreDisc(UIView *v, UIView *tile, int depth) {
+    CGSize size = v.bounds.size, whole = tile.bounds.size;
+    if (v.hidden || objc_getAssociatedObject(v,&ownKey)) return nil;
+    if (size.width >= 40 && size.width <= 64 && fabs(size.width - size.height) < 2) {
+        CGPoint at = [v convertPoint:CGPointMake(size.width / 2,size.height / 2) toView:tile];
+        if (fabs(at.x - whole.width / 2) < 6 && fabs(at.y - whole.height / 2) < 16 && pureWhite(anyTone(v),v)) return v;
+    }
+    // Or its sign alone, when the disc is drawn in a way of its own.
+    if ([v isKindOfClass:UIImageView.class] && size.width >= 18 && size.width <= 34 && fabs(size.width - size.height) < 4) {
+        CGPoint at = [v convertPoint:CGPointMake(size.width / 2,size.height / 2) toView:tile];
+        if (fabs(at.x - whole.width / 2) < 6 && fabs(at.y - whole.height / 2) < 16) return v;
+    }
+    if (depth < 12) for (UIView *sub in v.subviews) { UIView *found = centreDisc(sub,tile,depth + 1); if (found) return found; }
+    return nil;
+}
+// The largest thing in the tile that holds nothing else: its ground, whatever that is drawn with.
+static UIView *groundOf(UIView *v, CGSize whole, int depth) {
+    if (v.hidden || v.alpha < .3 || objc_getAssociatedObject(v,&ownKey) || v.bounds.size.width < .95 * whole.width || v.bounds.size.height < .95 * whole.height) return nil;
+    if (depth < 14) for (UIView *sub in v.subviews) { UIView *found = groundOf(sub,whole,depth + 1); if (found) return found; }
+    return depth > 0 && !v.subviews.count ? v : nil;
+}
+static BOOL hasRing(UIView *v, int depth) {
+    if ([NSStringFromClass(v.class) containsString:@"ProfilePhotoRing"]) return YES;
+    if (depth < 10) for (UIView *sub in v.subviews) if (hasRing(sub,depth + 1)) return YES;
+    return NO;
+}
+static void clearWhole(UIView *v, UIView *face, CGSize whole, int depth, NSMutableArray<UIView *> *out) {
+    if (v == face || objc_getAssociatedObject(v,&ownKey) || v.bounds.size.width < .95 * whole.width || v.bounds.size.height < .95 * whole.height) return;
+    CGFloat c[4];
+    if (!objc_getAssociatedObject(v,&fillKey) && rgba(fillOf(v),v,c) && c[3] > .05) { paint(v,UIColor.clearColor); if (objc_getAssociatedObject(v,&fillKey)) [out addObject:v]; }
+    if (depth < 14) for (UIView *sub in v.subviews) clearWhole(sub,face,whole,depth + 1,out);
 }
 static void dressTile(UIView *v, BOOL shaded) {
     for (FBPTile *tile in tiles) if (tile.face == v) return;
@@ -2238,12 +2329,29 @@ static void dressTile(UIView *v, BOOL shaded) {
     UIView *disc = findDisc(v,0,&sign) ?: findDisc(host,0,&sign);
     if (shaded) {
         // "Nhạc": its colours stay, thinly, on the glass; so does the white disc under its note.
-        if (!plates) plates = NSHashTable.weakObjectsHashTable;
-        [plates addObject:v];
-        v.alpha = .42;
-        tile.hidden = @[v];
-        if (disc) paint(disc,[UIColor colorWithWhite:1 alpha:.55]);
+        CAGradientLayer *shade = nil;
+        if (v.subviews.count) {
+            if ([v.layer isKindOfClass:CAGradientLayer.class]) shade = (CAGradientLayer *)v.layer;
+            else for (CALayer *layer in v.layer.sublayers) if ([layer isKindOfClass:CAGradientLayer.class] && ![layer.delegate isKindOfClass:UIView.class]) shade = (CAGradientLayer *)layer;
+        }
+        if (shade) {
+            NSMutableArray *thin = [NSMutableArray array];
+            for (id one in shade.colors) { CGColorRef c = CGColorCreateCopyWithAlpha((__bridge CGColorRef)one,.34 * CGColorGetAlpha((__bridge CGColorRef)one)); if (c) { [thin addObject:(__bridge id)c]; CGColorRelease(c); } }
+            tile.thinned = shade; tile.colours = shade.colors;
+            shade.colors = thin;
+        } else {
+            if (!plates) plates = NSHashTable.weakObjectsHashTable;
+            [plates addObject:v];
+            v.alpha = .34;
+            tile.hidden = @[v];
+        }
+        tile.shaded = YES;
+        NSMutableArray *bare = [NSMutableArray array];
+        clearWhole(host,v,size,0,bare);          // the grey that shows while a picture loads lies under it
+        tile.cleared = bare;
     } else if (disc && sign) {
+        static UIImage *plusSign;                 // looked up in the system's catalogue each time, it held up scrolling
+        if (!plusSign) plusSign = [UIImage systemImageNamed:@"plus" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]];
         UIColor *accent = sign.image.renderingMode == UIImageRenderingModeAlwaysTemplate && accentFill(sign.tintColor,sign) ? sign.tintColor : (FBPInkAccent() ?: UIColor.systemBlueColor);
         UIView *plus = newPane();
         plus.frame = CGRectInset([host convertRect:sign.bounds fromView:sign],-1,-1);
@@ -2251,7 +2359,7 @@ static void dressTile(UIView *v, BOOL shaded) {
         plus.layer.zPosition = 5;
         UIView *inside = [plus isKindOfClass:UIVisualEffectView.class] ? ((UIVisualEffectView *)plus).contentView : plus;
         inside.backgroundColor = [accent colorWithAlphaComponent:.46];
-        UIImageView *mark = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"plus" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]]];
+        UIImageView *mark = [[UIImageView alloc] initWithImage:plusSign];
         mark.tintColor = UIColor.whiteColor;
         mark.center = CGPointMake(plus.bounds.size.width / 2,plus.bounds.size.height / 2);
         [inside addSubview:mark];
@@ -2264,6 +2372,58 @@ static void dressTile(UIView *v, BOOL shaded) {
     [tile takeRow];
     if (!tiles) tiles = [NSMutableArray array];
     [tiles addObject:tile];
+}
+// A tile of the row of stories that is not somebody's story. Asked for every tile that comes into
+// sight; the picture on it can come later than the tile.
+static void actionTile(UIView *tile) {
+    for (FBPTile *one in tiles) if (one.face && [one.face isDescendantOfView:tile]) return;
+    if (hasRing(tile,0)) return;
+    CGSize whole = tile.bounds.size;
+    UIView *face = faceIn(tile,whole,0);
+    BOOL guessed = !face && ![tile.accessibilityIdentifier containsString:@"story"] && centreDisc(tile,tile,0);
+    if (guessed) face = groundOf(tile,whole,0);
+    static int told;
+    if (guessed && told < 3) {
+        told++;
+        NSMutableString *parts = [NSMutableString string];
+        missedParts(tile,1,parts);
+        FBPTraceLine(@"glass: ô có dấu ở giữa, nền %@%@",face ? NSStringFromClass(face.class) : @"không thấy",parts);
+    }
+    if (!face) return;
+    huntTold(guessed ? @"guessed tile" : @"shaded tile",face);
+    dressTile(face,YES);
+    for (FBPTile *one in tiles) if (one.face == face) one.guessed = guessed;
+}
+static BOOL storyTile(UIView *v) {
+    CGSize size = v.bounds.size;
+    if (size.width < 90 || size.width > 190 || size.height < 170 || size.height > 290) return NO;
+    static Class known;
+    if (!known) known = NSClassFromString(@"FDSStoriesTileInternalPressStateBackingView");
+    return known ? [v isKindOfClass:known] : [NSStringFromClass(v.class) containsString:@"StoriesTile"];
+}
+static void tilesIn(UIView *v, int depth) {
+    if (v.hidden || depth > 16) return;
+    if (storyTile(v)) { actionTile(v); return; }
+    for (UIView *sub in v.subviews.copy) tilesIn(sub,depth + 1);
+}
+// The row of stories is pulled sideways while the page stands still, and the page is not gone
+// through again for that: a tile that came in this way was never seen.
+static void storyRow(UIScrollView *row) {
+    CGSize size = row.bounds.size;
+    if (!sweptFills || !realGlass() || size.height < 190 || size.height > 300 || size.width < .9 * row.window.bounds.size.width || row.contentSize.width < size.width + 20) return;
+    static char waitKey;
+    if (objc_getAssociatedObject(row,&waitKey)) return;
+    objc_setAssociatedObject(row,&waitKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    __weak UIScrollView *weak = row;
+    for (NSNumber *wait in @[@.06,@.5,@1.4]) dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(wait.doubleValue * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+        UIScrollView *now = weak;
+        if (!now) return;
+        if (wait.doubleValue < .1 || wait.doubleValue > 1) objc_setAssociatedObject(now,&waitKey,wait.doubleValue > 1 ? nil : @YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (!now.window || !wallpaper || FBPViewerActive()) return;
+        double cost = FBPCostBegin();
+        [UIView performWithoutAnimation:^{ checkTiles(); tilesIn(now,0); }];
+        FBPCostEnd(cost);
+    });
 }
 // Shaded from edge to edge, with nothing of its own in it.
 static BOOL wholeGradient(UIView *v) {
@@ -2451,6 +2611,7 @@ static void hunt(UIView *v, CGFloat width, BOOL profile, int depth, int *left) {
             dressTile(v,YES);
         }
     }
+    if (storyTile(v)) actionTile(v);
     if (pictureView(v)) {
         if (cornerCover((UIImageView *)v)) {
             huntTold(@"corners",v);
@@ -2853,6 +3014,102 @@ static void storyHunt(UIView *v, int depth, int *left, CGSize screen, BOOL row, 
     }
     for (UIView *sub in v.subviews.copy) storyHunt(sub,depth + 1,left,screen,row,given);
 }
+// "Classic", chosen: Facebook turns it white with black words. White glass cannot be, so it is
+// the accent colour that tells it apart, and its word is dyed white.
+static char chosenKey;
+static BOOL chosenChip(UIView *control) {
+    CGSize size = control.bounds.size;
+    if (size.height < 28 || size.height > 56 || size.width < 44 || size.width > 200) return NO;
+    NSMutableArray<UIView *> *look = [NSMutableArray arrayWithArray:control.subviews];
+    for (int i = 0; i < 24 && look.count; i++) {
+        UIView *v = look.firstObject;
+        [look removeObjectAtIndex:0];
+        if (v.hidden || objc_getAssociatedObject(v,&ownKey) || [v isKindOfClass:UIImageView.class] || v.bounds.size.width < size.width - 9 || v.bounds.size.height < .8 * size.height) continue;
+        if (objc_getAssociatedObject(v,&chosenKey)) {
+            FBPFill *entry = objc_getAssociatedObject(v,&fillKey);
+            if (entry.after && pureWhite(entry.before,v) && FBPHasPane(v)) return YES;
+            objc_setAssociatedObject(v,&chosenKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);     // another one is chosen now
+            entry.veil = nil;
+            removePill(v);
+            return NO;
+        }
+        if (!pureWhite(fillOf(v),v)) { [look addObjectsFromArray:v.subviews]; continue; }
+        NSMutableArray<UIView *> *inside = [NSMutableArray arrayWithArray:v.subviews];
+        UIImageView *word = nil;
+        for (int k = 0; k < 16 && inside.count && !word; k++) {
+            UIView *one = inside.firstObject;
+            [inside removeObjectAtIndex:0];
+            if ([one isKindOfClass:UIImageView.class] && ((UIImageView *)one).image) word = (UIImageView *)one;
+            else [inside addObjectsFromArray:one.subviews];
+        }
+        if (!word) return NO;                                   // black words that cannot be dyed stay on white
+        UIColor *accent = FBPInkAccent() ?: UIColor.systemBlueColor;
+        CGFloat radius = MAX(outerRadius(v),8);
+        if (word.image.renderingMode != UIImageRenderingModeAlwaysTemplate) word.image = [word.image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        word.tintColor = UIColor.whiteColor;
+        paint(v,UIColor.clearColor);
+        ((FBPFill *)objc_getAssociatedObject(v,&fillKey)).veil = [accent colorWithAlphaComponent:.62];
+        giveCard(v,v.bounds,MIN(radius,size.height / 2));
+        objc_setAssociatedObject(v,&chosenKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return YES;
+    }
+    return NO;
+}
+static void chosenIn(UIView *v, int depth) {
+    if (v.hidden || depth > 24) return;
+    if ([v isKindOfClass:UIControl.class] && chosenChip(v)) return;
+    for (UIView *sub in v.subviews.copy) chosenIn(sub,depth + 1);
+}
+// The strip with "Aa", the colours and the alignment. What it is painted with is not known by
+// name, so everything as large as the strip goes, whatever it is, and glass takes its place.
+static UIView *toolStrip(UIView *v, CGFloat screen, int depth) {
+    if (v.hidden || v.alpha < .02 || depth > 20 || [v isKindOfClass:UIScrollView.class] || objc_getAssociatedObject(v,&ownKey)) return nil;
+    CGSize size = v.bounds.size;
+    if (size.height >= 36 && size.height <= 64 && size.width >= 110 && size.width <= .85 * screen && tools(v,8) >= 3) return v;
+    for (UIView *sub in v.subviews) { UIView *found = toolStrip(sub,screen,depth + 1); if (found) return found; }
+    return nil;
+}
+static void stripSkins(UIView *v, UIView *strip, int depth, CGFloat *radius, int *found) {
+    CGSize size = v.bounds.size, whole = strip.bounds.size;
+    if (v.hidden || objc_getAssociatedObject(v,&ownKey) || size.width < whole.width - 18 || size.height < whole.height - 14) return;
+    CGFloat c[4];
+    *radius = MAX(*radius,outerRadius(v));
+    if ([v isKindOfClass:UIImageView.class] || [v isKindOfClass:UIVisualEffectView.class]) { if ([v isKindOfClass:UIImageView.class]) *radius = MAX(*radius,((UIImageView *)v).image.capInsets.left); hush(v); (*found)++; return; }
+    if (rgba(fillOf(v),v,c) && c[3] > .02) { paint(v,UIColor.clearColor); (*found)++; }
+    for (CALayer *layer in v.layer.sublayers) {
+        if ([layer.delegate isKindOfClass:UIView.class] || layer.hidden || layer.bounds.size.width < whole.width - 18 || layer.bounds.size.height < whole.height - 14) continue;
+        if (!layerTone(layer) && !layer.contents && ![layer isKindOfClass:CAGradientLayer.class]) continue;
+        if (!hushedLayers) hushedLayers = NSHashTable.weakObjectsHashTable;
+        [hushedLayers addObject:layer];
+        layer.hidden = YES;
+        *radius = MAX(*radius,layer.cornerRadius);
+        (*found)++;
+    }
+    if (depth < 8) for (UIView *sub in v.subviews.copy) stripSkins(sub,strip,depth + 1,radius,found);
+}
+static void textTray(UIViewController *vc) {
+    Ivar ivar = class_getInstanceVariable(vc.class,"_textBottomTrayView");
+    UIView *tray = ivar ? object_getIvar(vc,ivar) : nil;
+    if (![tray isKindOfClass:UIView.class] || !tray.window) return;
+    chosenIn(tray,0);
+    UIView *strip = toolStrip(tray,tray.window.bounds.size.width,0);
+    static int told;
+    if (!strip) {
+        if (told < 2) { told++; NSMutableString *parts = [NSMutableString string]; missedParts(tray,1,parts); FBPTraceLine(@"đăng tin: không thấy thanh chữ%@",parts); }
+        return;
+    }
+    CGFloat radius = 0;
+    int found = 0;
+    BOOL fresh = !FBPHasPane(strip);
+    NSMutableString *parts = [NSMutableString string];
+    if (fresh && told < 4) missedParts(strip,1,parts);
+    stripSkins(strip,strip,0,&radius,&found);
+    if (!fresh && !found) return;
+    if (!objc_getAssociatedObject(strip,&fillKey)) paint(strip,UIColor.clearColor);
+    ((FBPFill *)objc_getAssociatedObject(strip,&fillKey)).veil = [UIColor colorWithWhite:0 alpha:.16];
+    giveCard(strip,strip.bounds,MIN(radius >= 6 ? radius : 12,strip.bounds.size.height / 2));
+    if (parts.length) { told++; FBPTraceLine(@"đăng tin: kính cho thanh chữ %@ %.0fx%.0f, bỏ %d lớp%@",NSStringFromClass(strip.class),strip.bounds.size.width,strip.bounds.size.height,found,parts); }
+}
 static NSHashTable<UIViewController *> *storyScreens;
 static void storyLook(void) {
     static BOOL waiting;
@@ -2861,6 +3118,7 @@ static void storyLook(void) {
         UIView *root = vc.viewIfLoaded;
         if (!root.window) continue;
         any = YES;
+        [UIView performWithoutAnimation:^{ textTray(vc); }];
         BOOL inside = NO;                       // of one that is gone through already
         for (UIViewController *up = vc.parentViewController; up; up = up.parentViewController) if ([storyScreens containsObject:up]) inside = YES;
         if (inside) continue;
@@ -2878,6 +3136,8 @@ void FBPScreenChanged(UIViewController *vc) {
     freshScreen = YES; scheduleSweep(); tellScreen(vc);
     if (![NSStringFromClass(vc.class) containsString:@"Inspiration"]) return;
     if (!storyScreens) storyScreens = NSHashTable.weakObjectsHashTable;
+    static int seen;
+    if (![storyScreens containsObject:vc] && seen++ < 8) FBPTraceLine(@"đăng tin: màn %@",NSStringFromClass(vc.class));
     [storyScreens addObject:vc];
     storyLook();
 }
@@ -3433,6 +3693,7 @@ void FBPListLayout(UIScrollView *list) {
         scheduleSweep();
     }
     sweepNewCells(list);
+    storyRow(list);
     pinnedHeads(list);
     headsAgain();
     statusBand(list);

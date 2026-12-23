@@ -77,6 +77,8 @@ static void fbpRememberSession(id session) {
 	FBPDiag(@"notify", @"client sync: captured session %@", NSStringFromClass([session class]));
 }
 
+extern "C" id FBPCurrentSession(void) { return fbpSessionIsUsable(gSession) ? gSession : nil; }
+
 static BOOL fbpNotifySeenOnceHere(NSString *key) {
 	static NSMutableSet<NSString *> *seen;
 	static dispatch_once_t once;

@@ -15,6 +15,7 @@
 #import "FBPResources.h"
 #import "FBPWallpaper.h"
 #import "FBPToast.h"
+#import <objc/message.h>
 #import <stdatomic.h>
 
 static atomic_bool any = false;
@@ -79,6 +80,17 @@ static BOOL storyHit(id story, NSRegularExpression *texts, NSRegularExpression *
     }
     return NO;
 }
+extern id FBPCurrentSession(void);
+// One's own post stays, whatever it says.
+static BOOL ownPost(id story) {
+    static SEL own; static dispatch_once_t once;
+    dispatch_once(&once,^{ own = NSSelectorFromString(@"loggedInAccountID"); });
+    id session = FBPCurrentSession(), me = [session respondsToSelector:own] ? ((id (*)(id,SEL))objc_msgSend)(session,own) : nil;
+    id actors = me ? FBPField(story,@"actors") : nil;
+    if (![actors isKindOfClass:NSArray.class] || ![actors count]) return NO;
+    id first = [actors firstObject];
+    return [(FBPField(first,@"graphQLID") ?: FBPField(first,@"id")) isEqual:me];
+}
 BOOL FBPFeedWordsHit(id edge) {
     NSRegularExpression *texts, *names;
     @synchronized (lock()) { texts = inText; names = inNames; }
@@ -88,6 +100,7 @@ BOOL FBPFeedWordsHit(id edge) {
     // Whether the fields answer at all is worth knowing: the log says so once, without the words.
     if (FBPField(story,@"message")) FBPTraceFire("feed.words.messageAnswered");
     if (FBPField(story,@"actors")) FBPTraceFire("feed.words.actorsAnswered");
+    if (ownPost(story)) return NO;
     if (!storyHit(story,texts,names) && !storyHit(FBPField(story,@"attachedStory"),texts,names)) return NO;
     static atomic_int hidden;
     int n = atomic_fetch_add(&hidden,1) + 1;
