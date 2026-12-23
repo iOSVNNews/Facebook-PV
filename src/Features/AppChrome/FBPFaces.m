@@ -416,6 +416,24 @@ static BOOL oneColour(UIImage *image, UIView *v) {
     objc_setAssociatedObject(v,&toneKey,@[[NSValue valueWithPointer:(__bridge void *)image],@(one)],OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return one;
 }
+// The empty thumb of a post nobody has liked: an outline without colour.
+static BOOL greyAll(UIImage *image, UIView *v) {
+    CGImageRef cg = image ? ([image.imageAsset imageWithTraitCollection:v.traitCollection].CGImage ?: image.CGImage) : NULL;
+    if (!cg) return NO;
+    enum { side = 20 };
+    unsigned char px[side * side * 4] = {0};
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(px,side,side,8,side * 4,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    if (c) CGContextDrawImage(c,CGRectMake(0,0,side,side),cg);
+    CGContextRelease(c); CGColorSpaceRelease(space);
+    int count = 0;
+    for (int i = 0; i < side * side; i++) if (px[4 * i + 3] > 60) {
+        unsigned char *p = px + 4 * i;
+        if (MAX(p[0],MAX(p[1],p[2])) - MIN(p[0],MIN(p[1],p[2])) > 40) return NO;
+        count++;
+    }
+    return count > 20;
+}
 void FBPFacesLikeButton(UIView *control) {
     CGSize size = control.bounds.size;
     if (size.height < 24 || size.height > 60 || size.width < 28) return;
@@ -453,6 +471,12 @@ void FBPFacesLikeButton(UIView *control) {
 @property(nonatomic) CGPoint at;
 @property(nonatomic) CFTimeInterval until;
 @property(nonatomic,strong) CADisplayLink *link;
+// A like on its way: ours stands there from the first moment, and Facebook's own does not show.
+@property(nonatomic) BOOL forced;
+@property(nonatomic) CFTimeInterval began;
+@property(nonatomic) int frame;
+@property(nonatomic,strong) UIImageView *front;
+@property(nonatomic,strong) NSHashTable<UIView *> *dimmed;
 @end
 static FBPLikeWatch *likeWatch;
 static UIView *likeAt(UIView *v, CGPoint at, int depth) {
@@ -466,31 +490,104 @@ static UIView *likeAt(UIView *v, CGPoint at, int depth) {
     }
     return nil;
 }
+// Facebook's thumb, and whatever moves in its place for a second after the tap.
+static void dimAround(UIView *v, UIView *root, CGPoint centre, UIView *front, NSHashTable *into, int depth, int *left) {
+    if (--*left < 0 || depth > 40) return;
+    for (UIView *sub in v.subviews) {
+        if (sub == front || sub.hidden) continue;
+        CGRect box = [sub convertRect:sub.bounds toView:root];
+        if (!CGRectContainsPoint(CGRectInset(box,-6,-6),centre)) continue;
+        CGSize size = box.size;
+        if (size.width >= 10 && size.width <= 72 && size.height >= 10 && size.height <= 72 && fabs(CGRectGetMidX(box) - centre.x) < 9 && fabs(CGRectGetMidY(box) - centre.y) < 14 &&
+            ![sub isKindOfClass:UIControl.class] && ![NSStringFromClass(sub.class) containsString:@"Text"]) {
+            if (sub.alpha > .02) { [into addObject:sub]; sub.alpha = .011; }
+            continue;
+        }
+        dimAround(sub,root,centre,front,into,depth + 1,left);
+    }
+}
 @implementation FBPLikeWatch
+- (void)finish {
+    [self.link invalidate]; self.link = nil;
+    [self.front removeFromSuperview]; self.front = nil;
+    for (UIView *v in self.dimmed.allObjects) if (v.alpha < .02) v.alpha = 1;
+    self.dimmed = nil;
+    if (likeWatch == self) likeWatch = nil;
+}
 - (void)step {
     UIView *row = self.row, *control = self.control;
-    if (CACurrentMediaTime() > self.until || !row.window) { [self.link invalidate]; self.link = nil; if (likeWatch == self) likeWatch = nil; return; }
+    CFTimeInterval now = CACurrentMediaTime();
+    if (now > self.until || !row.window) { [self finish]; return; }
     if (!control.window) self.control = control = likeAt(row,self.at,0);
-    if (control) FBPFacesLikeButton(control);
+    if (!control) return;
+    FBPFacesLikeButton(control);
+    if (!self.forced) return;
+    UIImageView *sign = signIn(control,0);
+    if (!sign) return;
+    // It is taken away once Facebook's button carries our picture itself.
+    UIImage *put = objc_getAssociatedObject(sign,&putKey);
+    if (now - self.began > 1.1 && put && sign.image == put) { [self finish]; return; }
+    CGPoint centre = [sign convertPoint:CGPointMake(CGRectGetMidX(sign.bounds),CGRectGetMidY(sign.bounds)) toView:row];
+    CGFloat side = round(sign.bounds.size.width);
+    [UIView performWithoutAnimation:^{
+        if (!self.front) {
+            self.front = [[UIImageView alloc] initWithImage:smallFace(@"like",side)];
+            self.front.bounds = CGRectMake(0,0,side,side);
+            self.front.layer.zPosition = 60;
+            CASpringAnimation *pop = [CASpringAnimation animationWithKeyPath:@"transform.scale"];
+            pop.fromValue = @.6; pop.toValue = @1; pop.damping = 9; pop.stiffness = 260; pop.duration = pop.settlingDuration;
+            [self.front.layer addAnimation:pop forKey:@"pop"];
+        }
+        if (self.front.superview != row) [row addSubview:self.front];
+        self.front.center = centre;
+        if (self.frame++ % 2 == 0) { int left = 260; dimAround(control,row,centre,self.front,self.dimmed,0,&left); left = 260; dimAround(row,row,centre,self.front,self.dimmed,0,&left); }
+    }];
 }
 @end
-void FBPFacesLikeTapped(UIView *control) {
-    CGSize size = control.bounds.size;
-    if (!control.window || size.height < 24 || size.height > 60 || size.width < 28 || !chosen()) return;
-    BOOL named = likeNamed(control,0);
+static UIView *rowOf(UIView *control, BOOL *named) {
     UIView *row = control;
+    *named = likeNamed(control,0);
     for (int level = 0; row.superview && level < 40 && row.bounds.size.width < .9 * control.window.bounds.size.width; level++) {
-        if (!named && level < 5) named = [row.accessibilityIdentifier hasSuffix:@"ufi-like-button"];
+        if (!*named && level < 5) *named = [row.accessibilityIdentifier hasSuffix:@"ufi-like-button"];
         row = row.superview;
     }
-    if (!named) return;
-    [likeWatch.link invalidate];
+    return row;
+}
+static void watchLike(UIView *control, UIView *row, BOOL forced) {
+    CGSize size = control.bounds.size;
+    [likeWatch finish];
     likeWatch = [FBPLikeWatch new];
-    likeWatch.control = control; likeWatch.row = row;
+    likeWatch.control = control; likeWatch.row = row; likeWatch.forced = forced;
+    likeWatch.dimmed = NSHashTable.weakObjectsHashTable;
     likeWatch.at = [control convertPoint:CGPointMake(size.width / 2,size.height / 2) toView:row];
-    likeWatch.until = CACurrentMediaTime() + 1.6;
+    likeWatch.began = CACurrentMediaTime();
+    likeWatch.until = likeWatch.began + (forced ? 2.6 : 1.6);
+    if (forced) [likeWatch step];
     likeWatch.link = [CADisplayLink displayLinkWithTarget:likeWatch selector:@selector(step)];
     [likeWatch.link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+}
+// The tap goes through to Facebook now, after the question if there was one.
+void FBPFacesLikeGoing(id sender) {
+    if (![sender isKindOfClass:UIView.class] || !NSThread.isMainThread || !chosen()) return;
+    UIView *control = sender;
+    CGSize size = control.bounds.size;
+    if (!control.window || size.height < 24 || size.height > 60 || size.width < 28) return;
+    BOOL named = NO;
+    UIView *row = rowOf(control,&named);
+    UIImageView *sign = named ? signIn(control,0) : nil;
+    if (!sign) return;
+    UIImage *put = objc_getAssociatedObject(sign,&putKey), *was = objc_getAssociatedObject(sign,&wasKey);
+    UIImage *theirs = put && sign.image == put ? was : sign.image;
+    // Liked with another face, or liked already: the tap takes it away, and Facebook's own picture is right.
+    BOOL plain = theirs.renderingMode == UIImageRenderingModeAlwaysTemplate ? !FBPAccentPainted(sign.tintColor,sign) : greyAll(theirs,sign);
+    watchLike(control,row,plain);
+}
+void FBPFacesLikeTapped(UIView *control) {
+    CGSize size = control.bounds.size;
+    if (likeWatch.forced || !control.window || size.height < 24 || size.height > 60 || size.width < 28 || !chosen()) return;
+    BOOL named = NO;
+    UIView *row = rowOf(control,&named);
+    if (named) watchLike(control,row,NO);
 }
 
 #pragma mark - Choosing

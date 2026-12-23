@@ -18,6 +18,7 @@
 #import "FBPTrace.h"
 #import "FBPResources.h"
 #import "FBPSheet.h"
+#import "../AppChrome/FBPFaces.h"
 
 typedef NS_ENUM(NSInteger, FBPConfirmKind) {
     FBPConfirmKindNone = -1,
@@ -186,6 +187,7 @@ static BOOL gConfirmedPassthrough = NO;
 - (void)handleControlEventFromSender:(id)sender withEvent:(UIEvent *)event {
     FBPTraceFire("confirm.CKComponentActionControlForwarder.handleControlEvent");
     if (gConfirmedPassthrough) {
+        FBPFacesLikeGoing(sender);
         %orig;
         return;
     }
@@ -194,6 +196,7 @@ static BOOL gConfirmedPassthrough = NO;
     FBPConfirmKind kind = FBPConfirmKindForSender(sender, &match);
     NSString *key = FBPKeyForKind(kind);
     if (!key || !FBPEnabled(key)) {
+        if (kind == FBPConfirmKindLike) FBPFacesLikeGoing(sender);
         %orig;
         return;
     }
@@ -201,6 +204,7 @@ static BOOL gConfirmedPassthrough = NO;
     // Never guard an unlike: it only undoes a like.
     if (kind == FBPConfirmKindLike &&
         FBPSenderIsCurrentlyLiked(match ?: (UIView *)sender)) {
+        FBPFacesLikeGoing(sender);
         %orig;
         return;
     }

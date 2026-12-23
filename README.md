@@ -19,8 +19,9 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.35
+## Mới nhất: 1.2.36
 
+- **Nút Thích đổi sang biểu tượng của bạn ngay lúc bấm.** Trước đây Facebook chạy hiệu ứng của nó khoảng một giây rồi hình của mod mới hiện. Giờ hình của mod đứng ở đó từ đầu, hình cũ bị giấu cho tới khi Facebook đổi xong.
 - **Phân tích tài khoản** (mục Tài khoản): ai không theo dõi lại, ai theo dõi bạn, ai không còn là bạn bè từ lần quét thứ hai. Mod chỉ cuộn danh sách của chính Facebook, kết quả nằm trong máy.
 - **Trang trí trang cá nhân:** dấu tích sau tên, tên nhiều màu, số người theo dõi tự gõ. Chỉ máy bạn thấy.
 - **Ô "Nhạc" ở dãy tin** có kính cả khi kéo ngang mới hiện ra. Trước đây mod chỉ xem các ô có sẵn lúc trang đứng yên.

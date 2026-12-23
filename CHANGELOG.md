@@ -2,6 +2,10 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.36
+
+- **Nút Thích đổi sang biểu tượng của bạn ngay lúc bấm.** Trước đây Facebook chạy hiệu ứng của nó khoảng một giây rồi hình của mod mới hiện. Giờ hình của mod đứng ở đó từ đầu, hình cũ bị giấu cho tới khi Facebook đổi xong.
+
 ## Bản 1.2.35
 
 - **Phân tích tài khoản** (mục Tài khoản): ai không theo dõi lại, ai theo dõi bạn, ai không còn là bạn bè từ lần quét thứ hai. Mod chỉ cuộn danh sách của chính Facebook, kết quả nằm trong máy.
