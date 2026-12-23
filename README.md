@@ -19,10 +19,13 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.46
+## Mới nhất: 1.2.48
 
+- **Siêu tim rực rỡ hơn:** màn hình tối nhẹ, sáng bừng sau trái tim với tia xoay và vòng sáng lan ra, tim nhiều màu, năm chùm pháo nhỏ và bụi lấp lánh rơi. Các cảm xúc khác cũng có, theo màu riêng.
+- **Chữ "facebook" trên đầu:** thêm kiểu "Đổi màu liên tục" và công tắc "Hiệu ứng lấp lánh" (viền phát sáng, vệt sáng quét qua, sao nháy). Kiểu "Màu chạy lan dần" chạy nhanh hơn. Ở trang hình nền và màu sắc.
+- **Siêu tim thành Siêu cảm xúc:** cả bảy cảm xúc đều bung bay khắp màn hình, mỗi cái một kiểu. Tim văng tứ phía, like phun lên như pháo, haha lăn lộn, wow lao vào mặt, buồn đổ mưa, phẫn nộ nổ tung, thương thương bay lên. Bấm nhanh nút Thích thì bung nhỏ hơn.
+- **Haha của bộ Kim cương hất kính râm** lên trán, cười híp mắt rồi thả kính xuống.
 - **Bộ Kim cương vẽ lại và gom còn một bộ dùng chung** cho bài viết, bình luận và tin: thân, mắt, miệng đều là đá quý mài cạnh. Haha đeo kính râm, Phẫn nộ có sừng, Thương thương ôm tim, nút like có cổ tay vàng. Chọn mẫu số 11 ở trang Bộ cảm xúc.
-- **Siêu tim:** thả tim ở tin hoặc bài viết thì tim bung ra bay khắp màn hình. Có công tắc riêng và chạm để xem thử.
 - **Dấu tích và tên nhiều màu trên trang cá nhân hết chập chờn:** Facebook viết lại tên nhiều lần, giờ dấu tích đứng yên và đi theo tên.
 - **Quét bạn bè không còn dừng ở 10 người,** nếu vẫn dừng sớm thì tự đọc lại một lần.
 - **Bộ cảm xúc bạn chọn hiện cả ở tin (story):** hàng nút dưới tin, hình nhỏ ở danh sách người xem và các hình bay lên khi bấm.

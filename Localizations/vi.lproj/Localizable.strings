@@ -434,6 +434,8 @@
 "title.solid" = "Một màu";
 "title.blend" = "Nhiều màu chuyển dần";
 "title.flow" = "Màu chạy lan dần";
+"title.cycle" = "Đổi màu liên tục";
+"title.shine" = "Hiệu ứng lấp lánh";
 "title.letters" = "Mỗi chữ một màu";
 "title.auto" = "Theo màu nhấn";
 "title.rainbow" = "Cầu vồng";
@@ -573,5 +575,5 @@
 "people.fans.part" = "Họ theo dõi bạn, bạn chưa theo dõi họ. Bạn có quá nhiều người theo dõi nên chỉ xét %ld người đầu danh sách.";
 "people.unsure" = "%ld người chưa kiểm tra được nên không xếp vào mục nào.";
 "faces.11" = "Kim cương";
-"faces.super" = "Siêu tim";
-"faces.super.note" = "Thả tim ở tin hoặc ở bài viết thì tim bung ra bay khắp màn hình. Chạm vào dòng này để xem thử.";
+"faces.super" = "Siêu cảm xúc";
+"faces.super.note" = "Thả cảm xúc ở tin hoặc bài viết thì cả đàn bay khắp màn hình, mỗi cảm xúc bay một kiểu. Bấm nhanh nút Thích thì bung nhỏ hơn. Chạm vào dòng này để xem thử lần lượt từng kiểu.";

@@ -468,6 +468,8 @@
 "title.solid" = "One colour";
 "title.blend" = "Colours blending";
 "title.flow" = "Colours flowing";
+"title.cycle" = "Changing colour";
+"title.shine" = "Sparkle effects";
 "title.letters" = "A colour per letter";
 "title.auto" = "Match accent";
 "title.rainbow" = "Rainbow";
@@ -607,5 +609,5 @@
 "people.fans.part" = "They follow you, you do not follow them. You have too many followers, so only the first %ld in the list were looked at.";
 "people.unsure" = "%ld people could not be checked and are in no group.";
 "faces.11" = "Diamond";
-"faces.super" = "Super heart";
-"faces.super.note" = "A heart given to a story or a post bursts and flies all over the screen. Tap this row to see it.";
+"faces.super" = "Super reactions";
+"faces.super.note" = "A reaction given to a story or a post sends a crowd over the whole screen, and each one flies its own way. A quick tap on Like sends a small one. Tap this row to see them in turn.";

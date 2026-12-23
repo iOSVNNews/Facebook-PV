@@ -1,6 +1,7 @@
 #import "FBPTitle.h"
 #import "FBPInk.h"
 #import "FBPPrefs.h"
+#import "FBPResources.h"
 #import <objc/runtime.h>
 
 static UIColor *fromHex(NSString *hex) {
@@ -33,7 +34,9 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
 
 @implementation FBPTitleView {
     UILabel *_label;
-    CAGradientLayer *_paint;
+    CAGradientLayer *_paint, *_sheen;
+    UILabel *_stencil;                                                 // the word again, for the glint to run in
+    NSArray<CALayer *> *_stars;
     NSString *_state;
 }
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -50,6 +53,16 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
         _paint.endPoint = CGPointMake(1,.5);
         [self.layer addSublayer:_paint];
         [self addSubview:_label];
+        _stencil = [UILabel new];
+        _stencil.adjustsFontSizeToFitWidth = YES;
+        _stencil.minimumScaleFactor = .6;
+        _stencil.lineBreakMode = NSLineBreakByTruncatingTail;
+        _stencil.layer.contentsScale = UIScreen.mainScreen.scale;
+        _sheen = [CAGradientLayer layer];
+        UIColor *clear = [UIColor colorWithWhite:1 alpha:0];
+        _sheen.colors = @[(id)clear.CGColor,(id)[UIColor colorWithWhite:1 alpha:.95].CGColor,(id)clear.CGColor];
+        _sheen.mask = _stencil.layer; _sheen.zPosition = 5; _sheen.hidden = YES;
+        [self.layer addSublayer:_sheen];
     }
     return self;
 }
@@ -59,20 +72,81 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
     [super layoutSubviews];
     [CATransaction begin]; [CATransaction setDisableActions:YES];
     _paint.frame = self.bounds;
-    _label.frame = self.bounds;
+    _label.frame = _stencil.frame = _sheen.frame = self.bounds;
+    static const CGFloat spots[4][2] = {{.05,.26},{.36,.80},{.66,.20},{.96,.62}};
+    CGFloat wide = MIN(self.bounds.size.width,self.wide);
+    for (NSUInteger i = 0; i < _stars.count; i++) _stars[i].position = CGPointMake(wide * spots[i][0],self.bounds.size.height * spots[i][1]);
     [CATransaction commit];
 }
 - (void)didMoveToWindow { [super didMoveToWindow]; if (self.window) { _state = nil; [self redraw]; } }   // an animation ends when its view leaves
 - (void)traitCollectionDidChange:(UITraitCollection *)previous { [super traitCollectionDidChange:previous]; [self redraw]; }
+// The glow behind the word, in its colours by turns; a glint that runs over it; four stars.
+- (void)shineIn:(NSArray<UIColor *> *)colours moving:(BOOL)moving on:(BOOL)on {
+    [self.layer removeAnimationForKey:@"glow"];
+    [_sheen removeAllAnimations];
+    for (CALayer *star in _stars) [star removeFromSuperlayer];
+    _stars = nil;
+    _sheen.hidden = !on || !moving;
+    self.layer.shadowOpacity = on ? .85 : 0;
+    if (!on) return;
+    self.layer.shadowOffset = CGSizeZero;
+    self.layer.shadowRadius = 5;
+    self.layer.shadowColor = colours.firstObject.CGColor;
+    if (!moving) return;
+    NSMutableArray *round = [NSMutableArray array];
+    for (UIColor *c in colours) [round addObject:(id)c.CGColor];
+    [round addObject:round.firstObject];
+    CAKeyframeAnimation *tint = [CAKeyframeAnimation animationWithKeyPath:@"shadowColor"], *breath = [CAKeyframeAnimation animationWithKeyPath:@"shadowRadius"];
+    tint.values = round; tint.duration = 1.1 * colours.count; tint.repeatCount = HUGE_VALF;
+    breath.values = @[@3.5,@8,@3.5]; breath.duration = 2.2; breath.repeatCount = HUGE_VALF;
+    CAAnimationGroup *glow = [CAAnimationGroup animation];
+    glow.animations = @[tint,breath]; glow.duration = 1.1 * colours.count * 20; glow.repeatCount = HUGE_VALF; glow.removedOnCompletion = NO;
+    [self.layer addAnimation:glow forKey:@"glow"];
+    // It crosses in under a second, and then rests.
+    _sheen.startPoint = CGPointMake(-.45,.2); _sheen.endPoint = CGPointMake(-.05,.8);
+    CAKeyframeAnimation *start = [CAKeyframeAnimation animationWithKeyPath:@"startPoint"], *end = [CAKeyframeAnimation animationWithKeyPath:@"endPoint"];
+    start.values = @[[NSValue valueWithCGPoint:CGPointMake(-.45,.2)],[NSValue valueWithCGPoint:CGPointMake(1.05,.2)],[NSValue valueWithCGPoint:CGPointMake(1.05,.2)]];
+    end.values = @[[NSValue valueWithCGPoint:CGPointMake(-.05,.8)],[NSValue valueWithCGPoint:CGPointMake(1.45,.8)],[NSValue valueWithCGPoint:CGPointMake(1.45,.8)]];
+    start.keyTimes = end.keyTimes = @[@0,@.36,@1];
+    CAAnimationGroup *run = [CAAnimationGroup animation];
+    run.animations = @[start,end]; run.duration = 2.6; run.repeatCount = HUGE_VALF; run.removedOnCompletion = NO;
+    [_sheen addAnimation:run forKey:@"run"];
+    static UIImage *glint;
+    if (!glint) glint = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:@"face_spark@3x" ofType:@"png"] ?: @""];
+    if (!glint) return;
+    NSMutableArray *stars = [NSMutableArray array];
+    for (int i = 0; i < 4; i++) {
+        CALayer *star = [CALayer layer];
+        CGFloat side = _size * (i % 2 ? .44 : .60);
+        star.contents = (id)glint.CGImage; star.bounds = CGRectMake(0,0,side,side); star.opacity = 0; star.zPosition = 6;
+        CAKeyframeAnimation *see = [CAKeyframeAnimation animationWithKeyPath:@"opacity"], *grow = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"], *turn = [CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.z"];
+        see.values = @[@0,@1,@0,@0]; grow.values = @[@.2,@1.1,@.2,@.2]; turn.values = @[@0,@.5,@1,@1];
+        see.keyTimes = grow.keyTimes = turn.keyTimes = @[@0,@.16,@.34,@1];
+        CAAnimationGroup *wink = [CAAnimationGroup animation];
+        wink.animations = @[see,grow,turn]; wink.duration = 2.6; wink.repeatCount = HUGE_VALF; wink.timeOffset = 2.6 - .62 * i; wink.removedOnCompletion = NO;
+        [star addAnimation:wink forKey:@"wink"];
+        [self.layer addSublayer:star];
+        [stars addObject:star];
+    }
+    _stars = stars;
+}
 - (void)redraw {
     NSString *style = [FBPPrefs.shared stringForKey:FBPTitleStyle] ?: @"plain", *words = _words ?: @"";
     BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
     BOOL still = UIAccessibilityIsReduceMotionEnabled() || NSProcessInfo.processInfo.lowPowerModeEnabled;
     NSArray<UIColor *> *colours = FBPTitleColours(dark);
-    NSString *state = [NSString stringWithFormat:@"%@|%@|%@|%d%d|%.1f",words,style,colours,dark,still,_size];
+    BOOL cycle = [style isEqualToString:@"cycle"], shine = FBPEnabled(FBPTitleShine) && ![style isEqualToString:@"plain"];
+    // Three neighbours are hardly a change: going round, the accent goes through every colour.
+    if (cycle && [([FBPPrefs.shared stringForKey:FBPTitleColour] ?: @"auto") isEqualToString:@"auto"]) {
+        NSMutableArray *all = [NSMutableArray array];
+        for (int i = 0; i < 7; i++) [all addObject:turned(colours.firstObject,i * 360 / 7.,dark)];
+        colours = all;
+    }
+    NSString *state = [NSString stringWithFormat:@"%@|%@|%@|%d%d%d|%.1f",words,style,colours,dark,still,shine,_size];
     if ([state isEqualToString:_state]) return;
     _state = state;
     _label.font = [UIFont systemFontOfSize:_size weight:UIFontWeightHeavy];
+    _stencil.font = _label.font; _stencil.text = words; _stencil.textColor = UIColor.blackColor;
     [_paint removeAnimationForKey:@"flow"];
     BOOL blend = [style isEqualToString:@"blend"], flow = [style isEqualToString:@"flow"];
     if ([style isEqualToString:@"letters"]) {
@@ -88,7 +162,7 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
         _label.text = words;
         _label.textColor = [style isEqualToString:@"solid"] ? colours.firstObject : dark ? UIColor.whiteColor : FBPInkAccent() ?: [UIColor colorWithRed:.03 green:.4 blue:1 alpha:1];
     }
-    BOOL painted = blend || flow;
+    BOOL painted = blend || flow || cycle;
     if (painted) {
         if (_label.superview == self) [_label removeFromSuperview];
         _label.textColor = UIColor.blackColor;
@@ -99,6 +173,16 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
             [stops addObjectsFromArray:[stops copy]];
             [stops addObject:(id)colours.firstObject.CGColor];
         }
+        if (cycle) {                                                   // the whole word turns from colour to colour
+            NSMutableArray *turns = [NSMutableArray array];
+            for (NSUInteger i = 0; i <= stops.count; i++) [turns addObject:@[stops[i % stops.count],stops[(i + 1) % stops.count]]];
+            stops = turns.firstObject;
+            if (!still) {
+                CAKeyframeAnimation *round = [CAKeyframeAnimation animationWithKeyPath:@"colors"];
+                round.values = turns; round.duration = MAX(3,1.3 * colours.count); round.repeatCount = HUGE_VALF; round.removedOnCompletion = NO;
+                [_paint addAnimation:round forKey:@"flow"];
+            }
+        }
         _paint.colors = stops;
         _paint.startPoint = CGPointMake(flow ? -1 : 0,.5);
         _paint.endPoint = CGPointMake(1,.5);
@@ -108,7 +192,7 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
             end.fromValue = [NSValue valueWithCGPoint:CGPointMake(1,.5)]; end.toValue = [NSValue valueWithCGPoint:CGPointMake(2,.5)];
             CAAnimationGroup *run = [CAAnimationGroup animation];
             run.animations = @[start,end];
-            run.duration = 5;
+            run.duration = 3.6;
             run.repeatCount = HUGE_VALF;
             run.removedOnCompletion = NO;
             [_paint addAnimation:run forKey:@"flow"];
@@ -118,6 +202,7 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
         if (_label.superview != self) [self addSubview:_label];
     }
     _paint.hidden = !painted;
+    [self shineIn:colours moving:!still on:shine];
     [self setNeedsLayout];
 }
 @end

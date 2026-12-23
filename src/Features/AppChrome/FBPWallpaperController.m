@@ -80,7 +80,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 3; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return 4;
+    return section == 2 ? 5 : 4;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     return FBPL(section == 2 ? @"ink.note" : section ? @"wall.glass.note" : @"wall.note");
@@ -132,7 +132,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
     [self updatePreview];
 }
 + (NSArray<NSArray<NSString *> *> *)styles {
-    return @[@[@"title.plain",@"plain"],@[@"title.solid",@"solid"],@[@"title.blend",@"blend"],@[@"title.flow",@"flow"],@[@"title.letters",@"letters"]];
+    return @[@[@"title.plain",@"plain"],@[@"title.solid",@"solid"],@[@"title.blend",@"blend"],@[@"title.flow",@"flow"],@[@"title.cycle",@"cycle"],@[@"title.letters",@"letters"]];
 }
 - (void)choose:(NSString *)title from:(UIView *)from items:(NSArray<NSArray<NSString *> *> *)items now:(NSString *)now then:(void (^)(NSString *value))then {
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleActionSheet];
@@ -191,11 +191,23 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
 - (UITableViewCell *)lookCell:(NSInteger)row {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
     UIListContentConfiguration *content = UIListContentConfiguration.valueCellConfiguration;
-    NSString *name = @[@"ink.title",@"title.title",@"title.style",@"title.colour"][row];
+    NSString *name = @[@"ink.title",@"title.title",@"title.style",@"title.colour",@"title.shine"][row];
     content.text = FBPL(name);
-    content.image = [UIImage systemImageNamed:@[@"paintpalette",@"textformat",@"paintbrush",@"eyedropper"][row]];
+    content.image = [UIImage systemImageNamed:@[@"paintpalette",@"textformat",@"paintbrush",@"eyedropper",@"sparkles"][row]];
     content.imageProperties.preferredSymbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightMedium];
     content.imageProperties.reservedLayoutSize = CGSizeMake(25,25);
+    if (row == 4) {
+        UISwitch *toggle = [UISwitch new];
+        toggle.onTintColor = self.tableView.tintColor;
+        toggle.accessibilityLabel = content.text;
+        toggle.accessibilityIdentifier = FBPTitleShine;
+        toggle.on = FBPEnabled(FBPTitleShine);
+        [toggle addTarget:self action:@selector(toggleShine:) forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = toggle;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        cell.contentConfiguration = content;
+        return cell;
+    }
     if (row == 1) content.secondaryText = [FBPPrefs.shared stringForKey:FBPTitleText] ?: @"facebook";
     else if (row == 2) {
         NSString *now = [FBPPrefs.shared stringForKey:FBPTitleStyle] ?: @"plain";
@@ -264,6 +276,14 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
     return cell;
 }
 
+- (void)toggleShine:(UISwitch *)sender {
+    [FBPPrefs.shared setBool:sender.on forKey:FBPTitleShine];
+    // There is nothing to see on the plain white word.
+    if (sender.on && [([FBPPrefs.shared stringForKey:FBPTitleStyle] ?: @"plain") isEqualToString:@"plain"]) [FBPPrefs.shared setString:@"cycle" forKey:FBPTitleStyle];
+    [FBPPrefs.shared commit];
+    [self updatePreview];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.3 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ [self.tableView reloadData]; });
+}
 - (void)toggle:(UISwitch *)sender {
     [FBPPrefs.shared setBool:sender.on forKey:sender.accessibilityIdentifier];
     // Its look needs glass to be on at all.
@@ -288,7 +308,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
         if (path.row == 0) [self chooseInk:from];
         else if (path.row == 1) [self chooseTitle];
         else if (path.row == 2) [self chooseStyle:from];
-        else [self chooseColours:from];
+        else if (path.row == 3) [self chooseColours:from];
         return;
     }
     if (path.section || _busy) return;

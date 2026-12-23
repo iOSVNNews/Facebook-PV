@@ -1,6 +1,6 @@
 Package: com.iosvn.facebookpv
 Name: Facebook VN
-Version: 1.2.46
+Version: 1.2.48
 Architecture: iphoneos-arm64
 Description: Facebook thuần Việt: chặn quảng cáo, tải video/ảnh HD, xem tin ẩn danh, dọn bảng tin.
 Maintainer: iOSVN
