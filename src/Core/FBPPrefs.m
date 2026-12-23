@@ -53,6 +53,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyNoAILabels       : @NO,
         FBPKeyNoSeenPosts      : @NO,
         FBPKeyNoTelemetry      : @NO,
+        FBPKeyNoSystemUpdate   : @YES,   // the warning itself is still told once, see FBPSystemUpdate
         FBPKeyNoWatchHistory   : @NO,
         FBPKeyNoCommentProductBanner : @YES,
         FBPKeyPublicAlias : @YES,

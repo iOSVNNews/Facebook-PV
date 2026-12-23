@@ -470,3 +470,8 @@
 "faces.is.wow" = "Wow";
 "faces.is.sad" = "Buồn";
 "faces.is.angry" = "Phẫn nộ";
+"row.nosystemupdate.title" = "Chặn màn ép cập nhật iPhone";
+"row.nosystemupdate.desc" = "Tự đóng trang \"Cập nhật iPhone của bạn\" của Facebook. Lỗ hổng iOS mà trang này cảnh báo vẫn còn cho tới khi bạn cập nhật iOS.";
+"systemupdate.closed.title" = "Đã đóng màn cập nhật iPhone";
+"systemupdate.closed.body" = "Facebook cảnh báo: bản iOS trên máy này có lỗ hổng đang bị tin tặc lợi dụng, có thể dính chỉ vì mở một trang web độc hại.\n\nChặn màn này không vá được lỗ hổng. Khi tiện, bạn nên cập nhật iOS trong Cài đặt, Cài đặt chung.";
+"systemupdate.closed.ok" = "Đã hiểu";

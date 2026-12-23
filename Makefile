@@ -104,6 +104,7 @@ FacebookPV_FILES = \
 	src/Features/Notifications/FBPNotifListSort.xm \
 	src/Features/Cache/FBPCacheCleaner.m \
 	src/Features/Update/FBPUpdateController.m \
+	src/Features/Update/FBPSystemUpdate.m \
 	src/Features/Update/FBPUpdateChecker.m \
 	src/PluginsInject/PluginsInject.mm \
 	src/PluginsInject/Paths.mm \

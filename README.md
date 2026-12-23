@@ -36,12 +36,18 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 
 **Riêng tư**
 - Không lưu lịch sử tìm kiếm và trang đã xem, bớt theo dõi ngầm, không báo Reels đã xem.
+- Chặn màn ép cập nhật iPhone.
 
 **Chống bấm nhầm**
 - Hỏi lại trước khi thả tim, bình luận, chia sẻ, đăng bài, kết bạn, theo dõi.
 
 **Khác**
 - Xem toàn bộ thông báo, mới nhất lên đầu; chỉ đổ chuông ở Messenger; không cắt nhạc đang nghe; mở link bằng Safari; dọn bộ nhớ đệm.
+
+## Bản 1.2.27
+
+- **Ô viết bình luận** có nền kính mờ riêng, chữ bình luận trôi phía sau không còn lẫn vào chữ trong ô.
+- **Chặn màn ép cập nhật iPhone** của Facebook, tắt được trong mục Chung. Lần đầu chặn có nhắc một lần: lỗ hổng iOS mà Facebook cảnh báo là có thật, chặn màn này không vá được nó.
 
 ## Bản 1.2.26
 

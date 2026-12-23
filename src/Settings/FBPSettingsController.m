@@ -1128,6 +1128,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
             ]),
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyNoTelemetry, FBPL(@"row.notelemetry.title"), FBPL(@"row.notelemetry.desc"), @"antenna.radiowaves.left.and.right.slash"),
+                FBPSwitchRow(FBPKeyNoSystemUpdate, FBPL(@"row.nosystemupdate.title"), FBPL(@"row.nosystemupdate.desc"), @"iphone.slash"),
                 FBPSwitchRow(FBPKeyNoWatchHistory, FBPL(@"row.nowatchhistory.title"), FBPL(@"row.nowatchhistory.desc"), @"film"),
             ]),
             FBPSection(nil, @[

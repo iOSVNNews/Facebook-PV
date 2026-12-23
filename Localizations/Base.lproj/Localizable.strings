@@ -504,3 +504,8 @@
 "faces.is.wow" = "Wow";
 "faces.is.sad" = "Sad";
 "faces.is.angry" = "Angry";
+"row.nosystemupdate.title" = "Block the \"Update Your iPhone\" Page";
+"row.nosystemupdate.desc" = "Closes Facebook's full-screen update page. The iOS flaw it warns about stays until you update iOS.";
+"systemupdate.closed.title" = "Update page closed";
+"systemupdate.closed.body" = "Facebook warns that the iOS version on this device has a flaw hackers are using, and that opening a malicious website can be enough.\n\nBlocking the page does not fix the flaw. Update iOS in Settings, General when you can.";
+"systemupdate.closed.ok" = "Got it";

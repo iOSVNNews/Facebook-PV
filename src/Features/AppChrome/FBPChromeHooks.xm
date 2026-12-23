@@ -11,6 +11,7 @@
 #import "FBPSheet.h"
 #import "FBPToast.h"
 #import "FBPWallpaper.h"
+#import "FBPSystemUpdate.h"
 #import "FBPInk.h"
 #import "FBPTitle.h"
 #import "FBPScreens.h"
@@ -604,6 +605,7 @@ static void FBPWatchTitle(void) {
     FBPViewerVisibility(self,YES);
     FBPScreenChanged(self);
     FBPScreensAppeared(self);
+    FBPSystemUpdateCheck(self);
 }
 - (void)viewDidDisappear:(BOOL)animated {
     %orig;
@@ -734,6 +736,31 @@ static void FBPWatchTitle(void) {
 %end
 %end
 
+// The bar a comment is written in, of both kinds.
+%group FBPReplyParts
+%hook FBPReplyView
+- (void)didMoveToWindow {
+    %orig;
+    UIView *bar = (UIView *)self;
+    if (!bar.window) return;
+    __weak UIView *kept = bar;
+    dispatch_async(dispatch_get_main_queue(),^{ UIView *v = kept; if (v) FBPReplyBar(v); });
+}
+- (void)layoutSubviews {
+    %orig;
+    FBPReplyBar((UIView *)self);
+}
+%end
+%end
+%group FBPReplyOlder
+%hook FBCommentComposerView
+- (void)layoutSubviews {
+    %orig;
+    FBPReplyBar((UIView *)self);
+}
+%end
+%end
+
 // The tray of reactions, of both kinds.
 %group FBPTrayByKey
 %hook FBFeedbackReactionsInputPresenter
@@ -758,6 +785,9 @@ static void FBPWatchTitle(void) {
 
 void FBPInitChromeHooks(void) {
     if (objc_getClass("FBNotesThoughtBubbleComponentView")) { FBP_ONCE(gNotes) { %init(FBPNotes); } }
+    Class reply = objc_getClass("_TtC22FBCommentComposerSwift41FBCommentComposerWithDrawersComponentView");
+    if (reply) { FBP_ONCE(gReply) { %init(FBPReplyParts, FBPReplyView = reply); } }
+    if (objc_getClass("FBCommentComposerView")) { FBP_ONCE(gReplyOlder) { %init(FBPReplyOlder); } }
     if (objc_getClass("FBTabBar")) { FBP_ONCE(gDocked) { %init(FBPDocked); } }
     if (objc_getClass("FBLineComponentInternalView")) { FBP_ONCE(gRowLine) { %init(FBPRowLine); } }
     if (objc_getClass("FBFeedbackReactionsInputPresenter")) { FBP_ONCE(gTrayByKey) { %init(FBPTrayByKey); } }

@@ -62,6 +62,7 @@ void FBPFloatingLayout(UIView *view);
 BOOL FBPSurfaceGlass(void);
 void FBPNoteBubble(UIView *bubble);
 void FBPDockedBar(UIView *bar);
+BOOL FBPReplyBar(UIView *bar);
 UIColor *FBPLineFill(UIView *line, UIColor *requested);
 NSString *FBPSurfaceWhy(UIView *view);       // for the log
 UIVisualEffect *FBPGlassMaterial(void);

@@ -59,6 +59,7 @@ NSString *const FBPKeyNoAILabels       = @"noAILabels";
 NSString *const FBPKeyKeepFeedPosition = @"keepFeedPosition";
 NSString *const FBPKeyNoSeenPosts      = @"noSeenPosts";
 NSString *const FBPKeyNoAutoRefresh    = @"noAutoRefresh";
+NSString *const FBPKeyNoSystemUpdate   = @"noSystemUpdate";
 NSString *const FBPKeyNoTelemetry      = @"noTelemetry";
 NSString *const FBPKeyNoWatchHistory   = @"noWatchHistory";
 NSString *const FBPKeyNoCommentProductBanner = @"noCommentProductBanner";

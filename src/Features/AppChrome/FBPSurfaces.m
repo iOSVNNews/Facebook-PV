@@ -25,6 +25,7 @@ typedef NS_OPTIONS(NSUInteger, FBPKind) {
     FBPKindDraws = 262144,                     // puts something on the screen by itself
     FBPKindProfile = 1048576,                  // the controller of a profile
     FBPKindLine = 2097152,                     // a line between two rows
+    FBPKindReply = 4194304,                    // the bar a comment is written in
     FBPKindMetal = 524288,                     // a button's plate painted by the graphics chip, for HDR screens
 };
 static BOOL excluded(NSString *name);
@@ -57,6 +58,7 @@ static FBPKind kindOf(id object) {
         if ([name containsString:@"BackgroundEDR"]) kind |= FBPKindMetal;
         if ([name hasSuffix:@"LineComponentInternalView"]) kind |= FBPKindLine;
         if ([name hasSuffix:@"FBComposerView"] || [name containsString:@"ComposerViewFooterView"]) kind |= FBPKindComposer;
+        if ([name hasSuffix:@"FBCommentComposerWithDrawersComponentView"] || [name isEqualToString:@"FBCommentComposerView"]) kind |= FBPKindReply;
         if ([object isKindOfClass:UITableViewCell.class] || [object isKindOfClass:UICollectionViewCell.class]) kind |= FBPKindCell;
         if (pictureName(name)) kind |= FBPKindPicture;
         if ([name containsString:@"NavigationBar"] || [name containsString:@"TabBar"]) kind |= FBPKindBar;
@@ -1170,6 +1172,7 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
         if (v.bounds.size.width < .6 * width) at.button = YES;
     }
     if ([v isKindOfClass:UIRefreshControl.class]) { FBPRefreshLayout(v); return; }
+    if ((kindOf(v) & FBPKindReply) && FBPReplyBar(v)) { at.inGlass = YES; at.owner = v; }
     BOOL bar = isBar(v);
     if (bar && !realGlass()) return;
     // A sheet or dialog keeps its paint unless glass can take its place.
@@ -1701,6 +1704,55 @@ void FBPDockedBar(UIView *bar) {
         CGRect whole = CGRectMake(0,0,bar.bounds.size.width,bar.bounds.size.height + MAX(0,screen.height - CGRectGetMaxY(at)));
         if (!CGRectEqualToRect(strip.frame,whole)) strip.frame = whole;
     }];
+}
+// Where a comment is written. Its slab was page colour and went with the rest, after which the
+// comments sliding under it were read through the words in the box. It gets a strip of its own,
+// from its upper edge to the edge of the screen, that blurs what is under it.
+static void clearReply(UIView *v, CGFloat width, int depth) {
+    if (depth > 12 || objc_getAssociatedObject(v,&ownKey) || [v isKindOfClass:UIScrollView.class]) return;
+    if (v.bounds.size.width >= .9 * width) {
+        if (pagePaint(fillOf(v),v)) paint(v,UIColor.clearColor);
+        if (hushedLayers) for (CALayer *layer in v.layer.sublayers) {
+            if ([layer.delegate isKindOfClass:UIView.class] || layer.hidden || layer.bounds.size.width < .9 * width || layer.bounds.size.height < 20 || !pageLayer(layer,v)) continue;
+            [hushedLayers addObject:layer]; layer.hidden = YES;
+        }
+    }
+    for (UIView *sub in v.subviews.copy) clearReply(sub,width,depth+1);
+}
+BOOL FBPReplyBar(UIView *bar) {
+    static char replyKey;
+    if (!sweptFills || !bar.window || (FBPViewerActive() && !objc_getAssociatedObject(bar,&replyKey))) return NO;
+    // One kind can be wrapped in the other: the outer one has the strip.
+    for (UIView *up = bar.superview; up; up = up.superview) if (objc_getAssociatedObject(up,&replyKey)) return YES;
+    UIView *strip = objc_getAssociatedObject(bar,&replyKey);
+    CGSize screen = bar.window.bounds.size;
+    CGRect at = [bar convertRect:bar.bounds toView:bar.window];
+    BOOL fits = at.size.width >= .9 * screen.width && at.size.height >= 36 && at.size.height <= .6 * screen.height && CGRectGetMaxY(at) > .3 * screen.height;
+    if (!wallpaper || !fits || FBPViewerActive()) {
+        if (strip) { [strip removeFromSuperview]; objc_setAssociatedObject(bar,&replyKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+        static int told;
+        if (wallpaper && !fits && told < 6) { told++; FBPTraceLine(@"glass: reply bar passed over %@ %@",NSStringFromClass(bar.class),NSStringFromCGRect(at)); }
+        return NO;
+    }
+    [UIView performWithoutAnimation:^{
+        if (!hushedLayers) hushedLayers = NSHashTable.weakObjectsHashTable;
+        if (objc_getAssociatedObject(bar,&pillKey)) removePill(bar);
+        clearReply(bar,screen.width,0);
+        UIView *pane = strip;
+        if (!pane) {
+            pane = readablePane();
+            UIColor *shade = UIColor.systemBackgroundColor;
+            if ([pane isKindOfClass:UIVisualEffectView.class]) ((UIVisualEffectView *)pane).contentView.backgroundColor = [shade colorWithAlphaComponent:realGlass() ? .52 : .80];
+            else pane.backgroundColor = [shade colorWithAlphaComponent:.96];
+            pane.layer.zPosition = -1;
+            objc_setAssociatedObject(bar,&replyKey,pane,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            FBPTraceLine(@"glass: reply bar %@ %.0f,%.0f %.0fx%.0f",NSStringFromClass(bar.class),at.origin.x,at.origin.y,at.size.width,at.size.height);
+        }
+        if (pane.superview != bar) { [bar insertSubview:pane atIndex:0]; [screenWalls addObject:pane]; }
+        CGRect whole = CGRectMake(0,0,bar.bounds.size.width,bar.bounds.size.height + MAX(0,screen.height - CGRectGetMaxY(at)));
+        if (!CGRectEqualToRect(pane.frame,whole)) pane.frame = whole;
+    }];
+    return YES;
 }
 static void openBands(void) {
     huntPlates();
