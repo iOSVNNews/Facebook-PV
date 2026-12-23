@@ -480,6 +480,7 @@ static void FBPWatchTitle(void) {
     // Ahead of Facebook's first screen, so that one is already built with its glass.
     FBPStartSurfaces();
     FBPScreensStart();
+    FBPFacesReady();
 
     BOOL result = %orig;
 

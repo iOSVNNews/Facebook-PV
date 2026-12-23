@@ -31,11 +31,31 @@ static NSString *filler(void) {
     return set.integerValue >= 1 && set.integerValue <= kSets ? set : @"1";
 }
 static UIImage *art(NSString *name) {
-    static NSCache<NSString *,UIImage *> *kept;
-    if (!kept) kept = [NSCache new];
+    static NSCache<NSString *,UIImage *> *kept; static dispatch_once_t once;
+    dispatch_once(&once,^{ kept = [NSCache new]; kept.countLimit = 32; });
     UIImage *image = [kept objectForKey:name];
-    if (!image && (image = [UIImage fbp_imageNamed:[@"face_" stringByAppendingString:name]])) [kept setObject:image forKey:name];
+    if (image) return image;
+    // Not through imageNamed:, which would keep every one of the ten sets for good.
+    NSString *path = [NSBundle.fbp_resourceBundle pathForResource:[NSString stringWithFormat:@"face_%@@3x",name] ofType:@"png"];
+    image = path ? [UIImage imageWithContentsOfFile:path] : nil;
+    image = [image imageByPreparingForDisplay] ?: image;
+    if (image) [kept setObject:image forKey:name];
     return image;
+}
+// Read and unpacked before the tray is first opened.
+static void ready(void) {
+    NSString *set = chosen();
+    if (!set) return;
+    if ([set isEqual:@"own"]) set = filler();
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
+        for (int i = 0; i < kFaces; i++) for (NSString *part in @[@"base",@"part"]) art([NSString stringWithFormat:@"%@_%@_%@",set,faces[i].name,part]);
+    });
+}
+void FBPFacesReady(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once,^{
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(6 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ ready(); });
+    });
 }
 
 #pragma mark - The person's own pictures
@@ -317,6 +337,10 @@ static UIImage *strip(NSString *set, CGFloat width) {
         for (int i = 0; i < 7; i++) drawFace(set,order()[i],CGRectMake(i * step + (step - side) / 2,(step - side) / 2,side,side));
     }];
 }
+static UIImage *blankStrip(CGFloat width) {
+    CGFloat step = floor(width / 7);
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(step * 7,step)] imageWithActions:^(UIGraphicsImageRendererContext *context) {}];
+}
 @interface FBPFacesCell : UITableViewCell
 @property(nonatomic,strong) UIImageView *strip;
 @property(nonatomic,strong) UILabel *name;
@@ -463,7 +487,26 @@ static void look(UITableViewController *page, NSString *title) {
     FBPFacesCell *cell = [table dequeueReusableCellWithIdentifier:@"set" forIndexPath:path];
     NSString *set = [self setAt:path];
     BOOL off = [set isEqual:@"off"], own = [set isEqual:@"own"], now = [chosen() ?: @"off" isEqual:set];
-    if (!off && !_strips[set] && self.rowWidth > 110) _strips[set] = strip(set,self.rowWidth);
+    CGFloat width = self.rowWidth;
+    if (own && !_strips[set] && width > 110) _strips[set] = strip(set,width);
+    else if (!off && !_strips[set] && width > 110) {
+        // Twenty-eight pictures a row: unpacked off the main thread, or the page is slow to open.
+        _strips[set] = blankStrip(width);
+        static dispatch_queue_t queue; static dispatch_once_t once;
+        dispatch_once(&once,^{ queue = dispatch_queue_create("com.iosvn.pv.faces",dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,QOS_CLASS_USER_INITIATED,0)); });
+        NSInteger row = path.row;
+        __weak FBPFacesController *page = self;
+        dispatch_async(queue,^{
+            UIImage *drawn = strip(set,width);
+            dispatch_async(dispatch_get_main_queue(),^{
+                FBPFacesController *here = page;
+                if (!here) return;
+                here->_strips[set] = drawn;
+                FBPFacesCell *shown = (FBPFacesCell *)[here.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:1]];
+                if ([shown isKindOfClass:FBPFacesCell.class]) shown.strip.image = drawn;
+            });
+        });
+    }
     NSString *name = FBPL([@"faces." stringByAppendingString:set]);
     cell.name.text = path.section ? [NSString stringWithFormat:@"%@ · %@",set,name] : name;
     cell.strip.image = off ? nil : _strips[set];
@@ -482,6 +525,7 @@ static void look(UITableViewController *page, NSString *title) {
         [FBPPrefs.shared commit];
         [_strips removeObjectForKey:@"own"];
         [table reloadData];
+        ready();
     }
     if (own) [self.navigationController pushViewController:[FBPOwnFacesController new] animated:YES];
 }

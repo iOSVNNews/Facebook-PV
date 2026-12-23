@@ -13,7 +13,7 @@
 static NSString *current = @"-";
 static __weak UIViewController *currentVC;
 static CFTimeInterval lastMove;
-static double ownInTurn, ownTotal, woke;
+static double ownInTurn, ownTotal, woke, away;
 static CGFloat farthest;
 static NSMutableSet<NSString *> *taken;
 static NSMutableString *text;
@@ -220,7 +220,7 @@ static void look(void) {
             current = shortName(vc); currentVC = vc; farthest = 0;
             FBPTraceLine(@"màn hình: %@",current);
         }
-        want(@"",1.6);
+        want(@"",.9);
     }
     FBPLagPlace(current,CACurrentMediaTime() - lastMove < .3);
     FBPCostEnd(cost);
@@ -259,6 +259,8 @@ void FBPCostEnd(double began) {
     ownInTurn += took; ownTotal += took;
 }
 static void watchTurns(void) {
+    for (NSString *name in @[UIApplicationWillResignActiveNotification,UIApplicationDidEnterBackgroundNotification,UIApplicationWillEnterForegroundNotification,UIApplicationDidBecomeActiveNotification])
+        [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) { away = CACurrentMediaTime(); }];
     static double busy, since;
     static int over16, over33, over100, told;
     since = CACurrentMediaTime();
@@ -268,7 +270,7 @@ static void watchTurns(void) {
     });
     CFRunLoopObserverRef rest = CFRunLoopObserverCreateWithHandler(NULL,kCFRunLoopBeforeWaiting,true,2100000,^(CFRunLoopObserverRef o, CFRunLoopActivity a) {
         FBPLagTurnEnded();
-        double now = CACurrentMediaTime(), took = woke > 0 ? now - woke : 0;
+        double now = CACurrentMediaTime(), took = woke > 0 && away < woke ? now - woke : 0;     // iOS stopped the app meanwhile
         woke = 0;
         busy += took;
         if (took > .016) over16++;

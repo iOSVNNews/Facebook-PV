@@ -7,6 +7,7 @@
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"
+#import "FBPField.h"
 
 #import <objc/message.h>
 #import <os/log.h>
@@ -108,7 +109,7 @@ static BOOL FBPModelHasUnitToken(id model, NSSet<NSString *> *tokens) {
         }
 
         @try {
-            id value = [model valueForKey:key];
+            id value = FBPField(model, key);
             if ([value isKindOfClass:NSString.class] && [tokens containsObject:value]) {
                 return YES;
             }
@@ -129,7 +130,7 @@ static BOOL FBPIsThreadsPromotion(id model) {
         return NO;
 
     @try {
-        id tracking = [model valueForKey:@"tracking"];
+        id tracking = FBPField(model, @"tracking");
         // shortcut: substring, not JSON; the value of qp_bloks_renderer_name
         // appears nowhere else. Revisit if a QPThreads renderer is not this card.
         if ([tracking isKindOfClass:NSString.class] &&
@@ -213,14 +214,14 @@ static BOOL FBPStoryIsRecommended(id story) {
 
     id context = nil;
     @try {
-        context = [story valueForKey:@"recommendationContext"];
+        context = FBPField(story, @"recommendationContext");
     } @catch (__unused NSException *exception) {
         return NO;
     }
     if (!context) return NO;
 
     @try {
-        id flag = [context valueForKey:@"isInFeedRecommendationStory"];
+        id flag = FBPField(context, @"isInFeedRecommendationStory");
         if ([flag respondsToSelector:@selector(boolValue)]) {
             FBPTraceFire("feed.recommendation.bareKeyAnswered");
             return [flag boolValue];
@@ -228,7 +229,7 @@ static BOOL FBPStoryIsRecommended(id story) {
     } @catch (__unused NSException *exception) {}
 
     @try {
-        id flag = [context valueForKey:@"isInFeedRecommendationStoryValue"];
+        id flag = FBPField(context, @"isInFeedRecommendationStoryValue");
         if ([flag respondsToSelector:@selector(boolValue)]) {
             FBPTraceFire("feed.recommendation.valueKeyAnswered");
             return [flag boolValue];
@@ -243,7 +244,7 @@ static BOOL FBPStoryIsRecommended(id story) {
 static BOOL FBPEdgeIsRecommended(id edge) {
     id node = nil;
     @try {
-        node = [edge valueForKey:@"node"];
+        node = FBPField(edge, @"node");
     } @catch (__unused NSException *exception) {}
     return FBPStoryIsRecommended(node) || FBPStoryIsRecommended(edge);
 }
@@ -337,7 +338,7 @@ static NSString *FBPDiagnosticDescription(id model, NSString *key) {
         }
     }
     @try {
-        id value = [model valueForKey:key];
+        id value = FBPField(model, key);
         if (value) {
             return [NSString stringWithFormat:@"kvc %@ <%@>",
                     value, NSStringFromClass([value class])];
@@ -476,7 +477,7 @@ static BOOL FBPShouldFilterModel(id model) {
     if (FBPFeedFilterOn(FBPFeedFilterStoryPYMK) &&
         ![NSStringFromClass([model class]) containsString:@"PymkStoryData"]) {
         @try {
-            id raw = [model valueForKey:@"storyBucketType"];
+            id raw = FBPField(model, @"storyBucketType");
             NSString *bucket = [raw isKindOfClass:NSString.class] ? raw : nil;
             if (bucket && ([bucket isEqualToString:@"PYMK_STORY"] ||
                            [bucket hasPrefix:@"PYMK_STORY_TRAY"])) {

@@ -12,6 +12,7 @@
 #import "FBPV.h"
 #import "FBPPrefs.h"
 #import "FBPTrace.h"
+#import "FBPField.h"
 
 #import <objc/runtime.h>
 #import <stdatomic.h>
@@ -33,14 +34,14 @@ static BOOL FBPClassIsAIDroppableEdge(NSString *className) {
 static BOOL FBPDetectedAsAI(id story) {
     id info = nil;
     @try {
-        info = [story valueForKey:@"aiGeneratedDetectedInfo"];
+        info = FBPField(story, @"aiGeneratedDetectedInfo");
     } @catch (__unused NSException *exception) {
         return NO;
     }
     if (!info) return NO;
 
     @try {
-        id flag = [info valueForKey:@"wasDetectedAsAiGenerated"];
+        id flag = FBPField(info, @"wasDetectedAsAiGenerated");
         if ([flag respondsToSelector:@selector(boolValue)]) {
             FBPTraceFire("feed.aiPost.detectedBareKeyAnswered");
             return [flag boolValue];
@@ -48,7 +49,7 @@ static BOOL FBPDetectedAsAI(id story) {
     } @catch (__unused NSException *exception) {}
 
     @try {
-        id flag = [info valueForKey:@"wasDetectedAsAiGeneratedValue"];
+        id flag = FBPField(info, @"wasDetectedAsAiGeneratedValue");
         if ([flag respondsToSelector:@selector(boolValue)]) {
             FBPTraceFire("feed.aiPost.detectedValueKeyAnswered");
             return [flag boolValue];
@@ -63,14 +64,14 @@ static BOOL FBPDetectedAsAI(id story) {
 static BOOL FBPSelfDisclosedAsAI(id story) {
     id info = nil;
     @try {
-        info = [story valueForKey:@"aiGeneratedSelfDisclosureInfo"];
+        info = FBPField(story, @"aiGeneratedSelfDisclosureInfo");
     } @catch (__unused NSException *exception) {
         return NO;
     }
     if (!info) return NO;
 
     @try {
-        id flag = [info valueForKey:@"wasSelfDisclosedAsAiGenerated"];
+        id flag = FBPField(info, @"wasSelfDisclosedAsAiGenerated");
         if ([flag respondsToSelector:@selector(boolValue)]) {
             FBPTraceFire("feed.aiPost.selfDisclosedBareKeyAnswered");
             return [flag boolValue];
@@ -78,7 +79,7 @@ static BOOL FBPSelfDisclosedAsAI(id story) {
     } @catch (__unused NSException *exception) {}
 
     @try {
-        id flag = [info valueForKey:@"wasSelfDisclosedAsAiGeneratedValue"];
+        id flag = FBPField(info, @"wasSelfDisclosedAsAiGeneratedValue");
         if ([flag respondsToSelector:@selector(boolValue)]) {
             FBPTraceFire("feed.aiPost.selfDisclosedValueKeyAnswered");
             return [flag boolValue];
@@ -103,7 +104,7 @@ BOOL FBPModelIsAIGenerated(id model) {
 
     id node = nil;
     @try {
-        node = [model valueForKey:@"node"];
+        node = FBPField(model, @"node");
     } @catch (__unused NSException *exception) {}
 
     if (FBPStoryIsAIGenerated(node) || FBPStoryIsAIGenerated(model)) {

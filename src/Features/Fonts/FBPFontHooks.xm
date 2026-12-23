@@ -23,6 +23,7 @@
 
 #import <CoreText/CoreText.h>
 #import <objc/runtime.h>
+#import <os/lock.h>
 
 #pragma mark - Registered custom fonts
 
@@ -80,7 +81,9 @@ static void FBPRegisterFontsIn(NSString *path, BOOL isUser,
 }
 
 /// (Re)scans the bundled fonts and the user-imported ones into gFamilies.
+static void FBPForgetBuiltFonts(void);
 extern "C" void FBPReloadFonts(void) {
+    FBPForgetBuiltFonts();
     gUserFamilies = [NSMutableArray array];
     gUserFiles = [NSMutableDictionary dictionary];
 
@@ -203,6 +206,41 @@ static UIFont *FBPFromUserFiles(NSString *family, CGFloat weight, CGFloat size) 
     return best ? FBPWithWeight([UIFont fontWithDescriptor:best size:size], weight) : nil;
 }
 
+/// The faces already built. Working one out reads the font's tables and Core Text's own lists
+/// again, and every label asks for one: it was the largest share of the main thread's work.
+static NSMutableDictionary<NSNumber *, UIFont *> *gFBPBuiltFonts;
+static NSString *gFBPBuiltFamily;
+static os_unfair_lock gFBPBuiltLock = OS_UNFAIR_LOCK_INIT;
+
+static void FBPForgetBuiltFonts(void) {
+    os_unfair_lock_lock(&gFBPBuiltLock);
+    gFBPBuiltFamily = nil;
+    gFBPBuiltFonts = nil;
+    os_unfair_lock_unlock(&gFBPBuiltLock);
+}
+static NSNumber *FBPBuiltKey(CGFloat size, CGFloat weight) {
+    return @(llround(size * 100.0) * 10000 + llround((weight + 1.0) * 1000.0));
+}
+static UIFont *FBPBuiltFont(NSString *family, NSNumber *key) {
+    os_unfair_lock_lock(&gFBPBuiltLock);
+    if (gFBPBuiltFamily != family && ![gFBPBuiltFamily isEqualToString:family]) {
+        gFBPBuiltFamily = [family copy];
+        gFBPBuiltFonts = [NSMutableDictionary dictionary];
+    }
+    UIFont *font = gFBPBuiltFonts[key];
+    os_unfair_lock_unlock(&gFBPBuiltLock);
+    return font;
+}
+static void FBPKeepBuiltFont(NSString *family, NSNumber *key, UIFont *font) {
+    if (!font) return;
+    os_unfair_lock_lock(&gFBPBuiltLock);
+    if ([gFBPBuiltFamily isEqualToString:family]) {
+        if (gFBPBuiltFonts.count >= 1000) [gFBPBuiltFonts removeAllObjects];
+        gFBPBuiltFonts[key] = font;
+    }
+    os_unfair_lock_unlock(&gFBPBuiltLock);
+}
+
 static UIFont *FBPReplacementFont(CGFloat size, UIFontWeight weight) {
     NSString *family = FBPSelectedFontFamily();
     if (!family || size <= 0) return nil;
@@ -225,6 +263,10 @@ static UIFont *FBPReplacementFont(CGFloat size, UIFontWeight weight) {
         }
     }
 
+    NSNumber *builtKey = FBPBuiltKey(outSize, weight);
+    UIFont *built = FBPBuiltFont(family, builtKey);
+    if (built) return built;
+
     FBPSetFontScopeActive(YES);
     UIFont *font = FBPFromUserFiles(family, weight, outSize);
     if (!font) {
@@ -236,6 +278,7 @@ static UIFont *FBPReplacementFont(CGFloat size, UIFontWeight weight) {
         font = FBPWithWeight([UIFont fontWithDescriptor:descriptor size:outSize], weight);
     }
     FBPSetFontScopeActive(NO);
+    FBPKeepBuiltFont(family, builtKey, font);
     return font;
 }
 

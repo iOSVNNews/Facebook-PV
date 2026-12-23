@@ -8,6 +8,12 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.24
+
+- **Bớt lag rõ:** phông chữ riêng chỉ dựng một lần cho mỗi cỡ và độ đậm; bộ lọc bảng tin không còn hỏi đi hỏi lại những trường mà bài viết không có. Hai việc này từng chiếm hơn nửa thời gian app bận.
+- Trang chọn bộ biểu tượng mở nhanh hơn, tốn ít bộ nhớ hơn; khay cảm xúc có hình ngay từ lần mở đầu.
+- Nhật ký không còn tính lúc rời app là app bị khựng.
+
 ## Bản 1.2.23
 
 - **Bộ biểu tượng cảm xúc** có 10 mẫu, có hình xem trước: Kẹo bóng, Mochi, Kiểu Facebook, Mèo con, Thỏ con, Gấu con, Ngôi sao, Ma nhỏ, Nhãn dán, Đèn neon.

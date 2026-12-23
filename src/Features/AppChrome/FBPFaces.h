@@ -9,6 +9,7 @@
 extern "C" {
 #endif
 void FBPFacesShow(id presenter);
+void FBPFacesReady(void);                    // once, as the app starts
 #ifdef __cplusplus
 }
 #endif

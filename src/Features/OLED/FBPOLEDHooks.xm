@@ -52,7 +52,7 @@ static void FBPRefreshOLED(void) {
 /// prefix cannot say whose a class is. The Mach-O image can. One answer per
 /// Class in a direct-mapped table: a hit is a hash and an atomic load.
 static BOOL FBPClassIsOurs(Class cls) {
-    static _Atomic uintptr_t cache[256];
+    static _Atomic uintptr_t cache[8192];
     static const char *ourPath;
     static void *ourBase;
     static dispatch_once_t once;
@@ -65,7 +65,7 @@ static BOOL FBPClassIsOurs(Class cls) {
         }
     });
     uintptr_t key = (uintptr_t)(__bridge void *)cls;
-    _Atomic uintptr_t *slot = &cache[(key >> 4) & 255];
+    _Atomic uintptr_t *slot = &cache[((key >> 4) ^ (key >> 17)) & 8191];
     uintptr_t seen = atomic_load_explicit(slot, memory_order_relaxed);
     if ((seen & ~(uintptr_t)1) == key) return (BOOL)(seen & 1);
     // The load address first: the two paths for one image can differ by a

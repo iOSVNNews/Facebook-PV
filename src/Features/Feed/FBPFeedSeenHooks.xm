@@ -17,6 +17,7 @@
 #import "FBPPrefs.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"
+#import "FBPField.h"
 
 #import <objc/runtime.h>
 #import <os/lock.h>
@@ -40,7 +41,7 @@ static void FBPRememberSeenKey(NSString *key) {
 static NSString *FBPDedupKey(id model) {
     for (NSString *key in @[ @"dedupKey", @"dedup_key" ]) {
         @try {
-            id value = [model valueForKey:key];
+            id value = FBPField(model, key);
             if ([value isKindOfClass:NSString.class]) return value;
         } @catch (__unused NSException *exception) {}
     }
