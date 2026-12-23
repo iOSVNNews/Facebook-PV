@@ -20,6 +20,7 @@ extern BOOL FBPModelWasSeenBefore(id model);
 
 /// Defined in FBPAIPostHooks.xm: the whole unit goes, not the badge on it.
 extern BOOL FBPModelIsAIGenerated(id model);
+#import "FBPFeedWords.h"
 
 /// Feed category token -> the preference that suppresses it. Built once:
 /// -initWithFBPandoTree: is on the hot path for every item in the feed.
@@ -489,6 +490,7 @@ static BOOL FBPShouldFilterModel(id model) {
         }
     }
 
+    if (FBPFeedWordsAny() && FBPClassIsFeedEdge(NSStringFromClass([model class])) && FBPFeedWordsHit(model)) return YES;
     if (FBPModelIsAIGenerated(model)) return YES;
     if (FBPModelWasSeenBefore(model)) return YES;
 

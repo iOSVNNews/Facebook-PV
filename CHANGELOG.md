@@ -2,6 +2,16 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.34
+
+- **Sao lưu và khôi phục cài đặt** (Hệ thống): một tệp gồm mọi công tắc, hình nền, biểu tượng cảm xúc riêng và font đã thêm. Không có tài khoản, tin nhắn hay nhật ký.
+- **Ẩn bài theo từ khoá, người, Trang, nhóm:** tìm nguyên từ, có phân biệt dấu, xét cả bài được chia sẻ lại. Danh sách chỉ nằm trong máy.
+- **Giữ tốc độ phát Reels:** chọn tốc độ ở một video, các video sau phát cùng tốc độ.
+- **Đăng ảnh HD:** ảnh tải lên giữ cạnh dài tới 2048 điểm.
+- **Ẩn đang gõ** trong khung chat mở từ Facebook, mặc định tắt.
+- **Chặn nhắc cập nhật Facebook.**
+- **Nhật ký bắt được kính và nền chập chờn:** tấm nào bị gỡ ra gắn lại, ẩn hiện hay nhảy cỡ 4 lần trong 1,5 giây thì ghi lại tên lớp và màn hình (dòng "nháy:").
+
 ## Bản 1.2.33
 
 - **Nút "Bảng điều khiển", "Bạn bè" và các nút cùng loại có kính.** Khung bọc nút của Facebook là một lớp ảnh rỗng, mod tưởng là ảnh nên không bao giờ nhìn vào bên trong.

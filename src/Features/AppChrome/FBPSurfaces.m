@@ -271,9 +271,61 @@ static BOOL sameFill(UIColor *a, UIColor *b) {
 }
 @end
 
+// A piece of glass or a wallpaper that comes and goes, or jumps between two sizes, several times
+// within a moment: what the eye sees as flicker. For the log: class names and sizes only.
+@interface FBPFlips : NSObject
+@property(nonatomic) CFTimeInterval began, latest;
+@property(nonatomic) int count;
+@property(nonatomic) CGSize last, before;
+@end
+@implementation FBPFlips
+@end
+static FBPFlips *flipsOf(UIView *v) {
+    static char flipKey;
+    FBPFlips *f = objc_getAssociatedObject(v,&flipKey);
+    if (!f) { f = [FBPFlips new]; objc_setAssociatedObject(v,&flipKey,f,OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+    return f;
+}
+void FBPFlipped(UIView *counted, UIView *v, UIView *host, NSString *what) {
+    static int told;
+    if (!counted || told >= 40 || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    FBPFlips *f = flipsOf(counted);
+    CFTimeInterval now = CACurrentMediaTime();
+    if (now - f.latest < .008) return;               // several panes put in one go
+    f.latest = now;
+    if (now - f.began > 1.5) { f.began = now; f.count = 0; }
+    if (++f.count != 4) return;
+    told++;
+    UIResponder *vc = host;
+    while (vc && ![vc isKindOfClass:UIViewController.class]) vc = vc.nextResponder;
+    FBPTraceLine(@"nháy: %@ %@ %.0fx%.0f trong %@ < %@ ở %@, 4 lần trong %.1f giây",[v isKindOfClass:FBPWallpaper.class] ? @"nền" : @"kính",what,v.bounds.size.width,v.bounds.size.height,
+                 NSStringFromClass(host.class),NSStringFromClass(host.superview.class),vc ? NSStringFromClass(vc.class) : @"-",now - f.began);
+}
+@interface FBPPane : UIVisualEffectView
+@end
+@implementation FBPPane
+- (void)didMoveToSuperview {
+    [super didMoveToSuperview];
+    // Taken away and made anew it is another pane each time: the view that holds it counts.
+    if (self.superview.window) FBPFlipped(self.superview,self,self.superview,@"gỡ ra gắn lại");
+}
+- (void)setHidden:(BOOL)hidden {
+    if (hidden != self.hidden && self.window) FBPFlipped(self,self,self.superview,@"ẩn rồi hiện");
+    [super setHidden:hidden];
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    FBPFlips *f = flipsOf(self);
+    CGSize size = self.bounds.size;
+    if (CGSizeEqualToSize(size,f.last)) return;
+    if (self.window && f.last.width > 0 && CGSizeEqualToSize(size,f.before)) FBPFlipped(self,self,self.superview,@"nhảy giữa hai cỡ");
+    f.before = f.last; f.last = size;
+}
+@end
+
 static UIView *newPane(void) {
     UIVisualEffect *material = FBPGlassMaterial();
-    UIView *pane = material ? [[UIVisualEffectView alloc] initWithEffect:material] : [UIView new];
+    UIView *pane = material ? [[FBPPane alloc] initWithEffect:material] : [UIView new];
     pane.clipsToBounds = YES;
     pane.userInteractionEnabled = NO;
     pane.accessibilityElementsHidden = YES;

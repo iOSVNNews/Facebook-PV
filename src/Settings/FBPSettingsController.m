@@ -19,6 +19,8 @@
 #import "FBPDownloadManagerController.h"
 #import "FBPDownloadStore.h"
 #import "FBPFontController.h"
+#import "FBPBackup.h"
+#import "FBPFeedWords.h"
 #import "FBPWallpaper.h"
 #import "FBPFaces.h"
 #import "FBPLanguageController.h"
@@ -87,6 +89,9 @@ static NSString *const kActionWall = @"wallpaper";
 static NSString *const kActionFaces = @"faces";
 static NSString *const kActionFonts       = @"fonts";
 static NSString *const kActionLongStory   = @"longStory"; // Facebook VN
+static NSString *const kActionBackup      = @"backup";
+static NSString *const kActionRestore     = @"restore";
+static NSString *const kActionFeedWords   = @"feedWords";
 static NSString *const kActionReset       = @"reset";
 static NSString *const kActionSuspend     = @"suspend";
 static NSString *const kActionLanguage    = @"language";
@@ -696,6 +701,7 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
                            [row[kRowKey] isEqualToString:kActionWall] ||
                            [row[kRowKey] isEqualToString:kActionFaces] ||
                            [row[kRowKey] isEqualToString:kActionFonts] ||
+                           [row[kRowKey] isEqualToString:kActionFeedWords] ||
                            [row[kRowKey] isEqualToString:kActionLanguage] ||
                            [row[kRowKey] isEqualToString:kActionDownloads];
         NSString *glyph = row[kRowGlyph];
@@ -1023,6 +1029,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPSwitchRow(FBPKeyNoThreads, FBPL(@"row.nothreads.title"), FBPL(@"row.nothreads.desc"), @"at.circle.fill"),
                 FBPSwitchRow(FBPKeyNoAILabels, FBPL(@"row.noailabels.title"), FBPL(@"row.noailabels.desc"), @"cpu"),
                 FBPSwitchRow(FBPKeyNoSeenPosts, FBPL(@"row.noseenposts.title"), FBPL(@"row.noseenposts.desc"), @"checkmark.circle.fill"),
+                FBPActionRow(kActionFeedWords, FBPL(@"row.feedwords.title"), FBPL(@"row.feedwords.desc"), @"text.badge.xmark", NO),
             ]),
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyKeepFeedPosition, FBPL(@"row.keepfeedposition.title"), FBPL(@"row.keepfeedposition.desc"), @"bookmark.fill"),
@@ -1044,6 +1051,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyNoReels, FBPL(@"row.noreels.title"), nil, @"play.rectangle.on.rectangle.fill"),
                 FBPSwitchRow(FBPKeyReelsAutoScroll, FBPL(@"row.reelsautoscroll.title"), FBPL(@"row.reelsautoscroll.desc"), @"arrow.down.to.line.compact"),
+                FBPSwitchRow(FBPKeyReelsKeepSpeed, FBPL(@"row.reelskeepspeed.title"), FBPL(@"row.reelskeepspeed.desc"), @"gauge"),
                 FBPSwitchRow(FBPKeyNoReelsRecommended, FBPL(@"row.noreelsrecommended.title"), FBPL(@"row.noreelsrecommended.desc"), @"hand.thumbsdown.fill"),
                 FBPSwitchRow(FBPKeyNoReelsSearchBar, FBPL(@"row.noreelssearchbar.title"), FBPL(@"row.noreelssearchbar.desc"), @"magnifyingglass"),
                 FBPSwitchRow(FBPKeyNoReelsCards, FBPL(@"row.noreelscards.title"), FBPL(@"row.noreelscards.desc"), @"rectangle.stack.badge.minus"),
@@ -1129,6 +1137,9 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
             FBPSection(nil, @[
                 FBPSwitchRow(FBPKeyNoTelemetry, FBPL(@"row.notelemetry.title"), FBPL(@"row.notelemetry.desc"), @"antenna.radiowaves.left.and.right.slash"),
                 FBPSwitchRow(FBPKeyNoSystemUpdate, FBPL(@"row.nosystemupdate.title"), FBPL(@"row.nosystemupdate.desc"), @"iphone.slash"),
+                FBPSwitchRow(FBPKeyNoAppUpdate, FBPL(@"row.noappupdate.title"), FBPL(@"row.noappupdate.desc"), @"xmark.app.fill"),
+                FBPSwitchRow(FBPKeyHideTyping, FBPL(@"row.hidetyping.title"), FBPL(@"row.hidetyping.desc"), @"ellipsis.bubble.fill"),
+                FBPSwitchRow(FBPKeyHDPhotos, FBPL(@"row.hdphotos.title"), FBPL(@"row.hdphotos.desc"), @"photo.fill"),
                 FBPSwitchRow(FBPKeyNoWatchHistory, FBPL(@"row.nowatchhistory.title"), FBPL(@"row.nowatchhistory.desc"), @"film"),
             ]),
             FBPSection(nil, @[
@@ -1142,6 +1153,10 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPCacheScheduleRow(),
                 FBPActionRow(kActionClearCache, FBPL(@"row.clearcache.title"), nil, @"trash.fill", NO),
                 FBPActionRow(kActionCheckUpdate, FBPL(@"row.checkupdate.title"), FBPL(@"row.checkupdate.desc"), @"arrow.down.circle", NO),
+            ]),
+            FBPSection(FBPL(@"footer.backup"), @[
+                FBPActionRow(kActionBackup, FBPL(@"row.backup.title"), FBPL(@"row.backup.desc"), @"square.and.arrow.up.on.square", NO),
+                FBPActionRow(kActionRestore, FBPL(@"row.restore.title"), FBPL(@"row.restore.desc"), @"square.and.arrow.down.on.square", NO),
             ]),
             FBPSection(nil, @[
                 FBPActionRow(kActionReset, FBPL(@"row.reset.title"), nil, @"arrow.counterclockwise", YES),
@@ -1310,6 +1325,13 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
             pushViewController:[[FBPDownloadManagerController alloc] init] animated:YES];
     } else if ([action isEqualToString:kActionCheckUpdate]) {
         [FBPUpdateChecker checkManuallyFromViewController:self];
+    } else if ([action isEqualToString:kActionFeedWords]) {
+        [self.navigationController pushViewController:[FBPFeedWordsController new] animated:YES];
+    } else if ([action isEqualToString:kActionBackup]) {
+        FBPBackupShare(self, [tableView cellForRowAtIndexPath:indexPath]);
+    } else if ([action isEqualToString:kActionRestore]) {
+        __weak typeof(self) weakSelf = self;
+        FBPBackupPick(self, ^{ [weakSelf reloadCurrentCategory]; });
     } else if ([action isEqualToString:kActionReset]) {
         [self confirmReset];
     } else if ([action isEqualToString:kActionLogExport]) {

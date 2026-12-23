@@ -35,6 +35,7 @@ FacebookPV_FILES = \
 	src/UI/Sheet/FBPDetentPresentationController.m \
 	src/Settings/FBPSearchBar.m \
 	src/Settings/FBPSettingsController.m \
+	src/Settings/FBPBackup.m \
 	src/Features/AppIcons/FBPAppIconController.m \
 	src/Features/Language/FBPLanguageController.m \
 	src/Features/Language/FBPLanguagePackHooks.xm \
@@ -54,9 +55,12 @@ FacebookPV_FILES = \
 	src/Features/Feed/FBPAILabelHooks.xm \
 	src/Features/Feed/FBPFeedSeenHooks.xm \
 	src/Features/Feed/FBPAIPostHooks.xm \
+	src/Features/Feed/FBPFeedWords.m \
 	src/Features/Reels/FBPReelsResumeHooks.xm \
+	src/Features/Reels/FBPReelsSpeed.xm \
 	src/Features/Reels/FBPReelsChromeHooks.xm \
 	src/Features/Privacy/FBPTelemetryHooks.xm \
+	src/Features/Privacy/FBPSmallHooks.xm \
 	src/Features/Privacy/FBPWatchHistoryHooks.xm \
 	src/Features/Reels/FBPReelsCinemaFill.xm \
 	src/Features/Stories/FBPStoryHooks.xm \

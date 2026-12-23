@@ -8,6 +8,7 @@
 - (void)activate;
 + (void)installURL:(NSURL *)URL video:(BOOL)video completion:(void (^)(BOOL))completion;
 + (void)removeMedia;
++ (NSURL *)mediaURL;       // the wallpaper in use, or nil
 + (void)refresh;
 + (void)scrolling;   // a list moves: the film stands still for that long
 @end
@@ -48,6 +49,8 @@ void FBPViewerVisibility(UIViewController *controller, BOOL visible);
 BOOL FBPVideoContrast(void);
 void FBPScreenChanged(UIViewController *controller);
 void FBPViewerClosed(void);
+// For the log: something of `v` came and went, counted on `counted`; the fourth time in a moment is written down.
+void FBPFlipped(UIView *counted, UIView *v, UIView *host, NSString *what);
 // This view already carries a glass pane of ours.
 BOOL FBPHasPane(UIView *view);
 // Glass for a card of the mod's own, in the menu.

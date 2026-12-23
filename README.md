@@ -19,8 +19,15 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.33
+## Mới nhất: 1.2.34
 
+- **Sao lưu và khôi phục cài đặt** (Hệ thống): một tệp gồm mọi công tắc, hình nền, biểu tượng cảm xúc riêng và font đã thêm. Không có tài khoản, tin nhắn hay nhật ký.
+- **Ẩn bài theo từ khoá, người, Trang, nhóm:** tìm nguyên từ, có phân biệt dấu, xét cả bài được chia sẻ lại. Danh sách chỉ nằm trong máy.
+- **Giữ tốc độ phát Reels:** chọn tốc độ ở một video, các video sau phát cùng tốc độ.
+- **Đăng ảnh HD:** ảnh tải lên giữ cạnh dài tới 2048 điểm.
+- **Ẩn đang gõ** trong khung chat mở từ Facebook, mặc định tắt.
+- **Chặn nhắc cập nhật Facebook.**
+- **Nhật ký bắt được kính và nền chập chờn:** tấm nào bị gỡ ra gắn lại, ẩn hiện hay nhảy cỡ 4 lần trong 1,5 giây thì ghi lại tên lớp và màn hình (dòng "nháy:").
 - **Nút "Bảng điều khiển", "Bạn bè" và các nút cùng loại có kính.** Khung bọc nút của Facebook là một lớp ảnh rỗng, mod tưởng là ảnh nên không bao giờ nhìn vào bên trong.
 - **Tìm kiếm nhạc và thư viện "Tạo tin"** có hình nền và kính như trang khác.
 - **Bảng chuyển tài khoản:** thẻ thành kính, bỏ đường viền sáng.
@@ -53,9 +60,10 @@ Các bản trước: xem [CHANGELOG.md](CHANGELOG.md).
 **Bảng tin**
 - Chặn quảng cáo, bài gợi ý, quảng bá Threads, bài tạo bằng AI, khảo sát, gợi ý kết bạn, nhóm và trang.
 - Nhớ chỗ đang xem, không tự tải lại, bỏ bài đã lướt qua, mở sẵn mọi bình luận.
+- Ẩn bài theo từ khoá, người, Trang hoặc nhóm bạn chọn. Đăng ảnh HD 2048 điểm.
 
 **Reels**
-- Tự lướt sang video kế, cửa sổ nổi và nghe khi khoá máy, tràn màn hình.
+- Tự lướt sang video kế, giữ tốc độ phát đã chọn, cửa sổ nổi và nghe khi khoá máy, tràn màn hình.
 - Bỏ thẻ đề xuất, thẻ chen giữa, gợi ý tìm kiếm, nút Theo dõi.
 
 **Tin**
@@ -66,13 +74,15 @@ Các bản trước: xem [CHANGELOG.md](CHANGELOG.md).
 
 **Riêng tư**
 - Không lưu lịch sử tìm kiếm và trang đã xem, bớt theo dõi ngầm, không báo Reels đã xem.
-- Chặn màn ép cập nhật iPhone.
+- Ẩn đang gõ trong chat mở từ Facebook.
+- Chặn màn ép cập nhật iPhone và nhắc cập nhật Facebook.
 - Nhật ký gỡ lỗi che mọi mã, UID, link và email.
 
 **Chống bấm nhầm**
 - Hỏi lại trước khi thả tim, bình luận, chia sẻ, đăng bài, kết bạn, theo dõi.
 
 **Khác**
+- Sao lưu, khôi phục toàn bộ cài đặt ra một tệp.
 - Xem toàn bộ thông báo, mới nhất lên đầu; chỉ đổ chuông ở Messenger; không cắt nhạc đang nghe; mở link bằng Safari; dọn bộ nhớ đệm.
 
 Kính và hình nền bật trong **Facebook VN → Màu sắc & chữ → Hình nền & Liquid Glass**, cần iOS 26 trở lên để có kính của hệ thống.

@@ -55,6 +55,10 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyNoTelemetry      : @NO,
         FBPKeyNoSystemUpdate   : @YES,   // the warning itself is still told once, see FBPSystemUpdate
         FBPKeyNoWatchHistory   : @NO,
+        FBPKeyReelsKeepSpeed   : @YES,   // does nothing until a speed is picked
+        FBPKeyHDPhotos         : @YES,
+        FBPKeyHideTyping       : @NO,
+        FBPKeyNoAppUpdate      : @YES,
         FBPKeyNoCommentProductBanner : @YES,
         FBPKeyPublicAlias : @YES,
         FBPKeyNoSearchHistory  : @NO,
@@ -163,6 +167,16 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
     [NSNotificationCenter.defaultCenter
         postNotificationName:FBPSettingsDidChangeNotification
                       object:nil];
+}
+
+- (NSDictionary<NSString *, id> *)stored {
+    return [_defaults persistentDomainForName:kSuiteName] ?: @{};
+}
+
+- (void)replaceStoredWith:(NSDictionary<NSString *, id> *)values {
+    for (NSString *key in self.stored) if (!values[key]) [_defaults removeObjectForKey:key];
+    [values enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, __unused BOOL *stop) { [self->_defaults setObject:value forKey:key]; }];
+    [self commit];
 }
 
 - (void)resetToDefaults {

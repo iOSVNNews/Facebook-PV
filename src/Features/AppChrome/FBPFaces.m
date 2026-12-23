@@ -156,6 +156,22 @@ static BOOL keepOwn(NSData *data, NSString *name) {
     return YES;
 }
 
+static NSArray<NSString *> *order(void);
+// For the backup: every own picture as it was given, and back again. An empty set takes them all away.
+NSDictionary<NSString *,NSData *> *FBPOwnFacesData(void) {
+    NSMutableDictionary *all = [NSMutableDictionary dictionary];
+    for (NSString *face in order()) all[face] = [NSData dataWithContentsOfURL:ownFile(face)];
+    return all;
+}
+void FBPOwnFacesReplace(NSDictionary<NSString *,NSData *> *faces) {
+    for (NSString *face in order()) {
+        NSData *data = faces[face];
+        if ([data isKindOfClass:NSData.class] && keepOwn(data,face)) continue;
+        [NSFileManager.defaultManager removeItemAtURL:ownFile(face) error:nil];
+        dispatch_async(dispatch_get_main_queue(),^{ @synchronized (FBPOwnFace.class) { [ownKept removeObjectForKey:face]; } });
+    }
+}
+
 #pragma mark - One face
 
 @interface FBPFaceLayer : CALayer

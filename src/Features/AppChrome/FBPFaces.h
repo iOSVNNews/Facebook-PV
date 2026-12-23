@@ -9,6 +9,8 @@
 extern "C" {
 #endif
 void FBPFacesShow(id presenter);
+NSDictionary<NSString *,NSData *> *FBPOwnFacesData(void);
+void FBPOwnFacesReplace(NSDictionary<NSString *,NSData *> *faces);
 void FBPFacesReady(void);                    // once, as the app starts
 // The set's picture for a reaction by Facebook's number of it, in what Facebook hands such pictures
 // round in; nil for its own. Asked on any thread.

@@ -28,6 +28,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// Writes, synchronises, and posts @c FBPSettingsDidChangeNotification.
 - (void)commit;
 
+/// What the user changed and the tweak noted, without the defaults.
+- (NSDictionary<NSString *, id> *)stored;
+/// Puts these in the place of all of it, then commits. Plain strings and numbers.
+- (void)replaceStoredWith:(NSDictionary<NSString *, id> *)values;
+
 /// Restores every option to its default, then commits.
 - (void)resetToDefaults;
 

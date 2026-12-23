@@ -214,6 +214,11 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
     });
 }
 
++ (NSURL *)mediaURL {
+    NSURL *url = file([FBPPrefs.shared stringForKey:FBPWallFile]);
+    return url && [NSFileManager.defaultManager fileExistsAtPath:url.path] ? url : nil;
+}
+
 + (void)removeMedia {
     FBPPrefs *p = FBPPrefs.shared;
     NSString *old = [p stringForKey:FBPWallFile];
@@ -354,6 +359,7 @@ static BOOL held;
     [CATransaction setDisableActions:YES];
     for (FBPWallpaper *wall in visible) {
         if (!wall->_movie) {
+            FBPFlipped(wall,wall,wall.superview,@"phim tắt rồi bật");
             wall->_movie = [AVPlayerLayer playerLayerWithPlayer:player];
             wall->_movie.videoGravity = AVLayerVideoGravityResizeAspectFill;
             [wall.layer insertSublayer:wall->_movie below:wall->_shade.layer];
@@ -401,6 +407,15 @@ static BOOL held;
 - (void)traitCollectionDidChange:(UITraitCollection *)previous {
     [super traitCollectionDidChange:previous];
     if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous]) [self redraw];
+}
+- (void)setHidden:(BOOL)hidden {
+    if (hidden != self.hidden && self.window) FBPFlipped(_shade,self,self.superview,@"ẩn rồi hiện");
+    [super setHidden:hidden];
+}
+- (void)didMoveToSuperview {
+    [super didMoveToSuperview];
+    // Made anew each time it is another view: the one that holds it counts.
+    if (self.superview.window) FBPFlipped(self.superview,self,self.superview,@"gỡ ra gắn lại");
 }
 - (void)didMoveToWindow {
     [super didMoveToWindow];

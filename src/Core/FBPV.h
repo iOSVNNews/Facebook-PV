@@ -74,6 +74,13 @@ extern NSString *const FBPKeyNoReelsSearchBar;  // Remove the search suggestion 
 extern NSString *const FBPKeyNoReelsCards;      // Remove the full-page cards wedged between reels
 extern NSString *const FBPKeyNoReelsFollow;     // Remove the Follow pill beside a reel author's name
 
+extern NSString *const FBPKeyReelsKeepSpeed;    // The speed picked for one reel holds for the next ones
+extern NSString *const FBPKeyReelsSpeed;        // ... and this is it, a double
+extern NSString *const FBPKeyHDPhotos;          // Photos go up at 2048 points, as HD
+extern NSString *const FBPKeyHideTyping;        // Chats inside Facebook do not tell that you type
+extern NSString *const FBPKeyNoAppUpdate;       // No "update Facebook" promotions
+extern NSString *const FBPKeyFeedWords;         // Words and names whose posts stay out of the feed, one a line
+
 // Confirmations (opt-in: guard an action behind a prompt)
 extern NSString *const FBPKeyConfirmComment;    // Confirm before posting a comment
 extern NSString *const FBPKeyConfirmFriend;     // Confirm before a friend-request action
