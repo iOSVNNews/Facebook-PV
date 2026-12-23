@@ -53,7 +53,7 @@ static const CGFloat kBarGap = 10.0;
             [effectView.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
         ]];
         content = effectView.contentView;
-        content.backgroundColor = [UIColor colorWithWhite:0 alpha:.3];   // rows pass under it
+        content.backgroundColor = [UIColor colorWithRed:.07 green:.08 blue:.11 alpha:.78];   // rows pass under it
     } else {
         self.backgroundColor = FBPCardColor();
         self.layer.borderWidth = 1.0;

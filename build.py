@@ -239,7 +239,7 @@ def build_suffix(debug):
 
 class TweakBuilder:
     # Per-scheme `make package` + the versioned rename to
-    # packages/Facebook-PV-v<version>-<label>.deb. Each entry is
+    # packages/Facebook-VN-v<version>-<label>.deb. Each entry is
     # (THEOS_PACKAGE_SCHEME, Architecture-override, install-prefix-override).
     #
     # The three layouts differ in two independent ways, and a package is only
@@ -270,7 +270,7 @@ class TweakBuilder:
         self.version = control.version
 
     def output_deb(self, label):
-        return self.paths.packages / ("Facebook-PV-v" + self.version + "-" + label +
+        return self.paths.packages / ("Facebook-VN-v" + self.version + "-" + label +
                                       build_suffix(self.debug) + ".deb")
 
     def clean_packages(self):
@@ -331,7 +331,7 @@ class TweakBuilder:
         if not dylib.is_file() or not bundle.is_dir():
             raise SystemExit("error: .theos/obj/FacebookPV.{dylib,bundle} missing — "
                              "build a scheme before the TrollFools zip.")
-        out = self.paths.packages / ("Facebook-PV-v" + self.version + "-TrollFools" +
+        out = self.paths.packages / ("Facebook-VN-v" + self.version + "-TrollFools" +
                                      build_suffix(self.debug) + ".zip")
         if out.exists():
             out.unlink()
@@ -686,7 +686,7 @@ class IpaInjector:
             raise SystemExit("error: cyan not found — install it with 'pip install --user cyan' (pyzule-rw).")
 
         fb_version = IpaVersion.read(self.paths.ipa_in)
-        ipa_out = self.paths.packages / ("Facebook-PV-v" + fb_version + "-rootless" +
+        ipa_out = self.paths.packages / ("Facebook-VN-v" + fb_version + "-rootless" +
                                          build_suffix(self.debug) + ".ipa")
         if ipa_out.exists():
             ipa_out.unlink()
@@ -1455,7 +1455,7 @@ class FacebookPV:
         pkgs = self.paths.packages
         if not pkgs.is_dir():
             return None
-        debs = sorted(pkgs.glob("Facebook-PV-*" + scheme + "*.deb"), key=lambda p: p.stat().st_mtime, reverse=True)
+        debs = sorted(pkgs.glob("Facebook-VN-*" + scheme + "*.deb"), key=lambda p: p.stat().st_mtime, reverse=True)
         if not debs:
             debs = sorted(pkgs.glob("*" + scheme + "*.deb"), key=lambda p: p.stat().st_mtime, reverse=True)
         return debs[0] if debs else None

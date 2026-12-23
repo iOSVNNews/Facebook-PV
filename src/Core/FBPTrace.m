@@ -43,6 +43,46 @@ static NSString *FBPLogFormatLine(BOOL ok, NSString *_Nullable tag, NSString *me
                                       FBPLogStamp(), ok ? @"+" : @"-", process, message];
 }
 
+#pragma mark - Nothing personal
+
+// The log is a file people send to a stranger. The number of a push holds the account's own
+// UID, written in base sixteen, and others name a notification or a post. Whatever a line is
+// about, it goes through here before it is kept, so a new line cannot let one out either.
+NSString *FBPLogScrub(NSString *line) {
+    // Most lines have nothing of the kind: looked over by hand before any pattern is run.
+    const char *c = line.UTF8String;
+    if (!c) return line;
+    int run = 0; BOOL look = NO;
+    for (const char *p = c; *p && !look; p++) {
+        BOOL hex = (*p >= '0' && *p <= '9') || (*p >= 'a' && *p <= 'f') || (*p >= 'A' && *p <= 'F');
+        run = hex ? run + 1 : 0;
+        look = run >= 9 || *p == '@' || (*p == ':' && p[1] == '/' && p[2] == '/');
+    }
+    if (!look) return line;
+    static NSArray<NSArray *> *rules;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSArray *raw = @[
+            @[ @"U[0-9]?U?[0-9A-Fa-f]{6,}(?:[GU+][0-9A-Fa-f]+)*", @"<mã>" ],                               // number of a push
+            @[ @"[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}", @"<mã>" ],
+            @[ @"(https?://[^/\\s?#]+)[^\\s]*", @"$1/…" ],                                                // whose page it was
+            @[ @"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+", @"<email>" ],
+            @[ @"(?<![0-9A-Za-z])(?=[a-z]*[0-9])[0-9a-f]{12,}(?![0-9A-Za-z])", @"<mã>" ],
+            @[ @"[0-9]{9,}", @"<số>" ],
+        ];
+        NSMutableArray *made = [NSMutableArray array];
+        for (NSArray *rule in raw) {
+            NSRegularExpression *rx = [NSRegularExpression regularExpressionWithPattern:rule[0] options:0 error:nil];
+            if (rx) [made addObject:@[ rx, rule[1] ]];
+        }
+        rules = made;
+    });
+    NSString *clean = line;
+    for (NSArray *rule in rules)
+        clean = [(NSRegularExpression *)rule[0] stringByReplacingMatchesInString:clean options:0 range:NSMakeRange(0, clean.length) withTemplate:rule[1]];
+    return clean;
+}
+
 #pragma mark - The log handle
 
 os_log_t FBPTraceLog(void) {
@@ -313,6 +353,19 @@ static BOOL FBPLogWindowRolledOver(NSString *logPath) {
     return YES;
 }
 
+// The file of a version that wrote numbers down as they were: emptied, once.
+static BOOL FBPLogFromBeforeScrub(NSString *logPath) {
+    NSString *mark = logPath.length ? [logPath stringByAppendingPathExtension:@"clean"] : nil;
+    if (!mark.length || access(mark.fileSystemRepresentation, F_OK) == 0) return NO;
+    int fd = open(mark.fileSystemRepresentation, O_WRONLY | O_CREAT, 0644);
+    if (fd >= 0) close(fd);
+    NSString *temp = NSTemporaryDirectory();
+    for (NSString *name in [NSFileManager.defaultManager contentsOfDirectoryAtPath:temp error:nil])
+        if ([name hasPrefix:@"Facebook-PV-"] || [name hasPrefix:@"Facebook-VN-"])
+            [NSFileManager.defaultManager removeItemAtPath:[temp stringByAppendingPathComponent:name] error:nil];
+    return YES;
+}
+
 /// How much of a kept log is read back at launch. Bounded on purpose: see
 /// FBPLogLines().
 static const NSUInteger kFBPLogTailBytes = 64 * 1024;
@@ -350,7 +403,7 @@ static NSMutableArray<NSString *> *FBPLogLines(void) {
         // Driving it from a constructor is not "at launch": constructor order
         // is not a call site's to choose, so the clear would land mid-startup
         // and wipe what earlier constructors recorded.
-        if (FBPLogWindowRolledOver(path)) {
+        if (FBPLogFromBeforeScrub(path) || FBPLogWindowRolledOver(path)) {
             if (path.length) (void)truncate(path.fileSystemRepresentation, 0);
         } else if (FBPLogsKeepAcrossLaunches()) {
             // The tail, not the whole file. This runs before main, from the
@@ -461,6 +514,7 @@ static void FBPLogFlushPendingLocked(void) {
 
 void FBPLogRecord(BOOL ok, NSString *_Nullable tag, NSString *message) {
     if (!message.length) return;
+    message = FBPLogScrub(message);
 
     // Before any lock: resolving runs the App-Group redirect hook and the
     // preference read runs the suite hook, and both log, so they have to happen
@@ -737,7 +791,7 @@ static NSString *FBPLogHeader(NSUInteger lineCount) {
 
     NSMutableString *text = [NSMutableString stringWithString:@"Facebook VN log\n\n"];
     for (NSArray<NSString *> *row in rows) {
-        [text appendFormat:@"%-14s ---->  %@\n", row[0].UTF8String, row[1]];
+        [text appendFormat:@"%-14s ---->  %@\n", row[0].UTF8String, FBPLogScrub(row[1])];
     }
     [text appendString:@"\n"];
     return text;
@@ -751,7 +805,7 @@ NSString *FBPLogExportText(void) {
 
     NSMutableString *text = [NSMutableString stringWithString:FBPLogHeader(snapshot.count)];
     for (NSString *line in snapshot) {
-        [text appendString:line];
+        [text appendString:FBPLogScrub(line)];
         [text appendString:@"\n"];
     }
     return text;

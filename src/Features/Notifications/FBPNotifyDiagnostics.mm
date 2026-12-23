@@ -566,7 +566,7 @@ static NSString *FBPNotifyPushEnvironment(void) {
     }
 
     NSString *device = FBPDeviceDisplayName() ?: @"";
-    NSString *name = [NSString stringWithFormat:@"Facebook-PV-NSE-Diag-%@.json",
+    NSString *name = [NSString stringWithFormat:@"Facebook-VN-NSE-Diag-%@.json",
                                [device stringByReplacingOccurrencesOfString:@" "
                                                                  withString:@"-"]];
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:name];

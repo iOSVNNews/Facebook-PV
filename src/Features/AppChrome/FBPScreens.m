@@ -76,6 +76,17 @@ static NSString *named(CGColorRef color) {
 
 typedef struct { int lines, left, glass, films, walls; Shot shot; CGSize screen; } Walk;
 static NSString *shortName(id object) { return NSStringFromClass([object class]); }
+// Half of Facebook's pages are one and the same kind of controller. The menu was never written
+// down because the groups page, of that kind too, had been.
+static NSString *screenName(UIViewController *vc) {
+    NSString *name = shortName(vc);
+    for (UIViewController *up = vc.parentViewController; up; up = up.parentViewController) {
+        NSString *own = shortName(up);
+        BOOL plain = [own containsString:@"Surface"] || [own containsString:@"Navigation"] || [own containsString:@"Chrome"] || [own containsString:@"ComponentView"];
+        if (!plain) return [own isEqualToString:name] || [own hasPrefix:@"FBTabBarAnd"] || [own hasPrefix:@"UI"] ? name : [name stringByAppendingFormat:@" @ %@",own];
+    }
+    return name;
+}
 static BOOL greyish(CGColorRef color) {
     CGFloat c[4];
     return parts(color,c) && c[3] > .45 && MAX(c[0],MAX(c[1],c[2])) - MIN(c[0],MIN(c[1],c[2])) < .08 && MAX(c[0],MAX(c[1],c[2])) < .45;
@@ -217,7 +228,7 @@ static void look(void) {
     UIViewController *vc = w ? deepest(w.rootViewController,w) : nil;
     if (vc) {
         if (vc != currentVC) {
-            current = shortName(vc); currentVC = vc; farthest = 0;
+            current = screenName(vc); currentVC = vc; farthest = 0;
             FBPTraceLine(@"màn hình: %@",current);
         }
         want(@"",.9);

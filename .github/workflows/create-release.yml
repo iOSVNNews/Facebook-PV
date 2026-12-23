@@ -91,7 +91,7 @@ jobs:
           # TrollFools zip (our dylib + bundle, no Facebook code). The main tweak
           # dylib (FacebookPV.dylib) is deliberately NOT shipped loose: it
           # already lives inside the .deb.
-          name="Facebook-PV-${{ steps.meta.outputs.tag }}"
+          name="Facebook-VN-${{ steps.meta.outputs.tag }}"
           for scheme in rootless rootfull roothide; do
             cp "packages/$name-$scheme.deb" dist/
           done

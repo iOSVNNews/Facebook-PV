@@ -58,6 +58,9 @@ NSString *FBPDeviceDisplayName(void);
 
 void FBPResolveDeviceName(void);
 
+/// The same line without account numbers, addresses of pages or e-mail addresses.
+NSString *FBPLogScrub(NSString *line);
+
 #ifdef __cplusplus
 }
 #endif

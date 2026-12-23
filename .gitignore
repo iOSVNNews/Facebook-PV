@@ -12,10 +12,10 @@ FBPNotifyBridge/src/src/
 
 # ---------------------------------------------------------------------------
 # Packaging artifacts (build.py)
-#   - Facebook-PV.deb : the renamed package build.py produces
+#   - Facebook-VN.deb : the renamed package build.py produces
 #   - package/          : legacy output directory name, kept ignored for safety
 # ---------------------------------------------------------------------------
-Facebook-PV.deb
+Facebook-VN.deb
 package/
 
 # ---------------------------------------------------------------------------

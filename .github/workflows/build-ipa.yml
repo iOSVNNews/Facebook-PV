@@ -91,9 +91,9 @@ jobs:
         run: |
           # build.py writes space-free filenames whose versions are derived
           # automatically — never hardcoded:
-          #   Facebook-PV-v{fb_version}-rootless.ipa   (from the IPA's Info.plist)
-          #   Facebook-PV-v{tweak_version}-rootless.deb  (from ./control)
-          #   Facebook-PV-v{tweak_version}-rootfull.deb  (from ./control)
+          #   Facebook-VN-v{fb_version}-rootless.ipa   (from the IPA's Info.plist)
+          #   Facebook-VN-v{tweak_version}-rootless.deb  (from ./control)
+          #   Facebook-VN-v{tweak_version}-rootfull.deb  (from ./control)
           if ! ls packages/*.ipa >/dev/null 2>&1; then
             echo "::error::No injected IPA was produced."
             exit 1

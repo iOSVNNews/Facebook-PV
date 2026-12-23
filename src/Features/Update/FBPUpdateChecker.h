@@ -18,9 +18,9 @@
 
 /// https://github.com/<owner>                      — the owner's profile.
 + (NSString *)githubProfileURL;
-/// https://github.com/<owner>/Facebook-PV        — the repository.
+/// https://github.com/<owner>/Facebook-VN        — the repository.
 + (NSString *)githubRepoURL;
-/// https://github.com/<owner>/Facebook-PV/releases/latest/ — the .deb release.
+/// https://github.com/<owner>/Facebook-VN/releases/latest/ — the .deb release.
 + (NSString *)githubReleasesURL;
 
 /// Probes the primary owner and caches which owner is live. Safe to call at

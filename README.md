@@ -44,6 +44,13 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 **Khác**
 - Xem toàn bộ thông báo, mới nhất lên đầu; chỉ đổ chuông ở Messenger; không cắt nhạc đang nghe; mở link bằng Safari; dọn bộ nhớ đệm.
 
+## Bản 1.2.28
+
+- **Nhật ký không còn thông tin cá nhân.** Bản trước ghi mã thông báo đẩy, trong đó có UID của chủ máy. Giờ mọi dãy số dài, mã, link và email đều bị che trước khi ghi, và nhật ký cũ trên máy bị xoá một lần. Nhật ký chưa bao giờ ghi lịch sử xem hay tìm kiếm.
+- **Kính cho mọi nút kiểu mới:** "Bảng điều khiển", "Tạo", nút tìm và "..." trên trang cá nhân, "Xác nhận" và "Xoá" trong thông báo, "Đăng".
+- **Thanh trên của trang cá nhân** thành kính khi cuộn, hết mảng xám ngang cuối trang và mảng xám vuông trong menu.
+- **Ô tìm trong cài đặt** có nền đậm, không lẫn chữ phía sau.
+
 ## Bản 1.2.27
 
 - **Ô viết bình luận** có nền kính mờ riêng, chữ bình luận trôi phía sau không còn lẫn vào chữ trong ô.

@@ -24,10 +24,10 @@ anyone who sideloads can build their own IPA in about fifteen minutes.
 
 | Allowed | Not allowed |
 |---|---|
-| `Facebook-PV-v<version>-rootless.deb` | any `.ipa` |
-| `Facebook-PV-v<version>-rootfull.deb` | any archive containing an `.ipa` |
-| `Facebook-PV-v<version>-roothide.deb` | a link in the release notes to an `.ipa` hosted anywhere |
-| `Facebook-PV-v<version>-TrollFools.zip` (our dylib + bundle only) | |
+| `Facebook-VN-v<version>-rootless.deb` | any `.ipa` |
+| `Facebook-VN-v<version>-rootfull.deb` | any archive containing an `.ipa` |
+| `Facebook-VN-v<version>-roothide.deb` | a link in the release notes to an `.ipa` hosted anywhere |
+| `Facebook-VN-v<version>-TrollFools.zip` (our dylib + bundle only) | |
 | `FBPNotifyBridge.dylib` | |
 | release notes, checksums | |
 

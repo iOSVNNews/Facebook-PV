@@ -736,6 +736,16 @@ static void FBPWatchTitle(void) {
 %end
 %end
 
+// Every button of Facebook's newer kind, wherever it is.
+%group FBPPlateButtons
+%hook FDSTouchStateAnnouncingControl
+- (void)layoutSubviews {
+    %orig;
+    FBPPlateButton((UIView *)self);
+}
+%end
+%end
+
 // The bar a comment is written in, of both kinds.
 %group FBPReplyParts
 %hook FBPReplyView
@@ -787,6 +797,7 @@ void FBPInitChromeHooks(void) {
     if (objc_getClass("FBNotesThoughtBubbleComponentView")) { FBP_ONCE(gNotes) { %init(FBPNotes); } }
     Class reply = objc_getClass("_TtC22FBCommentComposerSwift41FBCommentComposerWithDrawersComponentView");
     if (reply) { FBP_ONCE(gReply) { %init(FBPReplyParts, FBPReplyView = reply); } }
+    if (objc_getClass("FDSTouchStateAnnouncingControl")) { FBP_ONCE(gPlateButtons) { %init(FBPPlateButtons); } }
     if (objc_getClass("FBCommentComposerView")) { FBP_ONCE(gReplyOlder) { %init(FBPReplyOlder); } }
     if (objc_getClass("FBTabBar")) { FBP_ONCE(gDocked) { %init(FBPDocked); } }
     if (objc_getClass("FBLineComponentInternalView")) { FBP_ONCE(gRowLine) { %init(FBPRowLine); } }

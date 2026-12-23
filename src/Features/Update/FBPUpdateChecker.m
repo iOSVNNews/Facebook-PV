@@ -80,7 +80,7 @@ static NSInteger FBPVersionCompare(NSString *a, NSString *b) {
         [NSMutableURLRequest requestWithURL:[NSURL URLWithString:api]];
     request.timeoutInterval = 15.0;
     [request setValue:@"application/vnd.github+json" forHTTPHeaderField:@"Accept"];
-    [request setValue:@"Facebook-PV" forHTTPHeaderField:@"User-Agent"];
+    [request setValue:@"Facebook-VN" forHTTPHeaderField:@"User-Agent"];
 
     NSURLSessionDataTask *task = [NSURLSession.sharedSession
         dataTaskWithRequest:request
