@@ -1,5 +1,6 @@
 #import "FBPFaces.h"
 #import "FBPPrefs.h"
+#import "FBPExtras.h"
 #import "FBPResources.h"
 #import "FBPScreens.h"
 #import "FBPTrace.h"
@@ -19,8 +20,11 @@ static const Face faces[] = {
 enum { kFaces = sizeof faces / sizeof *faces };
 
 static const int kSets = 13;
-// The number of a set, "own" for the person's pictures, nil for Facebook's.
+// The season's, or the chosen one: the number of a set, "own" for the person's pictures, nil for Facebook's.
+static BOOL still(void) { return UIAccessibilityIsReduceMotionEnabled() || FBPLight() > 0; }
 static NSString *chosen(void) {
+    NSString *season = FBPSeason();
+    if (season) return season;
     NSString *set = [FBPPrefs.shared stringForKey:FBPFacesSet];
     if ([set isEqual:@"own"]) return set;
     return set.integerValue >= 1 && set.integerValue <= kSets ? set : nil;
@@ -229,7 +233,7 @@ static CAKeyframeAnimation *move(NSString *path, NSArray<NSNumber *> *values, do
     return a;
 }
 static void enliven(FBPFaceLayer *f, NSString *name, CGFloat side) {
-    if (UIAccessibilityIsReduceMotionEnabled()) return;
+    if (still()) return;
     CALayer *b = f.base, *p = f.part;
     if ([name isEqual:@"like"]) {
         [p addAnimation:move(@"transform.rotation.z",@[@0,@-.30,@.10,@-.05,@0,@0],1.7) forKey:@"a"];
@@ -256,7 +260,7 @@ static void enliven(FBPFaceLayer *f, NSString *name, CGFloat side) {
 
 // A picture that cannot be taken apart moves as a whole, and petals or snow come down over it.
 static void sway(FBPFaceLayer *f, NSString *name, CGFloat side, NSString *set) {
-    if (UIAccessibilityIsReduceMotionEnabled()) return;
+    if (still()) return;
     if ([name isEqual:@"love"]) [f addAnimation:move(@"transform.scale",@[@1,@1.10,@.98,@1.07,@1,@1],1.4) forKey:@"a"];
     else if ([name isEqual:@"like"]) [f addAnimation:move(@"transform.rotation.z",@[@0,@-.16,@.07,@-.04,@0,@0],1.9) forKey:@"a"];
     else if ([name isEqual:@"haha"]) [f addAnimation:move(@"transform.rotation.z",@[@0,@-.12,@.10,@-.08,@.06,@0,@0],1.5) forKey:@"a"];
@@ -280,7 +284,7 @@ static void sway(FBPFaceLayer *f, NSString *name, CGFloat side, NSString *set) {
 // The laughing stone wears dark glasses. It throws them up on its forehead, laughs with its eyes shut,
 // and lets them drop on its nose again.
 static void flick(FBPFaceLayer *f, CGFloat side) {
-    if (UIAccessibilityIsReduceMotionEnabled()) return;
+    if (still()) return;
     double turn = 3.4;
     NSArray *when = @[@0,@.34,@.42,@.48,@.80,@.88,@.92,@.96,@1];
     CAMediaTimingFunction *ease = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut], *fall = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseIn], *rise = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
@@ -298,7 +302,7 @@ static void flick(FBPFaceLayer *f, CGFloat side) {
 static const CGFloat kSparks[4][3] = {{.24,.24,.34},{.76,.36,.24},{.44,.70,.20},{.66,.58,.17}};      // where, and how large
 static BOOL overFilm;                                                  // a story plays under them
 static void glitter(FBPFaceLayer *f, CGFloat side) {
-    if (UIAccessibilityIsReduceMotionEnabled()) return;
+    if (still()) return;
     if (overFilm) return;                                              // there the film of the stone itself is all: one layer a face
     if (!f.sparks) {
         UIImage *star = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:@"face_spark@3x" ofType:@"png"] ?: @""];
@@ -343,7 +347,7 @@ static void glitter(FBPFaceLayer *f, CGFloat side) {
     }
 }
 static void rock(CALayer *layer, NSString *name) {
-    NSArray *frames = UIAccessibilityIsReduceMotionEnabled() ? nil : turning(name);
+    NSArray *frames = still() ? nil : turning(name);
     if (!frames) return;
     CAKeyframeAnimation *film = [CAKeyframeAnimation animationWithKeyPath:@"contents"];
     film.values = [frames arrayByAddingObject:frames.firstObject];
@@ -398,7 +402,7 @@ static BOOL dress(CALayer *host, NSString *name) {
         for (CALayer *l in @[mine.base,mine.part]) { l.contentsGravity = kCAGravityResizeAspect; l.minificationFilter = kCAFilterTrilinear; [mine addSublayer:l]; }
         objc_setAssociatedObject(host,&mineKey,mine,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if ([name isEqual:@"11_love"] || [name isEqual:@"11_like"]) {          // a stone all of one piece
-            if (!UIAccessibilityIsReduceMotionEnabled()) [mine addAnimation:move(@"transform.scale",@[@1,@1.09,@1,@1.06,@1,@1],1.5) forKey:@"a"];
+            if (!still()) [mine addAnimation:move(@"transform.scale",@[@1,@1.09,@1,@1.06,@1,@1],1.5) forKey:@"a"];
         }
         else if (!own && festive(set)) sway(mine,face,side,set);
         else if (!own && [name isEqual:@"11_haha"] && art(kGlasses)) {
@@ -413,7 +417,7 @@ static BOOL dress(CALayer *host, NSString *name) {
             film.values = own.frames; film.keyTimes = own.times; film.calculationMode = kCAAnimationDiscrete;
             film.duration = own.length; film.repeatCount = HUGE_VALF; film.removedOnCompletion = NO;
             [mine.base addAnimation:film forKey:@"a"];
-        } else if (!UIAccessibilityIsReduceMotionEnabled()) [mine.base addAnimation:move(@"transform.scale",@[@1,@1.07,@1],1.6) forKey:@"a"];
+        } else if (!still()) [mine.base addAnimation:move(@"transform.scale",@[@1,@1.07,@1],1.6) forKey:@"a"];
     }
     NSString *kind = [name componentsSeparatedByString:@"_"].firstObject;
     if (glittering(kind) && ![mine.base animationForKey:@"turn"]) { rock(mine.base,name); if (mine.top) rock(mine.top,kGlasses); }
@@ -653,7 +657,7 @@ static NSValue *at(CGFloat x, CGFloat y) { return [NSValue valueWithCGPoint:CGPo
 // wonder comes at the eye, tears rain, anger bursts, and an embrace floats up among hearts.
 static void greatFace(UIWindow *window, CGPoint from, NSString *name, BOOL little) {
     if (!window || flying > 4) return;
-    BOOL calm = UIAccessibilityIsReduceMotionEnabled();
+    BOOL calm = still();
     CGSize screen = window.bounds.size;
     CGFloat wide = screen.width, tall = screen.height;
     NSString *set = [name componentsSeparatedByString:@"_"].firstObject, *face = [name componentsSeparatedByString:@"_"].lastObject;
@@ -826,7 +830,7 @@ void FBPStoryTapped(UIView *view) {
     BOOL many = ofCrowd(view);
     NSString *name = flying < 8 ? storyArtOf(view) : nil;
     if (!name) return;
-    BOOL calm = UIAccessibilityIsReduceMotionEnabled();
+    BOOL calm = still();
     int count = calm ? 1 : many ? 2 : 14;
     CGSize screen = window.bounds.size;
     UIView *sky = skyOver(window);
@@ -1150,7 +1154,7 @@ void FBPFacesLikeGoing(id sender) {
     // Liked with another face, or liked already: the tap takes it away, and Facebook's own picture is right.
     BOOL plain = theirs.renderingMode == UIImageRenderingModeAlwaysTemplate ? !FBPAccentPainted(sign.tintColor,sign) : greyAll(theirs,sign);
     if (chosen()) watchLike(control,row,plain);
-    if (!plain || !FBPEnabled(FBPFacesSuper) || CACurrentMediaTime() - greatAt < .6) return;
+    if (!plain || still() || !FBPEnabled(FBPFacesSuper) || CACurrentMediaTime() - greatAt < .6) return;
     greatAt = CACurrentMediaTime();
     greatFace(control.window,[sign convertPoint:CGPointMake(CGRectGetMidX(sign.bounds),CGRectGetMidY(sign.bounds)) toView:control.window],storyArt(@"like") ?: @"plain_like",YES);
 }
@@ -1399,6 +1403,7 @@ static UIImage *heartPicture(void) {                                  // of the 
     if (own) for (NSString *face in order()) if (ownFace(face)) any = YES;
     if (!own || any) {
         [FBPPrefs.shared setString:set forKey:FBPFacesSet];
+        FBPSeasonOverruled();
         if (path.section) [FBPPrefs.shared setString:set forKey:FBPFacesFill];
         [FBPPrefs.shared commit];
         [_strips removeObjectForKey:@"own"];

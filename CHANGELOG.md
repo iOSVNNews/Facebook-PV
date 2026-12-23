@@ -2,6 +2,18 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.53
+
+- **Mục "Tiện ích" mới** gom tám tính năng dưới đây.
+- **Chế độ nhẹ:** tự dừng video nền và hiệu ứng khi pin yếu hoặc đang tiết kiệm pin, máy nóng thì tắt cả kính. Có thể luôn bật hoặc tắt.
+- **Giao diện theo mùa:** gần Noel và Tết tự đổi bộ cảm xúc, tuyết hoặc cánh hoa rơi vài giây khi mở app. Bạn chọn bộ khác thì mod theo bạn, hết mùa trở về bộ cũ.
+- **Khoá Facebook bằng Face ID** hoặc mật mã máy: ngay khi rời app, sau 1 phút hoặc 5 phút. Màn chuyển app cũng bị che.
+- **Hẹn giờ lướt:** xem thời gian dùng 7 ngày và được nhắc khi tới giờ.
+- **Giữ hai ngón tay** lên bài viết, bình luận hoặc ảnh: chép chữ, dịch, đọc chữ trong ảnh, lưu bài kèm ảnh vào máy.
+- **Bài đã lưu trong máy:** đọc lại được khi không có mạng hoặc bài đã bị xoá.
+- **Câu mẫu khi bình luận:** chèn từ menu ở con trỏ, bạn tự bấm gửi.
+- **Sổ bình luận:** giữ lại bình luận ở bài của chính bạn, cả khi bị xoá hoặc sửa. Mặc định tắt, chỉ nằm trong máy.
+
 ## Bản 1.2.52
 
 - **Icon không còn tự bay ra khi mở lại app ở tin.** Facebook tự chạy lại hoạt ảnh lúc nạp tin, giờ mod chỉ cho bay khi bạn chạm vào icon.

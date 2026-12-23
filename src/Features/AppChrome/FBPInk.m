@@ -1,4 +1,5 @@
 #import "FBPInk.h"
+#import "FBPExtras.h"
 #import "FBPInkCore.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
@@ -27,7 +28,7 @@ static int wantedHue(void) {
 }
 void FBPInkRefresh(void) {
     atomic_store(&inkHue,wantedHue());
-    atomic_store(&openPlates,FBPEnabled(FBPWallEnabled) && FBPEnabled(FBPWallGlass) && [FBPPrefs.shared stringForKey:FBPWallFile].length > 0);
+    atomic_store(&openPlates,FBPEnabled(FBPWallEnabled) && FBPEnabled(FBPWallGlass) && FBPLight() < 2 && [FBPPrefs.shared stringForKey:FBPWallFile].length > 0);
 }
 void FBPInkStart(void) {
     FBPInkRefresh();

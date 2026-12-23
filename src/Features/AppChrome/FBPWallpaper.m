@@ -1,4 +1,5 @@
 #import "FBPWallpaper.h"
+#import "FBPExtras.h"
 #import "FBPPrefs.h"
 #import "FBPInk.h"
 #import "FBPWallVideo.h"
@@ -344,7 +345,7 @@ static BOOL held;
 + (void)updatePlayback {
     if (FBPViewerActive()) { [player pause]; return; }
     BOOL moving = !UIAccessibilityIsReduceTransparencyEnabled() && FBPEnabled(FBPWallEnabled) && current.video &&
-                  !UIAccessibilityIsReduceMotionEnabled() && !NSProcessInfo.processInfo.lowPowerModeEnabled;
+                  !UIAccessibilityIsReduceMotionEnabled() && !NSProcessInfo.processInfo.lowPowerModeEnabled && !FBPLight();
     NSMutableArray<FBPWallpaper *> *visible = [NSMutableArray array];
     if (moving) for (FBPWallpaper *wall in walls.allObjects) if ([wall onScreen]) [visible addObject:wall];
     // A wallpaper under another one needs no film: each took its share of the graphics chip.

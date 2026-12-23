@@ -4,6 +4,7 @@
 #import "FBPInk.h"
 #import "FBPScreens.h"
 #import "FBPTitle.h"
+#import "FBPExtras.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 
@@ -3721,7 +3722,7 @@ static void sheetRows(UIScrollView *list) {
 }
 
 void FBPListLayout(UIScrollView *list) {
-    if (list.window && (list.isDragging || list.isDecelerating)) { FBPTitleScrolling(); FBPFramesScrolled(); }
+    if (list.window && (list.isDragging || list.isDecelerating)) { FBPTitleScrolling(); FBPSeasonScrolling(); FBPFramesScrolled(); }
     if (list.window && glass && !FBPViewerActive() && !FBPIsSettingsTable(list)) sheetRows(list);
     if (!wallpaper || !list.window || FBPViewerActive() || FBPIsSettingsTable(list)) return;
     if (list.isDragging || list.isDecelerating) {
@@ -3755,13 +3756,13 @@ void FBPBarLayout(UIView *bar) {
 static void refresh(void) {
     static NSArray *lastOptions;
     lsState = -1;
-    NSArray *options = @[@(FBPVideoContrast()), @(FBPEnabled(FBPWallGlass)), @(FBPEnabled(FBPWallCards)),
+    NSArray *options = @[@(FBPVideoContrast()), @(FBPEnabled(FBPWallGlass) && FBPLight() < 2), @(FBPEnabled(FBPWallCards)),
                          @(FBPEnabled(FBPWallEnabled)), [FBPPrefs.shared stringForKey:FBPWallFile] ?: @"",
                          @(UIAccessibilityIsReduceTransparencyEnabled()), @(FBPEnabled(FBPKeyGlassTabBar)), @(FBPLiquidLS())];
     if ([lastOptions isEqual:options]) { [FBPWallpaper refresh]; return; }
     lastOptions = options;
     ++generation;
-    glass = FBPEnabled(FBPWallGlass);
+    glass = FBPEnabled(FBPWallGlass) && FBPLight() < 2;
     cards = FBPEnabled(FBPWallCards);
     readable = FBPVideoContrast();
     wallpaper = FBPEnabled(FBPWallEnabled) && [FBPPrefs.shared stringForKey:FBPWallFile].length &&

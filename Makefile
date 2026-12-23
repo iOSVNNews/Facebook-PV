@@ -79,6 +79,14 @@ FacebookPV_FILES = \
 	src/Features/AppChrome/FBPScreens.m \
 	src/Features/AppChrome/FBPLagWatch.m \
 	src/Features/AppChrome/FBPFaces.m \
+	src/Features/Extras/FBPLight.m \
+	src/Features/Extras/FBPSeason.m \
+	src/Features/Extras/FBPLock.m \
+	src/Features/Extras/FBPLimit.m \
+	src/Features/Extras/FBPReader.m \
+	src/Features/Extras/FBPPhrases.m \
+	src/Features/Extras/FBPBook.m \
+	src/Features/Extras/FBPExtrasHooks.xm \
 	src/Features/AppChrome/FBPStoryFaces.xm \
 	src/Features/AppChrome/FBPWallVideo.m \
 	src/Features/AppChrome/FBPButtonGlass.m \
@@ -146,6 +154,7 @@ FBP_INCLUDE_DIRS = \
 	src/Features/Cache \
 	src/Features/Confirmation \
 	src/Features/Downloads \
+	src/Features/Extras \
 	src/Features/Feed \
 	src/Features/People \
 	src/Features/Fonts \
@@ -173,7 +182,7 @@ ifeq ($(FBP_DIAG),1)
 FacebookPV_CFLAGS += -DFBP_DIAG=1
 endif
 
-FacebookPV_FRAMEWORKS = UIKit Foundation ImageIO UniformTypeIdentifiers Photos PhotosUI QuartzCore CoreGraphics CoreText AVFoundation AVKit CoreMedia CoreVideo VideoToolbox Security PushKit CallKit UserNotifications WebKit
+FacebookPV_FRAMEWORKS = UIKit Foundation Vision LocalAuthentication ImageIO UniformTypeIdentifiers Photos PhotosUI QuartzCore CoreGraphics CoreText AVFoundation AVKit CoreMedia CoreVideo VideoToolbox Security PushKit CallKit UserNotifications WebKit
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 

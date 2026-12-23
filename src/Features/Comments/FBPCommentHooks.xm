@@ -36,6 +36,7 @@
 
 #import "FBPV.h"
 #import "FBPPrefs.h"
+#import "FBPExtras.h"
 #import "FBPHeaders.h"
 #import "FBPTrace.h"
 
@@ -166,6 +167,7 @@ static void FBPApplyEmojiBannerPreferenceLive(void) {
 
 - (id)stickyFooterController {
     FBPTraceFire("comments.FBCommentStreamRootComponentModel.stickyFooterController");
+    FBPBookModel(self);
     // nil is the "no footer for this post" value Facebook already sets for a post
     // with no attached link, so the sheet renders exactly as it does there.
     if (FBPEnabled(FBPKeyNoCommentProductBanner)) return nil;

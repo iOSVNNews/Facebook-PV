@@ -11,6 +11,7 @@
 #import "FBPSheet.h"
 #import "FBPToast.h"
 #import "FBPWallpaper.h"
+#import "FBPExtras.h"
 #import "FBPSystemUpdate.h"
 #import "FBPInk.h"
 #import "FBPTitle.h"
@@ -532,6 +533,7 @@ static void FBPWatchTitle(void) {
     // the user's schedule has one owed.
     [FBPCacheCleaner clearCachesAtLaunchIfDue];
 
+    FBPExtrasStart();
     // Ahead of Facebook's first screen, so that one is already built with its glass.
     FBPStartSurfaces();
     FBPScreensStart();

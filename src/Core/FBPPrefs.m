@@ -5,6 +5,7 @@
 #import "FBPWallpaper.h"
 #import "FBPFaces.h"
 #import "FBPTitle.h"
+#import "FBPExtras.h"
 
 static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
 
@@ -100,6 +101,12 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPFacesSet            : @"1",
         FBPFacesSuper          : @YES,
         FBPTitleShine          : @YES,
+        FBPKeyLight            : @"auto",
+        FBPKeySeason           : @"auto",
+        FBPKeyLock             : @"off",
+        FBPKeyLimit            : @"off",
+        FBPKeyReader           : @YES,
+        FBPKeyBook             : @NO,
         FBPWallGlass           : @YES,
         FBPWallCards           : @YES,
         FBPWallLS              : @NO,

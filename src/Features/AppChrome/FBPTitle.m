@@ -1,5 +1,6 @@
 #import "FBPTitle.h"
 #import "FBPInk.h"
+#import "FBPExtras.h"
 #import "FBPPrefs.h"
 #import "FBPResources.h"
 #import <objc/runtime.h>
@@ -160,7 +161,7 @@ static NSHashTable<FBPTitleView *> *shown;
 - (void)redraw {
     NSString *style = [FBPPrefs.shared stringForKey:FBPTitleStyle] ?: @"plain", *words = _words ?: @"";
     BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    BOOL still = UIAccessibilityIsReduceMotionEnabled() || NSProcessInfo.processInfo.lowPowerModeEnabled;
+    BOOL still = UIAccessibilityIsReduceMotionEnabled() || NSProcessInfo.processInfo.lowPowerModeEnabled || FBPLight();
     NSArray<UIColor *> *colours = FBPTitleColours(dark);
     BOOL cycle = [style isEqualToString:@"cycle"], shine = FBPEnabled(FBPTitleShine) && ![style isEqualToString:@"plain"];
     // Three neighbours are hardly a change: going round, the accent goes through every colour.

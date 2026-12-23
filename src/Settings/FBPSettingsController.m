@@ -23,6 +23,7 @@
 #import "FBPFeedWords.h"
 #import "FBPPeople.h"
 #import "FBPWallpaper.h"
+#import "FBPExtras.h"
 #import "FBPFaces.h"
 #import "FBPLanguageController.h"
 #import "FBPUpdateChecker.h"
@@ -96,6 +97,13 @@ static NSString *const kActionPeople      = @"people";
 static NSString *const kActionFollowers   = @"followers";
 static NSString *const kActionFeedWords   = @"feedWords";
 static NSString *const kActionReset       = @"reset";
+static NSString *const kActionLight       = @"extras.light";     // each also the key of what it sets
+static NSString *const kActionSeason      = @"extras.season";
+static NSString *const kActionLock        = @"extras.lock";
+static NSString *const kActionLimit       = @"limit";
+static NSString *const kActionSaved       = @"saved";
+static NSString *const kActionPhrases     = @"phrases";
+static NSString *const kActionBook        = @"book";
 static NSString *const kActionSuspend     = @"suspend";
 static NSString *const kActionLanguage    = @"language";
 static NSString *const kActionCheckUpdate = @"checkUpdate";
@@ -1010,6 +1018,24 @@ static NSDictionary *FBPCacheScheduleRow(void) {
     return row;
 }
 
+// Something chosen from a few: the value, and the words for it.
+static NSArray<NSArray<NSString *> *> *FBPChoices(NSString *key) {
+    if ([key isEqualToString:kActionLight]) return @[@[@"auto",@"extras.auto"],@[@"on",@"extras.always"],@[@"off",@"extras.off"]];
+    if ([key isEqualToString:kActionSeason]) return @[@[@"auto",@"extras.auto"],@[@"noel",@"faces.13"],@[@"tet",@"faces.12"],@[@"off",@"extras.off"]];
+    return @[@[@"off",@"extras.off"],@[@"0",@"lock.now"],@[@"60",@"lock.minute"],@[@"300",@"lock.five"]];
+}
+static NSDictionary *FBPChoiceRow(NSString *key, NSString *name, NSString *icon) {
+    NSMutableDictionary *row = [FBPActionRow(key, FBPL(([NSString stringWithFormat:@"row.%@.title", name])), FBPL(([NSString stringWithFormat:@"row.%@.desc", name])), icon, NO) mutableCopy];
+    NSString *now = [FBPPrefs.shared stringForKey:key];
+    for (NSArray<NSString *> *choice in FBPChoices(key)) if ([choice[0] isEqualToString:now]) row[kRowValue] = FBPL(choice[1]);
+    return row;
+}
+static NSDictionary *FBPCountRow(NSString *action, NSString *name, NSString *icon, NSString *value) {
+    NSMutableDictionary *row = [FBPActionRow(action, FBPL(([NSString stringWithFormat:@"row.%@.title", name])), FBPL(([NSString stringWithFormat:@"row.%@.desc", name])), icon, NO) mutableCopy];
+    if (value) row[kRowValue] = value;
+    return row;
+}
+
 /// YES when turning this switch changes whether *other* rows are usable, so the
 /// table has to be redrawn rather than just the switch moved.
 static BOOL FBPRowGatesOtherRows(NSString *key) {
@@ -1106,6 +1132,25 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPSwitchRow(FBPKeyReelsDownloaderEnabled, FBPL(@"row.downloadreels.title"), FBPL(@"row.downloadreels.desc"), @"arrow.down.circle.fill"),
                 FBPSwitchRow(FBPKeyStoryDownloaderEnabled, FBPL(@"row.downloadstories.title"), FBPL(@"row.downloadstories.desc"), @"square.and.arrow.down.fill"),
                 FBPSwitchRow(FBPKeyDownloadQualityPicker, FBPL(@"row.downloadquality.title"), FBPL(@"row.downloadquality.desc"), @"4k.tv.fill"),
+            ]),
+        ]},
+        @{ kRowTitle : FBPL(@"cat.extras.title"), kRowDesc : FBPL(@"cat.extras.summary"),
+           kRowIcon : @"wand.and.stars", kRowCategory : @[
+            FBPSection(nil, @[
+                FBPChoiceRow(kActionLight, @"light", @"leaf.fill"),
+                FBPChoiceRow(kActionSeason, @"season", @"snowflake"),
+            ]),
+            FBPSection(nil, @[
+                FBPChoiceRow(kActionLock, @"lock", @"faceid"),
+                FBPCountRow(kActionLimit, @"limit", @"hourglass", [NSString stringWithFormat:FBPL(@"limit.minutes"), (long)(FBPUsed(0) / 60)]),
+            ]),
+            FBPSection(FBPL(@"footer.reader"), @[
+                FBPSwitchRow(FBPKeyReader, FBPL(@"row.reader.title"), FBPL(@"row.reader.desc"), @"hand.tap.fill"),
+                FBPCountRow(kActionSaved, @"saved", @"tray.full.fill", [NSString stringWithFormat:@"%lu", (unsigned long)FBPSavedCount()]),
+            ]),
+            FBPSection(nil, @[
+                FBPCountRow(kActionPhrases, @"phrases", @"text.bubble.fill", [NSString stringWithFormat:@"%lu", (unsigned long)FBPPhrases().count]),
+                FBPCountRow(kActionBook, @"book", @"book.closed.fill", FBPEnabled(FBPKeyBook) ? [NSString stringWithFormat:@"%lu", (unsigned long)FBPBookCount()] : FBPL(@"extras.off")),
             ]),
         ]},
         @{ kRowTitle : FBPL(@"cat.people.title"), kRowDesc : FBPL(@"cat.people.summary"),
@@ -1343,6 +1388,16 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
             pushViewController:[[FBPDownloadManagerController alloc] init] animated:YES];
     } else if ([action isEqualToString:kActionCheckUpdate]) {
         [FBPUpdateChecker checkManuallyFromViewController:self];
+    } else if ([action isEqualToString:kActionLight] || [action isEqualToString:kActionSeason] || [action isEqualToString:kActionLock]) {
+        [self choose:action titled:row[kRowTitle] from:[tableView cellForRowAtIndexPath:indexPath]];
+    } else if ([action isEqualToString:kActionLimit]) {
+        [self.navigationController pushViewController:[FBPLimitController new] animated:YES];
+    } else if ([action isEqualToString:kActionSaved]) {
+        [self.navigationController pushViewController:[FBPSavedController new] animated:YES];
+    } else if ([action isEqualToString:kActionPhrases]) {
+        [self.navigationController pushViewController:[FBPPhrasesController new] animated:YES];
+    } else if ([action isEqualToString:kActionBook]) {
+        [self.navigationController pushViewController:[FBPBookController new] animated:YES];
     } else if ([action isEqualToString:kActionFeedWords]) {
         [self.navigationController pushViewController:[FBPFeedWordsController new] animated:YES];
     } else if ([action isEqualToString:kActionPeople]) {
@@ -1375,6 +1430,24 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
     } else if ([action isEqualToString:kActionCacheSchedule]) {
         [self presentCacheSchedulePicker];
     }
+}
+
+- (void)choose:(NSString *)key titled:(NSString *)title from:(UIView *)from {
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    FBPCenterAlertText(sheet);
+    __weak typeof(self) weakSelf = self;
+    for (NSArray<NSString *> *choice in FBPChoices(key))
+        [sheet addAction:[UIAlertAction actionWithTitle:FBPL(choice[1]) style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x) {
+            if ([key isEqualToString:kActionLock]) { FBPLockChoose(choice[0], ^{ [weakSelf reloadCurrentCategory]; }); return; }
+            [FBPPrefs.shared setString:choice[0] forKey:key];
+            [FBPPrefs.shared commit];
+            [weakSelf reloadCurrentCategory];
+        }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+    sheet.view.tintColor = FBPTintColor();
+    sheet.popoverPresentationController.sourceView = from ?: self.view;
+    sheet.popoverPresentationController.sourceRect = (from ?: self.view).bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
 }
 
 // Action sheet to pick how often the caches are swept automatically.

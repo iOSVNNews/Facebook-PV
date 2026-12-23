@@ -1,3 +1,4 @@
+#import "FBPExtras.h"
 #import "FBPWallpaper.h"
 #import "FBPPrefs.h"
 #import <objc/runtime.h>
@@ -7,7 +8,7 @@
 static char settingsKey, savedBackgroundKey, originalSeparatorsKey;
 
 BOOL FBPSettingsGlassEnabled(void) {
-    return FBPEnabled(FBPWallGlass) && !UIAccessibilityIsReduceTransparencyEnabled();
+    return FBPEnabled(FBPWallGlass) && FBPLight() < 2 && !UIAccessibilityIsReduceTransparencyEnabled();
 }
 BOOL FBPIsSettingsTable(UIView *view) {
     return [view isKindOfClass:UITableView.class] && objc_getAssociatedObject(view,&settingsKey) != nil;

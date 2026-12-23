@@ -1,0 +1,113 @@
+// Christmas and Tet: the faces of the season stand in for the chosen ones, and for a few seconds
+// after the app is opened snow or petals come down. What was chosen is back when it is over.
+#import "FBPExtras.h"
+#import "FBPPrefs.h"
+#import "FBPFaces.h"
+#import "FBPResources.h"
+#import "FBPToast.h"
+#import "FBPWallpaper.h"
+
+// The first day of the year by the Vietnamese calendar, which is a day apart from the Chinese now and then.
+static const int kTet[][3] = {{2027,2,6},{2028,1,26},{2029,2,13},{2030,2,2},{2031,1,23},{2032,2,11},{2033,1,31},{2034,2,19},{2035,2,8}};
+
+static NSString *byDate(NSDate *date, NSInteger *year) {
+    NSCalendar *calendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
+    NSDateComponents *day = [calendar components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay fromDate:date];
+    *year = day.year;
+    if (day.month == 12 && day.day >= 15) return @"13";
+    for (size_t i = 0; i < sizeof kTet / sizeof *kTet; i++) {
+        NSDateComponents *first = [NSDateComponents new];
+        first.year = kTet[i][0]; first.month = kTet[i][1]; first.day = kTet[i][2];
+        double away = [date timeIntervalSinceDate:[calendar dateFromComponents:first]] / 86400;
+        if (away >= -14 && away < 10) return @"12";
+    }
+    return nil;
+}
+static NSString *seasonTag(NSString **set) {
+    static NSString *lastSet, *lastTag, *lastMode; static NSTimeInterval until;
+    @synchronized (NSCalendar.class) {
+        NSString *mode = [FBPPrefs.shared stringForKey:FBPKeySeason] ?: @"auto";
+        NSTimeInterval now = NSDate.date.timeIntervalSince1970;
+        if (![mode isEqual:lastMode] || now > until) {
+            NSInteger year = 0;
+            lastMode = mode; until = now + 600;
+            lastSet = [mode isEqual:@"noel"] ? @"13" : [mode isEqual:@"tet"] ? @"12" : [mode isEqual:@"auto"] ? byDate(NSDate.date,&year) : nil;
+            lastTag = lastSet ? [NSString stringWithFormat:@"%@-%@-%ld",mode,lastSet,(long)year] : nil;
+        }
+        *set = lastSet;
+        return lastTag;
+    }
+}
+NSString *FBPSeason(void) {
+    NSString *set = nil, *tag = seasonTag(&set);
+    if (!tag || [tag isEqual:[FBPPrefs.shared stringForKey:FBPKeySeasonSkip]]) return nil;
+    // Who keeps Facebook's own faces is not given others by the calendar.
+    if ([tag hasPrefix:@"auto"] && [[FBPPrefs.shared stringForKey:FBPFacesSet] isEqual:@"off"]) return nil;
+    return set;
+}
+void FBPSeasonOverruled(void) {
+    NSString *set = nil, *tag = seasonTag(&set);
+    if (tag) [FBPPrefs.shared setString:tag forKey:FBPKeySeasonSkip];
+}
+
+#pragma mark - What comes down
+
+static __weak UIView *sky;
+void FBPSeasonScrolling(void) {
+    UIView *now = sky;
+    if (!now) return;
+    sky = nil;
+    [UIView animateWithDuration:.35 animations:^{ now.alpha = 0; } completion:^(__unused BOOL done) { [now removeFromSuperview]; }];
+}
+static double between(double low, double high) { return low + (high - low) * arc4random_uniform(10001) / 10000.; }
+static void comeDown(void) {
+    NSString *set = FBPSeason();
+    if (!set || sky || FBPLight() || FBPLocked() || FBPViewerActive() || UIAccessibilityIsReduceMotionEnabled() || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    UIWindow *window = [FBPToastWindow appKeyWindow];
+    UIImage *flake = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:[NSString stringWithFormat:@"face_%@_prop@3x",set] ofType:@"png"] ?: @""];
+    if (!window || !flake) return;
+    UIView *view = [[UIView alloc] initWithFrame:window.bounds];
+    view.userInteractionEnabled = NO; view.accessibilityElementsHidden = YES;
+    [window addSubview:view];
+    sky = view;
+    CGSize screen = window.bounds.size;
+    CFTimeInterval now = [view.layer convertTime:CACurrentMediaTime() fromLayer:nil];
+    double last = 0;
+    for (int i = 0; i < 22; i++) {
+        CALayer *one = [CALayer layer];
+        CGFloat side = between(9,22), x = between(0,screen.width), sway = between(14,44) * (i % 2 ? 1 : -1);
+        one.contents = (id)flake.CGImage; one.minificationFilter = kCAFilterTrilinear; one.bounds = CGRectMake(0,0,side,side); one.opacity = 0;
+        [view.layer addSublayer:one];
+        UIBezierPath *way = [UIBezierPath bezierPath];
+        [way moveToPoint:CGPointMake(x,-30)];
+        [way addCurveToPoint:CGPointMake(x + sway,screen.height + 30) controlPoint1:CGPointMake(x + sway * 2,screen.height * .33) controlPoint2:CGPointMake(x - sway * 2,screen.height * .66)];
+        CAKeyframeAnimation *fall = [CAKeyframeAnimation animationWithKeyPath:@"position"], *turn = [CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.z"], *see = [CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+        fall.path = way.CGPath;
+        turn.values = @[@0,@(between(1.5,5) * (i % 2 ? 1 : -1))];
+        see.values = @[@0,@.95,@.95,@0]; see.keyTimes = @[@0,@.08,@.8,@1];
+        CAAnimationGroup *all = [CAAnimationGroup animation];
+        all.animations = @[fall,turn,see];
+        all.duration = between(5.5,8.5); double wait = between(0,3.5); all.beginTime = now + wait;
+        if (@available(iOS 15.0, *)) all.preferredFrameRateRange = CAFrameRateRangeMake(15,30,30);
+        [one addAnimation:all forKey:@"fall"];
+        last = MAX(last,wait + all.duration);
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)((last + .2) * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ [view removeFromSuperview]; });
+}
+void FBPSeasonStart(void) {
+    static CFTimeInterval before;
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+        if (!FBPSeason() || (before > 0 && CACurrentMediaTime() - before < 600)) return;
+        before = CACurrentMediaTime();
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(2.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ comeDown(); });
+    }];
+    __block NSString *mode = [FBPPrefs.shared stringForKey:FBPKeySeason];
+    [NSNotificationCenter.defaultCenter addObserverForName:FBPSettingsDidChangeNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+        NSString *next = [FBPPrefs.shared stringForKey:FBPKeySeason];
+        if ([next isEqual:mode]) return;
+        mode = next;
+        [FBPPrefs.shared setString:nil forKey:FBPKeySeasonSkip];
+        FBPSeasonScrolling();
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ comeDown(); });      // a look at it
+    }];
+}
