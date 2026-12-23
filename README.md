@@ -19,8 +19,10 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.51
+## Mới nhất: 1.2.52
 
+- **Icon không còn tự bay ra khi mở lại app ở tin.** Facebook tự chạy lại hoạt ảnh lúc nạp tin, giờ mod chỉ cho bay khi bạn chạm vào icon.
+- **Dấu + ở "Tạo tin"** bỏ lớp kính chồng, màu nhấn rõ hơn, hết nâu đục.
 - **Trang Icon app hết viền kính đôi:** bỏ tấm kính thừa dưới mỗi hàng, khung chọn bo góc khớp với ô.
 - **Bớt lag khi lướt bảng tin và xem tin:** hiệu ứng ở chữ "facebook" đứng yên lúc lướt và chạy nhẹ hơn nhiều, bộ Kim cương ở tin bớt lớp lấp lánh.
 - **Tám icon app mới:** Liquid Glass, Vàng đen, Neon, Cực quang, Hoàng hôn, Kim cương, Tết và Noel. Chọn ở mục Icon app.

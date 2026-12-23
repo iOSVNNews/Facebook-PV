@@ -22,6 +22,7 @@ void FBPFacesLikeButton(UIView *control);    // the filled thumb of a post that 
 // The row of faces under a story, each a view of its own that also plays what flies up on a tap.
 void FBPStoryFace(UIView *view);                       // laid out, or given another reaction
 void FBPStoryTapped(UIView *view);
+void FBPFacesTouched(CGPoint at);                     // a finger, in its window
 void FBPFacesPicked(NSInteger key, NSString *ident);   // from the tray over a post; ident may be nil
 void FBPStoryFlight(UIView *view, CALayer *theirs);    // Facebook's own flight of that tap has begun
 UIImage *FBPStoryPicture(id reaction, UIImage *theirs);

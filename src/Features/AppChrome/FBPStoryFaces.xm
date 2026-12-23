@@ -12,6 +12,16 @@
 #import "FBPFaces.h"
 #import "FBPTrace.h"
 
+%group FBPFinger
+%hook UIApplication
+- (void)sendEvent:(UIEvent *)event {
+    if (event.type == UIEventTypeTouches) for (UITouch *touch in event.allTouches)
+        if (touch.phase == UITouchPhaseBegan || touch.phase == UITouchPhaseEnded) FBPFacesTouched([touch locationInView:nil]);
+    %orig;
+}
+%end
+%end
+
 %group FBPStoryRow
 %hook FBSnacksFeedbackComposerAnimatedReactionView
 - (void)layoutSubviews { %orig; FBPStoryFace((UIView *)self); }
@@ -47,7 +57,7 @@ static BOOL has(Class cls, const char *name, const char *types) {
     Class row = objc_getClass("FBSnacksFeedbackComposerAnimatedReactionView"), pictures = objc_getClass("FBSnacksFeedbackLightweightReactionDataProvider");
     BOOL a = has(row,"playTapAnimation","v16@0:8") && has(row,"setViewModel:","v24@0:8@16") && has(row,"_createAndPlayTapAnimationWithLayer:","v24@0:8@16");
     BOOL b = has(pictures,"imageForReaction:withSize:","@32@0:8@16Q24");
-    if (a) { %init(FBPStoryRow); }
+    if (a) { %init(FBPStoryRow); %init(FBPFinger); }
     if (b) { %init(FBPStoryPictures); }
     Class picked = objc_getClass("FBLikeButtonTapLogger");
     BOOL c = has(picked,"didSelectReactionInDock:","v24@0:8q16") && has(picked,"didSelectReactionInDockWithReactionID:","v24@0:8@16");

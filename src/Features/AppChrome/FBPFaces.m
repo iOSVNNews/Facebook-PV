@@ -85,7 +85,9 @@ static void ready(void) {
         if (glittering(set)) { art(kGlasses); turning(kGlasses); }
     });
 }
+static void sinceActive(void);
 void FBPFacesReady(void) {
+    sinceActive();
     static dispatch_once_t once;
     dispatch_once(&once,^{
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(6 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
@@ -792,11 +794,34 @@ void FBPFacesPicked(NSInteger key, NSString *ident) {
     if (CGPointEqualToPoint(at,CGPointZero) || !CGRectContainsPoint(window.bounds,at)) at = CGPointMake(CGRectGetMidX(window.bounds),window.bounds.size.height * .6);
     greatFace(window,at,storyArt(faces[which].name) ?: [@"plain_" stringByAppendingString:faces[which].name],NO);
 }
+// Facebook plays the flight by itself too, when a story is loaded that has an answer already. After
+// every start of the app a crowd flew out of nothing. A finger must have been on the face.
+static CGPoint fingerAt;
+static CFTimeInterval fingerWhen, activeSince;
+void FBPFacesTouched(CGPoint at) { fingerAt = at; fingerWhen = CACurrentMediaTime(); }
+static BOOL fingered(UIView *view) {
+    if (!view.window || CACurrentMediaTime() - fingerWhen > 1.2) return NO;
+    CGPoint middle = [view convertPoint:CGPointMake(CGRectGetMidX(view.bounds),CGRectGetMidY(view.bounds)) toView:nil];
+    return hypot(fingerAt.x - middle.x,fingerAt.y - middle.y) < MAX(44,view.bounds.size.width);
+}
+static void sinceActive(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once,^{
+        activeSince = CACurrentMediaTime();
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^(__unused NSNotification *note) { activeSince = CACurrentMediaTime(); }];
+    });
+}
 void FBPStoryTapped(UIView *view) {
+    if (view.window && storyArtOf(view)) {
+        BOOL crowd = ofCrowd(view), finger = fingered(view), early = CACurrentMediaTime() - activeSince < 10;
+        static int told;
+        if (told++ < 30) FBPTraceLine(@"tin: hoạt ảnh thả cảm xúc, %@%@%@",crowd ? @"của người xem" : @"của mình",finger ? @", có chạm" : @", tự chạy",early ? @", app vừa mở" : @"");
+        if (crowd ? early : !finger) return;
+    }
     UIWindow *window = view.window;
     if (!window) return;
     CGPoint from = [view convertPoint:CGPointMake(CGRectGetMidX(view.bounds),CGRectGetMidY(view.bounds)) toView:window];
-    NSString *great = greatOf(view);
+    NSString *great = fingered(view) ? greatOf(view) : nil;
     if (great) { greatFace(window,from,great,NO); return; }
     BOOL many = ofCrowd(view);
     NSString *name = flying < 8 ? storyArtOf(view) : nil;

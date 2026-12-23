@@ -2,6 +2,11 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.52
+
+- **Icon không còn tự bay ra khi mở lại app ở tin.** Facebook tự chạy lại hoạt ảnh lúc nạp tin, giờ mod chỉ cho bay khi bạn chạm vào icon.
+- **Dấu + ở "Tạo tin"** bỏ lớp kính chồng, màu nhấn rõ hơn, hết nâu đục.
+
 ## Bản 1.2.51
 
 - **Trang Icon app hết viền kính đôi:** bỏ tấm kính thừa dưới mỗi hàng, khung chọn bo góc khớp với ô.

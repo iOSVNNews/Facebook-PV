@@ -2221,12 +2221,30 @@ static UIView *findDisc(UIView *v, int depth, UIImageView **sign) {
     }
     return nil;
 }
+// Facebook's own rims round the plus. Each of them was found later as a plate of its own, and got a
+// second pane of glass under the first.
+static void roundPlus(FBPTile *tile, UIView *v, CGPoint middle, int depth) {
+    for (UIView *sub in v.subviews) {
+        if (objc_getAssociatedObject(sub,&ownKey) || sub.alpha < .02) continue;
+        CGSize size = sub.bounds.size;
+        if (size.width >= 20 && size.width <= 46 && fabs(size.width - size.height) < 2) {
+            CGPoint at = [tile.host convertPoint:CGPointMake(size.width / 2,size.height / 2) fromView:sub];
+            if (hypot(at.x - middle.x,at.y - middle.y) < 3) {
+                removePill(sub);
+                hush(sub);
+                tile.hidden = [tile.hidden ?: @[] arrayByAddingObject:sub];
+                continue;
+            }
+        }
+        if (depth < 14) roundPlus(tile,sub,middle,depth + 1);
+    }
+}
 static void checkTiles(void) {
     for (FBPTile *tile in tiles.copy) {
         UIView *face = tile.face, *host = tile.host;
         if (host && !host.window) { [tile leaveRow]; continue; }    // scrolled away for now
         // The row is handed round: what was a shade a moment ago can hold somebody's photo now.
-        if (face && host && [face isDescendantOfView:host] && !face.hidden && (!tile.shaded || (tile.guessed ? !hasRing(host,0) : smoothFace(face)))) { [tile takeRow]; continue; }
+        if (face && host && [face isDescendantOfView:host] && !face.hidden && (!tile.shaded || (tile.guessed ? !hasRing(host,0) : smoothFace(face)))) { [tile takeRow]; if (tile.plus) roundPlus(tile,host,tile.plus.center,0); continue; }
         [tile undo];
         [tiles removeObject:tile];
     }
@@ -2355,11 +2373,11 @@ static void dressTile(UIView *v, BOOL shaded) {
         if (!plusSign) plusSign = [UIImage systemImageNamed:@"plus" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]];
         UIColor *accent = sign.image.renderingMode == UIImageRenderingModeAlwaysTemplate && accentFill(sign.tintColor,sign) ? sign.tintColor : (FBPInkAccent() ?: UIColor.systemBlueColor);
         UIView *plus = newPane();
-        plus.frame = CGRectInset([host convertRect:sign.bounds fromView:sign],-1,-1);
+        plus.frame = CGRectInset([host convertRect:sign.bounds fromView:sign],-2,-2);
         plus.layer.cornerRadius = plus.bounds.size.height / 2;
         plus.layer.zPosition = 5;
         UIView *inside = [plus isKindOfClass:UIVisualEffectView.class] ? ((UIVisualEffectView *)plus).contentView : plus;
-        inside.backgroundColor = [accent colorWithAlphaComponent:.46];
+        inside.backgroundColor = [accent colorWithAlphaComponent:.88];      // thinner, and the edge of the photo behind made it a muddy brown
         UIImageView *mark = [[UIImageView alloc] initWithImage:plusSign];
         mark.tintColor = UIColor.whiteColor;
         mark.center = CGPointMake(plus.bounds.size.width / 2,plus.bounds.size.height / 2);
@@ -2369,6 +2387,7 @@ static void dressTile(UIView *v, BOOL shaded) {
         tile.plus = plus;
         tile.hidden = @[disc,sign];
         hush(disc); hush(sign);
+        roundPlus(tile,host,plus.center,0);
     }
     [tile takeRow];
     if (!tiles) tiles = [NSMutableArray array];
