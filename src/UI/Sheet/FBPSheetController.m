@@ -3,6 +3,7 @@
 
 #import "FBPSheet.h"
 #import "FBPResources.h"
+#import "FBPWallpaper.h"
 
 #pragma mark - Metrics
 
@@ -138,6 +139,35 @@ static UIFont *FBPSheetFont(CGFloat size, UIFontWeight weight, UIFontTextStyle s
                                                       maximumPointSize:size + 7.0];
 }
 
+#pragma mark - Glass
+
+/// System glass is there and switched on.
+static BOOL FBPSheetGlassOn(void) {
+    return FBPSurfaceGlass() && NSClassFromString(@"UIGlassEffect") != nil &&
+           !UIAccessibilityIsReduceTransparencyEnabled();
+}
+
+/// A sheet of clear system glass behind a card's content.
+static UIVisualEffectView *FBPSheetGlass(UIView *card) {
+    if (!FBPSheetGlassOn()) return nil;
+    UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:FBPGlassMaterial()];
+    glass.frame = card.bounds;
+    glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    glass.userInteractionEnabled = NO;
+    glass.clipsToBounds = YES;
+    glass.layer.cornerCurve = kCACornerCurveContinuous;
+    [card insertSubview:glass atIndex:0];
+    card.backgroundColor = UIColor.clearColor;
+    return glass;
+}
+
+static UIColor *FBPSheetGlassFill(CGFloat strength) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        BOOL dark = traits.userInterfaceStyle == UIUserInterfaceStyleDark;
+        return [UIColor colorWithWhite:dark ? 1.0 : 0.0 alpha:dark ? strength : strength * 0.6];
+    }];
+}
+
 #pragma mark - Badge capsule
 
 /// The tinted capsule beside a title, hugging its text rather than stretching.
@@ -188,7 +218,9 @@ static UIView *FBPSheetSpacer(void) {
 - (instancetype)initWithAction:(FBPSheetAction *)action;
 @end
 
-@implementation FBPSheetCard
+@implementation FBPSheetCard {
+    UIVisualEffectView *_glass;
+}
 
 - (instancetype)initWithAction:(FBPSheetAction *)action {
     if ((self = [super initWithFrame:CGRectZero])) {
@@ -197,6 +229,9 @@ static UIView *FBPSheetSpacer(void) {
         self.backgroundColor = FBPSheetCardColor();
         self.layer.cornerRadius = kCardRadius;
         self.layer.cornerCurve = kCACornerCurveContinuous;
+        _glass = FBPSheetGlass(self);
+        _glass.layer.cornerRadius = kCardRadius;
+        _glass.contentView.backgroundColor = FBPSheetGlassFill(0.06);
 
         UIColor *tint = action.destructive ? UIColor.systemRedColor : UIColor.labelColor;
 
@@ -285,6 +320,7 @@ static UIView *FBPSheetSpacer(void) {
 
 - (void)setHighlighted:(BOOL)highlighted {
     [super setHighlighted:highlighted];
+    if (_glass) { _glass.contentView.backgroundColor = FBPSheetGlassFill(highlighted ? 0.22 : 0.06); return; }
     UIColor *fill = highlighted ? FBPSheetCardPressedColor() : FBPSheetCardColor();
     [UIView animateWithDuration:0.12 animations:^{
         self.backgroundColor = fill;
@@ -305,12 +341,16 @@ static UIView *FBPSheetSpacer(void) {
 @interface FBPSheetCancelButton : UIControl
 @end
 
-@implementation FBPSheetCancelButton
+@implementation FBPSheetCancelButton {
+    UIVisualEffectView *_glass;
+}
 
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         self.backgroundColor = FBPSheetCancelColor();
         self.layer.cornerCurve = kCACornerCurveContinuous;
+        _glass = FBPSheetGlass(self);
+        _glass.contentView.backgroundColor = FBPSheetGlassFill(0.14);
 
         // FBPL falls back to the key itself when the resource bundle is
         // missing, and "common.cancel" on a button is worse than an
@@ -349,10 +389,12 @@ static UIView *FBPSheetSpacer(void) {
 - (void)layoutSubviews {
     [super layoutSubviews];
     self.layer.cornerRadius = CGRectGetHeight(self.bounds) / 2.0;
+    _glass.layer.cornerRadius = self.layer.cornerRadius;
 }
 
 - (void)setHighlighted:(BOOL)highlighted {
     [super setHighlighted:highlighted];
+    if (_glass) { _glass.contentView.backgroundColor = FBPSheetGlassFill(highlighted ? 0.3 : 0.14); return; }
     UIColor *fill = highlighted ? FBPSheetCancelPressedColor() : FBPSheetCancelColor();
     [UIView animateWithDuration:0.12 animations:^{
         self.backgroundColor = fill;
@@ -507,7 +549,8 @@ static UIView *FBPSheetSpacer(void) {
     self.view.backgroundColor = UIColor.clearColor;
 
     UIVisualEffectView *backdrop = [[UIVisualEffectView alloc]
-        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterial]];
+        initWithEffect:[UIBlurEffect effectWithStyle:FBPSheetGlassOn() ? UIBlurEffectStyleSystemUltraThinMaterial
+                                                                       : UIBlurEffectStyleSystemThinMaterial]];
     backdrop.frame = self.view.bounds;
     backdrop.autoresizingMask =
         UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;

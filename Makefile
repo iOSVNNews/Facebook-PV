@@ -66,6 +66,7 @@ FacebookPV_FILES = \
 	src/Features/Confirmation/FBPActionConfirm.mm \
 	src/Features/AppChrome/FBPChromeHooks.xm \
 	src/Features/AppChrome/FBPWallpaper.m \
+	src/Features/AppChrome/FBPInk.m \
 	src/Features/AppChrome/FBPButtonGlass.m \
 	src/Features/AppChrome/FBPSettingsGlass.m \
 	src/Features/AppChrome/FBPSurfaces.m \

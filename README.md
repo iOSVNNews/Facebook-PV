@@ -8,6 +8,14 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.20
+
+- **Liquid Glass ở trang cá nhân:** "Bảng điều khiển" (kính xanh), "Tạo", nút bút, "Thước phim", "Phát trực tiếp", "Quản lý bài viết", các nút trên ảnh bìa, thanh tên trên đầu và hàng "Tất cả · Reels · Ảnh" khi cuộn. Bỏ vệt kính thừa nằm ngang chân ảnh bìa.
+- **Màn viết bài:** các ô "Thư viện", "Trực tiếp", "Ảnh GIF", "WhatsApp".
+- **Màu nhấn** (Hình nền & Liquid Glass): thay màu xanh của Facebook ở chữ, nút Thích và các nút bằng màu hợp với hình nền, hoặc chọn Tím, Hồng, Đỏ, Cam, Vàng, Xanh lá, Xanh ngọc. Chỉ hiện trên máy bạn.
+- **Chữ trên đầu:** thay chữ "facebook" ở đầu bảng tin bằng tên tuỳ chọn.
+- Bảng chọn chất lượng tải là kính; nút "Đánh dấu đã xem" không còn sát viền.
+
 ## Bản 1.2.19
 
 - **Cuộc gọi bị từ chối khi bấm nghe:** Facebook và Messenger cùng đổ chuông, nghe ở app này thì app kia báo từ chối. Giờ máy có Messenger thì chỉ Messenger đổ chuông (**Hệ thống → Chỉ đổ chuông ở Messenger**, bật sẵn).

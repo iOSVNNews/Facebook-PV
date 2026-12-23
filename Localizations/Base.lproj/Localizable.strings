@@ -464,3 +464,16 @@
 "wall.error" = "Unable to use this file";
 "wall.retry" = "Choose another photo or video. Your current wallpaper is unchanged.";
 "wall.readable" = "Readable video background";
+"ink.title" = "Accent colour";
+"ink.note" = "Replaces Facebook's blue in text, the Like button and other buttons. Automatic picks one that suits the wallpaper. Only you see it. Reopen Facebook to apply it everywhere. Leave the name empty to get the facebook wordmark back.";
+"ink.auto" = "Match wallpaper";
+"ink.off" = "Facebook blue";
+"ink.purple" = "Purple";
+"ink.pink" = "Pink";
+"ink.red" = "Red";
+"ink.orange" = "Orange";
+"ink.gold" = "Gold";
+"ink.green" = "Green";
+"ink.teal" = "Teal";
+"title.title" = "Title on top";
+"title.ask" = "Shown in place of facebook at the top of the feed.";

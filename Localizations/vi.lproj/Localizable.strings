@@ -430,3 +430,16 @@
 "wall.error" = "Không dùng được tệp này";
 "wall.retry" = "Hãy chọn ảnh hoặc video khác. Nền hiện tại vẫn được giữ.";
 "wall.readable" = "Dễ đọc trên nền động";
+"ink.title" = "Màu nhấn";
+"ink.note" = "Màu nhấn thay cho màu xanh của Facebook ở chữ, nút Thích và các nút. Tự động thì lấy màu hợp với hình nền. Chỉ hiện trên máy bạn. Đổi màu xong hãy mở lại Facebook để áp dụng hết. Để trống tên thì trở lại chữ facebook.";
+"ink.auto" = "Theo hình nền";
+"ink.off" = "Xanh gốc";
+"ink.purple" = "Tím";
+"ink.pink" = "Hồng";
+"ink.red" = "Đỏ";
+"ink.orange" = "Cam";
+"ink.gold" = "Vàng";
+"ink.green" = "Xanh lá";
+"ink.teal" = "Xanh ngọc";
+"title.title" = "Chữ trên đầu";
+"title.ask" = "Thay chữ facebook ở đầu bảng tin.";

@@ -62,6 +62,10 @@ static FBPAlert *gFBPAlertShowing;
     [button setTitle:title forState:UIControlStateNormal];
     button.titleLabel.font = FBPFont(16, UIFontWeightSemibold);
     button.titleLabel.textAlignment = NSTextAlignmentCenter;
+    // A long verb ("Đánh dấu đã xem") ran from edge to edge of its capsule.
+    button.contentEdgeInsets = UIEdgeInsetsMake(0, 14, 0, 14);
+    button.titleLabel.adjustsFontSizeToFitWidth = YES;
+    button.titleLabel.minimumScaleFactor = 0.85;
     button.layer.cornerRadius = 23.0;
     button.layer.cornerCurve = kCACornerCurveContinuous;
     button.clipsToBounds = YES;
@@ -146,8 +150,17 @@ static FBPAlert *gFBPAlertShowing;
     [buttons addObject:[self buttonWithTitle:confirmTitle filled:YES destructive:destructive
                                       target:alert action:@selector(confirmTapped)]];
 
-    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:buttons];
-    row.axis = UILayoutConstraintAxisHorizontal;
+    CGFloat width = MIN(330.0, CGRectGetWidth(host.bounds) - 56.0);
+    // Side by side while both titles fit well inside their halves, one above the other if not.
+    CGFloat half = (width - 40.0 - 10.0) / 2.0;
+    BOOL stacked = NO;
+    for (UIButton *button in buttons) {
+        CGFloat needs = [button.currentTitle sizeWithAttributes:@{ NSFontAttributeName : button.titleLabel.font }].width;
+        if (buttons.count > 1 && needs * 0.94 + 28.0 > half) stacked = YES;
+    }
+    NSArray *shown = stacked ? buttons.reverseObjectEnumerator.allObjects : buttons;
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:shown];
+    row.axis = stacked ? UILayoutConstraintAxisVertical : UILayoutConstraintAxisHorizontal;
     row.distribution = UIStackViewDistributionFillEqually;
     row.spacing = 10.0;
 
@@ -174,7 +187,6 @@ static FBPAlert *gFBPAlertShowing;
                                       constant:0.0];
     lowered.priority = UILayoutPriorityDefaultHigh;
 
-    CGFloat width = MIN(300.0, CGRectGetWidth(host.bounds) - 72.0);
     [NSLayoutConstraint activateConstraints:@[
         [card.centerXAnchor constraintEqualToAnchor:host.centerXAnchor],
         lowered,

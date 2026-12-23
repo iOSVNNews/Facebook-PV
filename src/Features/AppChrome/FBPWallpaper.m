@@ -1,5 +1,6 @@
 #import "FBPWallpaper.h"
 #import "FBPPrefs.h"
+#import "FBPInk.h"
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
 #import <QuartzCore/QuartzCore.h>
@@ -228,6 +229,12 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
     player = nil;
     current = media;
     loaded = name;
+    // Once per wallpaper, and once for one chosen before there was such a thing.
+    static NSString *const kLearnt = @"chrome.ink.file";
+    if (media.poster && name && ![[FBPPrefs.shared stringForKey:kLearnt] isEqualToString:name]) {
+        FBPInkLearn(media.poster);
+        [FBPPrefs.shared setString:name forKey:kLearnt];
+    }
     for (FBPWallpaper *wall in walls.allObjects) [wall redraw];
     [self updatePlayback];
 }

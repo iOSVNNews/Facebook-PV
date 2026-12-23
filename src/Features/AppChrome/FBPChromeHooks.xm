@@ -12,6 +12,7 @@
 #import "FBPSheet.h"
 #import "FBPToast.h"
 #import "FBPWallpaper.h"
+#import "FBPInk.h"
 
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -320,11 +321,12 @@ static void FBPReportWordmarkMiss(UIView *bar) {
 /// another walk, and a bar with no wordmark in it is re-examined once a second
 /// rather than on every layout pass.
 static __weak UIView *gFBPWordmarkTarget = nil;
+static __weak UIView *gFBPWordmark = nil;
 static CFAbsoluteTime gFBPWordmarkSearchedAt = 0;
 
 static void FBPAttachWordmarkGesture(UIView *bar) {
     UIView *attached = gFBPWordmarkTarget;
-    if (attached && attached.window) return;
+    if (attached && attached.window && gFBPWordmark.window) { FBPTitleApply(gFBPWordmark); return; }
 
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
     if (now - gFBPWordmarkSearchedAt < 1.0) return;
@@ -351,6 +353,8 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
     target.userInteractionEnabled = YES;
     FBPAttachSettingsGesture(target);
     gFBPWordmarkTarget = target;
+    gFBPWordmark = logo;
+    FBPTitleApply(logo);
 
     static BOOL logged = NO;
     if (!logged) {
@@ -398,6 +402,31 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 %end
 
 %end // FBPNavLogoMovable
+
+// A new name is there as soon as the settings close.
+static void FBPWatchTitle(void) {
+    [NSNotificationCenter.defaultCenter addObserverForName:FBPSettingsDidChangeNotification object:nil queue:NSOperationQueue.mainQueue
+                                                usingBlock:^(NSNotification *note) { if (gFBPWordmark) FBPTitleApply(gFBPWordmark); }];
+}
+
+// Every colour of Facebook's palette is an entry made here, one value for light and one for dark.
+%group FBPInkPalette
+%hook DSPColorData
+- (id)initWithLightColorRGBAHex:(unsigned long long)light darkColorRGBAHex:(unsigned long long)dark {
+    return %orig(FBPInkHex(light),FBPInkHex(dark));
+}
+%end
+%end
+// The colours made outside the palette.
+%group FBPInkSource
+%hook UIColor
++ (UIColor *)colorWithDynamicProvider:(UIColor *(^)(UITraitCollection *))provider {
+    if (!provider) return %orig;
+    UIColor *(^asked)(UITraitCollection *) = [provider copy];
+    return %orig(^UIColor *(UITraitCollection *traits) { return FBPInkMap(asked(traits)); });
+}
+%end
+%end
 
 #pragma mark - Launch bootstrap
 
@@ -491,7 +520,7 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     FBPViewerVisibility(self,YES);
-    FBPScreenChanged();
+    FBPScreenChanged(self);
 }
 - (void)viewDidDisappear:(BOOL)animated {
     %orig;
@@ -596,6 +625,8 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 %end
 
 void FBPInitChromeHooks(void) {
+    FBP_ONCE(gInkSource) { FBPInkStart(); %init(FBPInkSource); FBPWatchTitle(); }
+    if (objc_getClass("DSPColorData")) { FBP_ONCE(gInkPalette) { %init(FBPInkPalette); } }
     if (objc_getClass("FBComposerView")) { FBP_ONCE(gComposerParts) { %init(FBPComposerParts); } }
     if (objc_getClass("CKCustomShapeView")) { FBP_ONCE(gShapeCustom) { %init(FBPShapeCustom); } }
     if (objc_getClass("_FBRoundedBorderInternalView")) { FBP_ONCE(gShapeBorder) { %init(FBPShapeBorder); } }

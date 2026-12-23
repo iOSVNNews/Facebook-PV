@@ -1,13 +1,14 @@
 #import "FBPWallpaper.h"
 #import "FBPPrefs.h"
+#import "FBPInk.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 
 static BOOL glass, wallpaper, cards, readable;
 static NSUInteger generation;
 static BOOL started;
-static char ownKey, fillKey, pillKey, seenKey, markKey, bandKey, headKey, coverKey, underKey, bareKey;
-static const NSInteger kCard = 3;
+static char ownKey, fillKey, pillKey, seenKey, markKey, bandKey, headKey, coverKey, underKey, bareKey, metalKey, pinKey;
+static const NSInteger kCard = 3, kStrip = 4;
 // Every view of every row passes through here while a feed scrolls. Comparing its
 // class name with dozens of words each time is what made the feed stutter: the
 // answer belongs to the class, so it is worked out once.
@@ -20,11 +21,15 @@ typedef NS_OPTIONS(NSUInteger, FBPKind) {
     FBPKindRound = 65536,                      // rounded by Facebook's own mask, not by its layer
     FBPKindTray = 131072,                      // the strip of buttons on top of the keyboard, writing a post
     FBPKindDraws = 262144,                     // puts something on the screen by itself
+    FBPKindMetal = 524288,                     // a button's plate painted by the graphics chip, for HDR screens
 };
 static BOOL excluded(NSString *name);
 static BOOL panelName(NSString *name);
 static BOOL pictureName(NSString *name);
 static BOOL drawsClass(UIView *v);
+static BOOL accentFill(UIColor *color, UIView *v);
+static BOOL profileScreen(UIView *v);
+static void hush(UIView *v);
 static FBPKind kindOf(id object) {
     static CFMutableDictionaryRef kinds;
     if (!kinds) kinds = CFDictionaryCreateMutable(NULL,0,NULL,NULL);
@@ -45,6 +50,7 @@ static FBPKind kindOf(id object) {
         if ([name containsString:@"ComposerInlineKeyboardToolbar"]) kind = (kind & ~FBPKindSkip) | FBPKindTray;
         if ([name containsString:@"RoundedCorner"] && [object respondsToSelector:@selector(cornerRadius)]) kind |= FBPKindRound;
         if (drawsClass(object)) kind |= FBPKindDraws;
+        if ([name containsString:@"BackgroundEDR"]) kind |= FBPKindMetal;
         if ([name hasSuffix:@"FBComposerView"] || [name containsString:@"ComposerViewFooterView"]) kind |= FBPKindComposer;
         if ([object isKindOfClass:UITableViewCell.class] || [object isKindOfClass:UICollectionViewCell.class]) kind |= FBPKindCell;
         if (pictureName(name)) kind |= FBPKindPicture;
@@ -202,6 +208,8 @@ static BOOL sameFill(UIColor *a, UIColor *b) {
 @interface FBPFill : NSObject
 @property(nonatomic,weak) UIView *view;
 @property(nonatomic,strong) UIColor *before, *after;
+@property(nonatomic,strong) UIColor *veil;      // laid thinly on the glass: a blue button stays blue
+@property(nonatomic) BOOL bar, wantsClear;      // part of a header, and Facebook wants it see-through just now
 @property(nonatomic,strong) UIBackgroundConfiguration *original, *applied;
 - (void)restore;
 @end
@@ -287,6 +295,15 @@ static BOOL greyFill(UIColor *color, UIView *v) {
     return v.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? hi < .42 : lo > .78;
 }
 
+// Facebook's blue plates ("Bảng điều khiển", "Theo dõi").
+static const CGFloat kAccentVeil = .58;
+static BOOL accentFill(UIColor *color, UIView *v) {
+    CGFloat c[4], h = 0, s = 0, b = 0, a = 0;
+    if (!rgba(color,v,c) || c[3] < .85) return NO;
+    if (![[UIColor colorWithRed:c[0] green:c[1] blue:c[2] alpha:1] getHue:&h saturation:&s brightness:&b alpha:&a]) return NO;
+    return s > .55 && b > .55 && MAX(c[0],MAX(c[1],c[2])) - MIN(c[0],MIN(c[1],c[2])) > .4 && FBPInkIsAccent(h * 360);
+}
+
 // A replacement is allowed to suppress ONLY the opaque page paint that
 // this view previously contributed. Accent colours and unowned views pass.
 UIColor *FBPSurfaceFill(UIView *view, UIColor *requested) {
@@ -297,19 +314,32 @@ UIColor *FBPSurfaceFill(UIView *view, UIColor *requested) {
     // glass away here. The next look at the cell decides.
     if (!requested) return requested;
     if (entry.after && [requested isEqual:entry.after]) return requested;
+    // A header that is clear over a cover photo and solid once the page is scrolled.
+    if (entry.bar || pane.tag == kStrip) {
+        entry.wantsClear = CGColorGetAlpha(requested.CGColor) < .5;
+        if (pane.tag == kStrip) pane.hidden = entry.wantsClear;
+    }
+    if (entry.veil && entry.after && accentFill(requested,view)) {
+        entry.before = requested;
+        entry.veil = [requested colorWithAlphaComponent:kAccentVeil];
+        return entry.after;
+    }
     if (entry.after && (pagePaint(requested,view) || (pane && greyFill(requested,view)))) {
         entry.before = requested;
+        entry.veil = nil;
         return entry.after;
     }
     // Another colour is a meaning of its own (a button that turned blue): no glass on it.
     if (pane && pane.tag == kCard && !pagePaint(requested,view) && !greyFill(requested,view) &&
         CGColorGetAlpha(requested.CGColor) > .05) {
         removePill(view);
-        entry.after = nil;
+        entry.after = entry.veil = nil;
         return requested;
     }
     if (wallpaper && view.window && (pagePaint(requested,view) || greyFill(requested,view)) &&
-        !markLate(view) && (entry || (kindOf(view) & FBPKindShape))) scheduleSweep();
+        !markLate(view) && (entry || (kindOf(view) & FBPKindShape) ||
+        // a solid stripe right across the page, painted after the last look at it
+        (view.bounds.size.height >= 30 && view.bounds.size.height <= 140 && view.bounds.size.width >= .9 * view.window.bounds.size.width))) scheduleSweep();
     return requested;
 }
 
@@ -362,7 +392,7 @@ static void dropCard(UIView *v) {
     removePill(v);
     FBPFill *entry = objc_getAssociatedObject(v,&fillKey);
     BOOL ours = sameFill(fillOf(v),entry.after);
-    entry.after = nil;
+    entry.after = entry.veil = nil;
     // A bubble that grew past card size must get its own fill back.
     if (ours) setFill(v,entry.before);
 }
@@ -386,8 +416,8 @@ static void giveCard(UIView *v, CGRect frame, CGFloat radius) {
         glassPane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         glassPane.layer.cornerRadius = radius;
         if ([glassPane isKindOfClass:UIVisualEffectView.class])
-            ((UIVisualEffectView *)glassPane).contentView.backgroundColor =
-                readable ? [UIColor.systemBackgroundColor colorWithAlphaComponent:.22] : UIColor.clearColor;
+            ((UIVisualEffectView *)glassPane).contentView.backgroundColor = ((FBPFill *)objc_getAssociatedObject(v,&fillKey)).veil ?:
+                (readable ? [UIColor.systemBackgroundColor colorWithAlphaComponent:.22] : UIColor.clearColor);
     }];
 }
 
@@ -422,13 +452,59 @@ static void givePill(UIView *v, CGFloat radius, NSInteger kind) {
 
 // A header that floats over a list must not turn transparent: rows scrolling
 // under it would run through its text. Preserve its original fill.
+static BOOL holdsList(UIView *v, CGFloat least, int depth) {
+    if (v.hidden || v.bounds.size.height < least) return NO;
+    if ([v isKindOfClass:UIScrollView.class]) return YES;
+    if (depth < 3) for (UIView *sub in v.subviews) if (holdsList(sub,least,depth+1)) return YES;
+    return NO;
+}
 static BOOL floatsOverList(UIView *v) {
-    NSArray<UIView *> *siblings = v.superview.subviews;
-    NSUInteger at = [siblings indexOfObjectIdenticalTo:v];
-    if (at == NSNotFound || v.bounds.size.height > 130) return NO;
-    for (NSUInteger i = 0; i < at; i++)
-        if ([siblings[i] isKindOfClass:UIScrollView.class] && !siblings[i].hidden &&
-            CGRectIntersectsRect(CGRectInset(siblings[i].frame,0,1),v.frame)) return YES;
+    CGSize size = v.bounds.size;
+    if (size.height > 140) return NO;
+    // The stripe can fill a view or two of its own size before it meets the list.
+    for (int level = 0; level < 4 && v.superview; level++) {
+        NSArray<UIView *> *siblings = v.superview.subviews;
+        NSUInteger at = [siblings indexOfObjectIdenticalTo:v];
+        if (at == NSNotFound) return NO;
+        for (NSUInteger i = 0; i < at; i++)
+            if (CGRectIntersectsRect(CGRectInset(siblings[i].frame,0,1),v.frame) && holdsList(siblings[i],size.height * 2,0)) return YES;
+        if (fabs(v.superview.bounds.size.height - size.height) > 3) return NO;
+        v = v.superview;
+    }
+    return NO;
+}
+static UIView *readablePane(void);
+// Glass in place of its solid paint: the rows under it show through, blurred.
+static void glassStrip(UIView *v) {
+    static UIColor *open; static dispatch_once_t once;
+    dispatch_once(&once,^{ open = [UIColor colorWithWhite:.5 alpha:.0012]; });   // told apart from Facebook's own "clear"
+    UIView *pane = objc_getAssociatedObject(v,&pillKey);
+    if (pane && pane.tag != kStrip) { removePill(v); pane = nil; }
+    paint(v,open);
+    if (!pane) {
+        pane = readablePane();
+        pane.tag = kStrip;
+        pane.layer.zPosition = -1;
+        pane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        objc_setAssociatedObject(v,&pillKey,pane,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [pills addObject:v];
+    }
+    [UIView performWithoutAnimation:^{
+        if (pane.superview != v) [v insertSubview:pane atIndex:0];
+        pane.frame = v.bounds;
+        pane.hidden = NO;
+    }];
+}
+// A profile, one's own or another person's.
+static BOOL profileScreen(UIView *v) {
+    for (UIResponder *r = v; r; r = r.nextResponder)
+        if ([r isKindOfClass:UINavigationController.class]) {
+            NSString *name = NSStringFromClass(((UINavigationController *)r).topViewController.class);
+            return [name containsString:@"Profile"] || [name containsString:@"Timeline"];
+        } else if ([r isKindOfClass:UIViewController.class]) {
+            NSString *name = NSStringFromClass(r.class);
+            if ([name containsString:@"Profile"] || [name containsString:@"Timeline"]) return YES;
+        }
     return NO;
 }
 
@@ -726,14 +802,48 @@ static BOOL leadingPicture(UIView *v, int depth) {
     for (UIView *sub in v.subviews) if (leadingPicture(sub,depth+1)) return YES;
     return NO;
 }
+static void hush(UIView *v) {
+    if (v.alpha < .01) return;
+    if (!plates) plates = NSHashTable.weakObjectsHashTable;
+    [plates addObject:v];
+    v.alpha = 0;
+}
+// A grey plate that is one small picture stretched over the button, or drawn at full size.
+static BOOL platePicture(UIView *v) {
+    CFTypeRef raw = [v isKindOfClass:UIImageView.class] ? ((UIImageView *)v).image.CGImage : (__bridge CFTypeRef)v.layer.contents;
+    if (!raw || v.subviews.count || CFGetTypeID(raw) != CGImageGetTypeID()) return NO;
+    static char lookedKey;
+    NSArray *seen = objc_getAssociatedObject(v,&lookedKey);
+    if (seen && [seen[0] pointerValue] == raw) return [seen[1] boolValue];
+    // Sixteen spots of it, all grey or empty: a picture or a sign is never that even.
+    uint8_t px[8 * 8 * 4] = {0};
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(px,8,8,8,32,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    if (c) CGContextDrawImage(c,CGRectMake(0,0,8,8),(CGImageRef)raw);
+    CGContextRelease(c); CGColorSpaceRelease(space);
+    int even = 0, lo = 255, hi = 0;
+    for (int y = 2; y < 6; y++) for (int x = 2; x < 6; x++) {
+        uint8_t *p = px + 4 * (y * 8 + x);
+        if (p[3] < 30 || MAX(p[0],MAX(p[1],p[2])) - MIN(p[0],MIN(p[1],p[2])) > 12) continue;
+        even++; lo = MIN(lo,p[1]); hi = MAX(hi,p[1]);
+    }
+    uint8_t *mid = px + 4 * (4 * 8 + 4);
+    CGFloat k = MAX(1,mid[3]);
+    UIColor *tone = [UIColor colorWithRed:mid[0]/k green:mid[1]/k blue:mid[2]/k alpha:mid[3]/255.];
+    BOOL plate = even == 16 && hi - lo < 8 && (pagePaint(tone,v) || greyFill(tone,v));
+    objc_setAssociatedObject(v,&lookedKey,@[[NSValue valueWithPointer:raw],@(plate)],OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return plate;
+}
 // The glass goes where the grey was. Left on top of it, the grey hid all of the glass:
 // that is why the tiles under a new post stayed as they were.
 static void clearFace(UIView *v, CGSize whole, int depth) {
     if (depth > 16) return;
     for (UIView *sub in v.subviews) {
         CGSize size = sub.bounds.size;
-        if (objc_getAssociatedObject(sub,&ownKey) || size.width < whole.width - 5 || size.height < whole.height - 5 ||
-            [sub isKindOfClass:UILabel.class] || [sub isKindOfClass:UIImageView.class]) continue;
+        if (objc_getAssociatedObject(sub,&ownKey) || [sub isKindOfClass:UILabel.class]) continue;
+        if (size.width < whole.width - 5 || size.height < whole.height - 5) continue;
+        if ((kindOf(sub) & FBPKindMetal) || platePicture(sub)) { hush(sub); continue; }
+        if ([sub isKindOfClass:UIImageView.class]) continue;
         UIColor *color = fillOf(sub);
         CGFloat c[4];
         if (pagePaint(color,sub) || (greyFill(color,sub) && rgba(color,sub,c) && c[3] > .02)) paint(sub,UIColor.clearColor);
@@ -750,8 +860,10 @@ static void clearFace(UIView *v, CGSize whole, int depth) {
 }
 static BOOL underPlate(UIView *v, CGFloat width, FBPPlace at) {
     CGSize size = v.bounds.size;
-    if (!(at.menu || at.composer || at.head) || !(at.walled || at.head) || (at.inBar && !at.head) || at.inGlass || ![v isKindOfClass:UIControl.class] ||
+    if (!(at.walled || at.head) || (at.inBar && !at.head) || at.inGlass || ![v isKindOfClass:UIControl.class] ||
         size.height < 26 || size.height > 110 || size.width < 40 || size.width > width || !realGlass()) return NO;
+    // On an ordinary page only a control with words in it: a face or a picture is one too.
+    if (!(at.menu || at.composer || at.head) && !objc_getAssociatedObject(v,&underKey) && !shortWord(v,0)) return NO;
     CGFloat radius = drawnPlate(v,size,0);
     // Its paint is gone once the glass is in place, so the shape is remembered.
     UIView *held = objc_getAssociatedObject(v,&underKey) ? objc_getAssociatedObject(v,&pillKey) : nil;
@@ -763,7 +875,25 @@ static BOOL underPlate(UIView *v, CGFloat width, FBPPlace at) {
     if (radius < 4) return NO;
     objc_setAssociatedObject(v,&underKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     giveCard(v,v.bounds,radius);
-    if (at.composer || at.head) clearFace(v,size,0);
+    clearFace(v,size,0);
+    return YES;
+}
+// The plate under a button on an HDR screen is a view of its own that the graphics chip fills.
+// Its colour cannot be read or changed: it is switched off and glass put in its place.
+static BOOL metalPlate(UIView *v, CGFloat width) {
+    UIView *host = v.superview;
+    CGSize size = v.bounds.size;
+    if (!host || !realGlass() || size.height < 26 || size.height > 110 || size.width < 26 || size.width > width) return NO;
+    if (objc_getAssociatedObject(host,&pillKey) && !objc_getAssociatedObject(host,&metalKey)) { hush(v); return YES; }
+    CGFloat radius = viewRadius(v);
+    for (UIView *up = host; up && radius < 4 && fabs(up.bounds.size.width - size.width) < 3 && fabs(up.bounds.size.height - size.height) < 3; up = up.superview)
+        radius = viewRadius(up);
+    if (radius < 4) radius = size.height <= 60 ? 9 : 14;
+    NSHashTable *held = [NSHashTable weakObjectsHashTable];
+    [held addObject:v];
+    objc_setAssociatedObject(host,&metalKey,held,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    hush(v);
+    giveCard(host,v.frame,MIN(radius,size.height / 2));
     return YES;
 }
 
@@ -784,6 +914,15 @@ static BOOL card(UIView *v, CGFloat width, FBPPlace at) {
         removePill(v);
         pane = nil;
     }
+    NSHashTable *metal = objc_getAssociatedObject(v,&metalKey);
+    if (metal) {
+        UIView *plate = metal.anyObject;
+        if (!at.inGlass && pane && plate.superview == v) { hush(plate); giveCard(v,plate.frame,pane.layer.cornerRadius); return YES; }
+        objc_setAssociatedObject(v,&metalKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (plate) { plate.alpha = 1; [plates removeObject:plate]; }
+        removePill(v);
+        pane = nil;
+    }
     if (objc_getAssociatedObject(v,&underKey)) {
         if (pane && (underPlate(v,width,at) || (at.menu && !at.inGlass && size0.width >= .8 * width && size0.width < width - 6 && size0.height <= 64))) return YES;
         objc_setAssociatedObject(v,&underKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -801,6 +940,7 @@ static BOOL card(UIView *v, CGFloat width, FBPPlace at) {
         if (face.width > 0 && v != at.owner && size.width >= .88 * face.width && size.height >= .8 * face.height &&
             !v.layer.contents && (pagePaint(over,v) || (greyFill(over,v) && rgba(over,v,c) && c[3] >= .05)))
             paint(v,UIColor.clearColor);
+        if (face.width > 0 && (kindOf(v) & FBPKindMetal) && size.width >= .88 * face.width && size.height >= .8 * face.height) hush(v);
         return NO;
     }
     if (pane && pane.tag != kCard) return NO;
@@ -815,8 +955,10 @@ static BOOL card(UIView *v, CGFloat width, FBPPlace at) {
     // "Những người bạn có thể biết": a tall card with a picture in it.
     if (radius >= 6 && size.height > 220 && size.height <= 470 && size.width >= .4 * width && size.width <= .92 * width) shaped = YES;
     // Small plates: "Tiếp", "Vị trí", "Bật". Their colour is what tells them from text.
-    if (radius >= 6 && size.height >= 26 && size.height <= 60 && size.width >= 40 && size.width <= width &&
+    if (radius >= 6 && size.height >= 26 && size.height <= 60 && size.width >= (at.head && round ? 26 : 40) && size.width <= width &&
         (pane || grey) && (!round || at.head)) shaped = YES;
+    BOOL accent = !round && radius >= 5 && size.height >= 28 && size.height <= 60 && size.width >= 60 && size.width <= width && accentFill(color,v);
+    if (accent) shaped = YES;
     if (at.composer && radius >= 6 && size.height >= 26 && size.height <= 110 && size.width >= 40 &&
         size.width <= width) shaped = YES;
     if (at.field) shaped = radius >= 6 && size.height >= 28 && size.height <= 60 && size.width >= .35 * width;
@@ -845,16 +987,30 @@ static BOOL card(UIView *v, CGFloat width, FBPPlace at) {
     BOOL text = at.field && [v isKindOfClass:UITextField.class];
     BOOL fits = (shaped || row) && (text || (!v.layer.contents && !drawsItself(v)));
     if (pane) {
-        if (fits && (!color || (rgba(color,v,c) && c[3] < .05))) { giveCard(v,frame,corner); return YES; }
+        if (fits && (!color || (rgba(color,v,c) && c[3] < .05))) {
+            giveCard(v,frame,corner);
+            if (size.height <= 110) clearFace(v,size,0);   // what was put in since
+            return YES;
+        }
         // Another job or another colour from Facebook: judge it afresh.
         dropCard(v);
         color = fillOf(v);
         grey = greyFill(color,v) && rgba(color,v,c) && c[3] >= .05;
+        accent = accent && accentFill(color,v);
     }
     if (!fits || (kindOf(v) & FBPKindPicture)) return NO;
-    if (!pagePaint(color,v) && !(shaped && grey)) return NO;
+    if (!pagePaint(color,v) && !(shaped && grey) && !accent) return NO;
+    // The rounded top of the page, lying over the foot of a cover photo: nothing in it, from
+    // edge to edge. As glass it was a stray capsule across the photo.
+    if (!row && !at.field && edges && size.height <= 70 && !v.subviews.count) { paint(v,UIColor.clearColor); return NO; }
+    UIColor *veil = nil;
+    if (accent) veil = [color colorWithAlphaComponent:kAccentVeil];
+    // White words on a dark see-through plate, over a photo that may be white itself.
+    else if (at.head && !at.walled && grey && rgba(color,v,c) && c[3] > .25 && MAX(c[0],MAX(c[1],c[2])) < .3) veil = [UIColor colorWithWhite:0 alpha:.24];
     paint(v,UIColor.clearColor);
+    ((FBPFill *)objc_getAssociatedObject(v,&fillKey)).veil = veil;
     giveCard(v,frame,corner);
+    if (size.height <= 110) clearFace(v,size,0);
     return YES;
 }
 
@@ -868,6 +1024,7 @@ static BOOL glassField(UIView *v, CGFloat width, FBPPlace at, int depth) {
 }
 
 static void glassHead(UIView *bar);
+static BOOL profileScreen(UIView *v);
 // The strip on top of the keyboard while writing: one floating capsule of glass in place
 // of its grey slab, as iOS 26 does it.
 static void clearTray(UIView *v, CGFloat width, int depth) {
@@ -890,7 +1047,8 @@ static void glassTray(UIView *v, CGFloat width) {
     giveCard(v,frame,frame.size.height / 2);
 }
 static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
-    if (depth > (at.menu || at.composer || at.head ? 48 : 30)) return;
+    // Facebook nests the buttons of a profile more than thirty views deep.
+    if (depth > 52) return;
     if (at.walled && !v.hidden && !objc_getAssociatedObject(v,&ownKey)) {
         if (at.menu && hidePlate(v,at.cell)) return;
         // The rules between rows, now that each row has its own edge. Their colour is
@@ -922,6 +1080,7 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
             viewRadius(v) < 3 && pagePaint(v.backgroundColor,v)) paint(v,UIColor.clearColor);
         if (picture && !at.inGlass && !at.inBar && realGlass() && coverPlate((UIImageView *)v)) return;
     }
+    if (at.walled && !at.inGlass && !v.hidden && (kindOf(v) & FBPKindMetal) && metalPlate(v,width)) return;
     if ((kindOf(v) & FBPKindField) && (at.walled || at.head) && !at.inGlass && glassField(v,width,at,0)) return;
     if (skipView(v)) return;
     // A button with its own glass is done. One that draws its face some other way is
@@ -947,6 +1106,8 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
     if (at.walled && (kindOf(v) & FBPKindTray) && realGlass()) { glassTray(v,width); return; }
     if (at.walled && (kindOf(v) & FBPKindHead)) glassHead(v);
     if (objc_getAssociatedObject(v,&headKey)) at.head = YES;
+    // Over a cover photo the header is clear and has no glass of its own; its buttons do.
+    if ((kindOf(v) & FBPKindHead) && realGlass() && profileScreen(v)) at.head = YES;
     CGSize size = v.bounds.size;
     CGFloat radius = viewRadius(v);
     UIColor *color = fillOf(v);
@@ -955,6 +1116,8 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
         // Page colour drawn as a ring or a cut-out hides something on purpose.
         if (radius < 0 || size.width < .4 * width) radius = MAX(radius,3);
     }
+    UIView *stripe = objc_getAssociatedObject(v,&pillKey);
+    if (stripe.tag == kStrip && stripe.superview == v) { at.inGlass = YES; at.owner = v; }
     if (card(v,width,at)) {
         at.inGlass = YES;   // never a second sheet of glass inside the first
         at.owner = v;
@@ -964,7 +1127,9 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
         paint(v,[color colorWithAlphaComponent:readable ? .74 : .55]);
     } else if (at.walled && radius < 3 && size.height >= 2 && size.width >= 24 && pagePaint(color,v)) {
         BOOL row = isCell(v) || [v isKindOfClass:UITableViewHeaderFooterView.class];
-        if (!at.inBar && !(size.width >= .9 * width && floatsOverList(v))) {
+        if (!at.inBar && size.width >= .9 * width && size.height >= 28 && size.height <= 140 && floatsOverList(v)) {
+            if (realGlass()) { glassStrip(v); at.inGlass = YES; at.owner = v; }
+        } else if (!at.inBar) {
             UIColor *replacement = (readable && row && !at.menu) ? [color colorWithAlphaComponent:.60] : UIColor.clearColor;
             paint(v,replacement);
         }
@@ -983,7 +1148,7 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
         }
         sweepView(child,width,at,depth+1);
     }
-    if ([v isKindOfClass:UIControl.class] && !own && !at.inGlass && (at.menu || at.composer || at.head) &&
+    if ([v isKindOfClass:UIControl.class] && !own && !at.inGlass && (at.walled || at.head) &&
         ![v isKindOfClass:UIButton.class]) {
         // One that had nothing to give a few times over is not taken apart on each pass.
         static char triedKey;
@@ -1014,7 +1179,14 @@ static BOOL clearHead(UIView *v, CGFloat width, int depth) {
     if (depth > 9 || objc_getAssociatedObject(v,&ownKey)) return NO;
     BOOL solid = NO;
     if (v.bounds.size.width >= .9 * width) {
-        if (pagePaint(v.backgroundColor,v)) { paint(v,UIColor.clearColor); solid = YES; }
+        if (pagePaint(v.backgroundColor,v)) {
+            static UIColor *open; static dispatch_once_t once;
+            dispatch_once(&once,^{ open = [UIColor colorWithWhite:.5 alpha:.0011]; });
+            paint(v,open);
+            FBPFill *entry = objc_getAssociatedObject(v,&fillKey);
+            entry.bar = YES; entry.wantsClear = NO;
+            solid = YES;
+        }
         else if (depth > 0 && [v isKindOfClass:UIVisualEffectView.class] && v.alpha > .01) {
             [hushed addObject:v]; v.alpha = 0; return YES;
         }
@@ -1026,6 +1198,22 @@ static BOOL clearHead(UIView *v, CGFloat width, int depth) {
     if ([v isKindOfClass:UIVisualEffectView.class]) return solid;
     for (UIView *sub in v.subviews.copy) if (clearHead(sub,width,depth+1)) solid = YES;
     return solid;
+}
+static NSHashTable<UIView *> *headBars;
+static UIView *readablePane(void) {
+    UIView *pane = newPane();
+    Class glassClass = NSClassFromString(@"UIGlassEffect");
+    if ([pane isKindOfClass:UIVisualEffectView.class] && [glassClass respondsToSelector:@selector(effectWithStyle:)]) {
+        id regular = ((id (*)(id,SEL,NSInteger))objc_msgSend)(glassClass,@selector(effectWithStyle:),0);
+        if ([regular isKindOfClass:UIVisualEffect.class]) ((UIVisualEffectView *)pane).effect = regular;
+        ((UIVisualEffectView *)pane).contentView.backgroundColor = [UIColor.systemBackgroundColor colorWithAlphaComponent:.28];
+    }
+    return pane;
+}
+static void openParts(UIView *v, int depth, int *parts, int *open) {
+    FBPFill *entry = objc_getAssociatedObject(v,&fillKey);
+    if (entry.bar) { (*parts)++; if (entry.wantsClear || v.alpha < .3 || v.hidden) (*open)++; }
+    if (depth < 9) for (UIView *sub in v.subviews) openParts(sub,depth+1,parts,open);
 }
 static void glassHead(UIView *bar) {
     UIWindow *w = bar.window;
@@ -1043,16 +1231,12 @@ static void glassHead(UIView *bar) {
     if (!hushed) { hushed = NSHashTable.weakObjectsHashTable; hushedLayers = NSHashTable.weakObjectsHashTable; }
     BOOL solid = clearHead(bar,width,0);
     UIView *pane = objc_getAssociatedObject(bar,&headKey);
+    if (!headBars) headBars = NSHashTable.weakObjectsHashTable;
+    [headBars addObject:bar];
     if (inner) { [pane removeFromSuperview]; objc_setAssociatedObject(bar,&headKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC); return; }
     if (!pane) {
         if (!solid) return;   // a header that was clear by design stays so
-        pane = newPane();
-        Class glassClass = NSClassFromString(@"UIGlassEffect");
-        if ([pane isKindOfClass:UIVisualEffectView.class] && [glassClass respondsToSelector:@selector(effectWithStyle:)]) {
-            id regular = ((id (*)(id,SEL,NSInteger))objc_msgSend)(glassClass,@selector(effectWithStyle:),0);
-            if ([regular isKindOfClass:UIVisualEffect.class]) ((UIVisualEffectView *)pane).effect = regular;
-            ((UIVisualEffectView *)pane).contentView.backgroundColor = [UIColor.systemBackgroundColor colorWithAlphaComponent:.28];
-        }
+        pane = readablePane();
         pane.layer.zPosition = -1;
         objc_setAssociatedObject(bar,&headKey,pane,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [screenWalls addObject:pane];
@@ -1062,8 +1246,20 @@ static void glassHead(UIView *bar) {
         CGRect strip = [bar convertRect:CGRectMake(seen.origin.x,MIN(0,CGRectGetMinY(seen)),seen.size.width,
                                                    CGRectGetMaxY(seen)-MIN(0,CGRectGetMinY(seen))) fromView:w];
         if (!CGRectEqualToRect(pane.frame,strip)) pane.frame = strip;
+        // Back at the top of a profile Facebook makes the header clear, over the cover photo.
+        int parts = 0, open = 0;
+        if (profileScreen(bar)) openParts(bar,0,&parts,&open);
+        pane.hidden = parts && open == parts;
     }];
     headPane = pane;
+}
+// The page moves under a header without laying it out: ask it again now and then.
+static void headsAgain(void) {
+    static CFTimeInterval last;
+    CFTimeInterval now = CACurrentMediaTime();
+    if (!headBars.count || now - last < .12) return;
+    last = now;
+    for (UIView *bar in headBars.allObjects) if (bar.window && profileScreen(bar)) glassHead(bar);
 }
 
 static void installWall(UIViewController *vc) {
@@ -1181,7 +1377,8 @@ static void scheduleSweep(void) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(MAX(.02,gap - since) * NSEC_PER_SEC)),dispatch_get_main_queue(), ^{ sweepWhenCalm(); });
 }
 
-void FBPScreenChanged(void) { freshScreen = YES; scheduleSweep(); }
+static void tellScreen(UIViewController *vc);
+void FBPScreenChanged(UIViewController *vc) { freshScreen = YES; scheduleSweep(); tellScreen(vc); }
 void FBPComposerOpening(UIViewController *vc) {
     if (!wallpaper) return;
     // Only what covers the screen slides in; the small ones come and go inside it.
@@ -1400,9 +1597,10 @@ static void tellGrey(UIView *v, int depth, int *left) {
     UIColor *color = fillOf(v);
     BOOL grey = size.width >= 30 && size.height >= 20 && rgba(color,v,c) && c[3] > .5 && (pagePaint(color,v) || greyFill(color,v));
     BOOL fade = size.width >= 12 && size.height >= 20 && size.height <= 90 && [v.layer isKindOfClass:CAGradientLayer.class];
-    if (grey || fade) {
+    BOOL chip = (kindOf(v) & FBPKindMetal) != 0;
+    if (grey || fade || chip) {
         --*left;
-        FBPTraceLine(@"composer: still %@ %@ %.0fx%.0f r%.0f in %@ %@",grey ? @"grey" : @"fading",NSStringFromClass(v.class),size.width,size.height,viewRadius(v),
+        FBPTraceLine(@"glass: still %@ %@ %.0fx%.0f r%.0f in %@ %@",chip ? @"chip-painted" : grey ? @"grey" : @"fading",NSStringFromClass(v.class),size.width,size.height,viewRadius(v),
                NSStringFromClass(v.superview.class),NSStringFromClass(v.superview.superview.class));
     }
     for (UIView *sub in v.subviews) tellGrey(sub,depth+1,left);
@@ -1416,6 +1614,20 @@ void FBPTellComposer(UIView *composer) {
         int left = 10;
         if (weak.window) tellGrey(weak,0,&left);
     });
+}
+
+// The same for a profile, a few times after start.
+static void tellScreen(UIViewController *vc) {
+    static int told;
+    UIView *root = vc.viewIfLoaded;
+    if (!wallpaper || told >= 4 || !root.window || root.bounds.size.height < .6 * root.window.bounds.size.height || !profileScreen(root)) return;
+    told++;
+    __weak UIView *weak = root;
+    for (NSNumber *wait in @[ @2.5, @8 ])
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(wait.doubleValue * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+            int left = 12;
+            if (weak.window) tellGrey(weak,0,&left);
+        });
 }
 
 // What mounts after the last layout is met by one more look, once things are quiet.
@@ -1622,6 +1834,45 @@ void FBPFloatingLayout(UIView *view) {
     glassPanel(view,0);
 }
 
+// "Tất cả · Reels · Ảnh": a heading of the list that stays at the top while the rows go on
+// under it. Cleared like the rest, its words ran through theirs.
+static void pinnedHeads(UIScrollView *list) {
+    if (!realGlass() || !placeOf(list)[0].boolValue || placeOf(list)[1].boolValue) return;
+    CGFloat width = list.bounds.size.width;
+    NSArray<UIView *> *all = list.subviews;
+    for (NSUInteger i = 0; i < all.count; i++) {
+        UIView *head = all[i];
+        CGRect mine = head.frame;
+        if (head.hidden || mine.size.width < .9 * width || mine.size.height < 28 || mine.size.height > 130 ||
+            !([head isKindOfClass:UICollectionReusableView.class] || [head isKindOfClass:UITableViewHeaderFooterView.class] || isCell(head))) continue;
+        UIView *pane = objc_getAssociatedObject(head,&pinKey);
+        BOOL over = NO;
+        if (mine.origin.y < CGRectGetMinY(list.bounds) + 260)
+            for (NSUInteger k = 0; k < all.count && !over; k++) {
+                UIView *row = all[k];
+                if (row == head || row.hidden || row.alpha < .05 || row.bounds.size.height < 8 || [row isKindOfClass:FBPWallpaper.class] ||
+                    !([row isKindOfClass:UICollectionReusableView.class] || isCell(row))) continue;
+                CGRect shared = CGRectIntersection(mine,row.frame);
+                CGFloat a = head.layer.zPosition, b = row.layer.zPosition;
+                over = !CGRectIsNull(shared) && shared.size.height > 6 && shared.size.width > 40 && (a > b || (a == b && i > k));
+            }
+        if (!over) { if (pane && !pane.hidden) pane.hidden = YES; continue; }
+        [UIView performWithoutAnimation:^{
+            UIView *glassPane = pane;
+            if (!glassPane) {
+                glassPane = readablePane();
+                glassPane.layer.zPosition = -1;
+                glassPane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+                objc_setAssociatedObject(head,&pinKey,glassPane,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                [screenWalls addObject:glassPane];
+                FBPTraceLine(@"glass: heading over the rows %@",NSStringFromClass(head.class));
+            }
+            if (glassPane.superview != head) { glassPane.frame = head.bounds; [head insertSubview:glassPane atIndex:0]; }
+            glassPane.hidden = NO;
+        }];
+    }
+}
+
 void FBPListDetached(UIScrollView *list) {
     objc_setAssociatedObject(list,&seenKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
@@ -1634,6 +1885,8 @@ void FBPListLayout(UIScrollView *list) {
         scheduleSweep();
     }
     sweepNewCells(list);
+    pinnedHeads(list);
+    headsAgain();
     statusBand(list);
 }
 

@@ -1,5 +1,6 @@
 #import "FBPWallpaper.h"
 #import "FBPPrefs.h"
+#import "FBPInk.h"
 #import "FBPResources.h"
 #import <PhotosUI/PhotosUI.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -72,15 +73,75 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
     [_preview activate];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 3; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section ? 3 : 4;
+    return section == 2 ? 2 : section ? 3 : 4;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return FBPL(section ? @"wall.glass.note" : @"wall.note");
+    return FBPL(section == 2 ? @"ink.note" : section ? @"wall.glass.note" : @"wall.note");
+}
+
+// The colours on offer: a name for each, and its hue. "auto" suits the wallpaper.
++ (NSArray<NSArray<NSString *> *> *)inks {
+    return @[@[@"ink.auto",@"auto"],@[@"ink.off",@"off"],@[@"ink.purple",@"272"],@[@"ink.pink",@"328"],@[@"ink.red",@"356"],
+             @[@"ink.orange",@"24"],@[@"ink.gold",@"44"],@[@"ink.green",@"152"],@[@"ink.teal",@"180"]];
+}
+- (void)chooseInk:(UIView *)from {
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:FBPL(@"ink.title") message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    NSString *now = [FBPPrefs.shared stringForKey:FBPInkMode] ?: @"auto";
+    for (NSArray<NSString *> *ink in self.class.inks) {
+        UIAlertAction *action = [UIAlertAction actionWithTitle:FBPL(ink[0]) style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x) {
+            [FBPPrefs.shared setString:ink[1] forKey:FBPInkMode];
+            [FBPPrefs.shared commit];
+            [self.tableView reloadData];
+        }];
+        if ([ink[1] isEqualToString:now] && [action respondsToSelector:NSSelectorFromString(@"setChecked:")]) [action setValue:@YES forKey:@"checked"];
+        [sheet addAction:action];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+    sheet.popoverPresentationController.sourceView = from;
+    sheet.popoverPresentationController.sourceRect = from.bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+- (void)chooseTitle {
+    UIAlertController *ask = [UIAlertController alertControllerWithTitle:FBPL(@"title.title") message:FBPL(@"title.ask") preferredStyle:UIAlertControllerStyleAlert];
+    [ask addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.text = [FBPPrefs.shared stringForKey:FBPTitleText];
+        field.placeholder = @"facebook";
+        field.clearButtonMode = UITextFieldViewModeWhileEditing;
+        field.returnKeyType = UIReturnKeyDone;
+    }];
+    __weak UIAlertController *weak = ask;
+    [ask addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [ask addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x) {
+        NSString *text = [weak.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if (text.length > 24) text = [text substringWithRange:[text rangeOfComposedCharacterSequencesForRange:NSMakeRange(0,24)]];
+        [FBPPrefs.shared setString:text.length ? text : nil forKey:FBPTitleText];
+        [FBPPrefs.shared commit];
+        [self.tableView reloadData];
+    }]];
+    [self presentViewController:ask animated:YES completion:nil];
+}
+- (UITableViewCell *)lookCell:(NSInteger)row {
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
+    UIListContentConfiguration *content = UIListContentConfiguration.valueCellConfiguration;
+    content.text = FBPL(row ? @"title.title" : @"ink.title");
+    content.image = [UIImage systemImageNamed:row ? @"textformat" : @"paintpalette"];
+    content.imageProperties.preferredSymbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightMedium];
+    content.imageProperties.reservedLayoutSize = CGSizeMake(25,25);
+    if (row) content.secondaryText = [FBPPrefs.shared stringForKey:FBPTitleText] ?: @"facebook";
+    else {
+        NSString *now = [FBPPrefs.shared stringForKey:FBPInkMode] ?: @"auto";
+        for (NSArray<NSString *> *ink in self.class.inks) if ([ink[1] isEqualToString:now]) content.secondaryText = FBPL(ink[0]);
+        content.imageProperties.tintColor = FBPInkAccent() ?: UIColor.systemBlueColor;
+    }
+    cell.contentConfiguration = content;
+    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    return cell;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path {
+    if (path.section == 2) return [self lookCell:path.row];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
     NSInteger i = path.section ? path.row + 4 : path.row;
     NSArray *labels = @[@"wall.choose",@"wall.enable",@"wall.dim",@"wall.delete",@"wall.glass",@"wall.cards",@"wall.readable"];
@@ -141,6 +202,11 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path {
     [tableView deselectRowAtIndexPath:path animated:YES];
+    if (path.section == 2) {
+        if (path.row) [self chooseTitle];
+        else [self chooseInk:[tableView cellForRowAtIndexPath:path] ?: self.view];
+        return;
+    }
     if (path.section || _busy) return;
     if (path.row == 3) {
         [FBPWallpaper removeMedia];

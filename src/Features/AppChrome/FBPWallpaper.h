@@ -41,7 +41,7 @@ void FBPBarLayout(UIView *bar);
 BOOL FBPViewerActive(void);
 void FBPViewerVisibility(UIViewController *controller, BOOL visible);
 BOOL FBPVideoContrast(void);
-void FBPScreenChanged(void);
+void FBPScreenChanged(UIViewController *controller);
 void FBPViewerClosed(void);
 // This view already carries a glass pane of ours.
 BOOL FBPHasPane(UIView *view);
