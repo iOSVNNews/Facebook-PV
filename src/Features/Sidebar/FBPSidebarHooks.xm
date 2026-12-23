@@ -100,10 +100,7 @@ static const NSInteger kFBPSidebarFollowIdleFrames = 2;
     _glyph = [[UIImageView alloc] initWithFrame:CGRectZero];
     _glyph.contentMode = UIViewContentModeScaleAspectFit;
     // A colour mark: fbp_imageNamed: would flatten it to a template.
-    _glyph.image = [[UIImage imageNamed:@"logo"
-                              inBundle:NSBundle.fbp_resourceBundle
-         compatibleWithTraitCollection:nil]
-                       imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    _glyph.image = [UIImage fbp_artworkNamed:@"logo"];
     _glyph.layer.cornerRadius = kFBPSidebarGlyph / 2.0;
     _glyph.layer.masksToBounds = YES;
     [self addSubview:_glyph];

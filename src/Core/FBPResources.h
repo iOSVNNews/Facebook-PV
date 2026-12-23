@@ -6,10 +6,16 @@ NS_ASSUME_NONNULL_BEGIN
 /// jbroot, so several candidates are tried in order.
 @interface NSBundle (FBPV)
 @property (class, readonly) NSBundle *fbp_resourceBundle;
+/// NO when FacebookPV.bundle was not found and fbp_resourceBundle is only the
+/// app's main bundle. Text and the colour marks then come from the dylib itself.
+@property (class, readonly) BOOL fbp_hasResourceBundle;
 @end
 
 @interface UIImage (FBPV)
 + (nullable UIImage *)fbp_imageNamed:(NSString *)name;
+/// A colour mark (logo, facebook, telegram) in its own colours, from the bundle
+/// or, when the bundle is missing, from the copy built into the dylib.
++ (nullable UIImage *)fbp_artworkNamed:(NSString *)name;
 + (nullable UIImage *)fbp_symbolNamed:(NSString *)name size:(CGFloat)size;
 + (nullable UIImage *)fbp_symbolNamed:(NSString *)name
                                  size:(CGFloat)size

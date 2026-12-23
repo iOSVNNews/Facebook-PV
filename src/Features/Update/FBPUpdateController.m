@@ -100,10 +100,7 @@ static const CGFloat kButtonHeight = 54.0;
     stack.alignment = UIStackViewAlignmentCenter;
     stack.spacing = 10;
 
-    UIImage *logo = [[UIImage imageNamed:@"logo"
-                               inBundle:NSBundle.fbp_resourceBundle
-          compatibleWithTraitCollection:nil]
-                       imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    UIImage *logo = [UIImage fbp_artworkNamed:@"logo"];
     if (logo) {
         UIImageView *logoView = [[UIImageView alloc] initWithImage:logo];
         logoView.contentMode = UIViewContentModeScaleAspectFit;
@@ -235,10 +232,7 @@ static const CGFloat kButtonHeight = 54.0;
         // A brand icon shows in its own colours; a monochrome one is tinted white.
         UIImage *icon = tintImage
             ? [UIImage fbp_imageNamed:imageName]
-            : [[UIImage imageNamed:imageName
-                          inBundle:NSBundle.fbp_resourceBundle
-             compatibleWithTraitCollection:nil]
-                 imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+            : [UIImage fbp_artworkNamed:imageName];
         if (icon) {
             UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat preferredFormat];
             fmt.opaque = NO;

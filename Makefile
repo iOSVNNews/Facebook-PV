@@ -133,6 +133,15 @@ FacebookPV_FILES = \
 	src/PluginsInject/NotifDiag.mm \
 	src/Core/fishhook/fishhook.c
 
+# The tweak's text (Localizations/) and its colour marks, written into a header
+# the dylib compiles in, so a dylib injected without FacebookPV.bundle still shows
+# words and not keys. Run at parse time, before any rule, so every make target
+# sees a current header; the script only rewrites it when something changed.
+FBP_EMBED := $(shell python3 scripts/embed_resources.py 2>&1 || echo FBP_EMBED_FAILED)
+ifneq ($(findstring FBP_EMBED_FAILED,$(FBP_EMBED)),)
+$(error scripts/embed_resources.py failed: $(FBP_EMBED))
+endif
+
 # The tweak's own version, read from control, exposed to the code as FBP_VERSION
 # (an NSString literal) so the update checker can compare against GitHub releases.
 FBP_VERSION := $(shell awk -F': ' '/^Version:/{print $$2; exit}' control)

@@ -137,10 +137,7 @@ static UIImage *FBPSettingsIcon(NSString *name) {
     dispatch_once(&once, ^{ original = [NSSet setWithArray:@[@"facebook", @"logo", @"telegram"]]; });
 
     if ([original containsObject:name]) {
-        UIImage *img = [UIImage imageNamed:name
-                                  inBundle:NSBundle.fbp_resourceBundle
-             compatibleWithTraitCollection:nil];
-        return [img imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+        return [UIImage fbp_artworkNamed:name];
     }
     UIImage *img = [UIImage fbp_imageNamed:name];
     if (!img) img = [UIImage fbp_symbolNamed:name size:20 weight:UIImageSymbolWeightRegular];

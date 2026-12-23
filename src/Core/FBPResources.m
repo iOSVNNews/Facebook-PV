@@ -5,6 +5,13 @@
 
 #import <dlfcn.h>
 
+// The tweak's own strings and colour marks, carried inside the dylib so it still
+// reads right when FacebookPV.bundle was left out of the IPA. Written by
+// scripts/embed_resources.py on every make; absent in a tree that never ran it.
+#if __has_include("Generated/FBPEmbeddedResources.h")
+#import "Generated/FBPEmbeddedResources.h"
+#endif
+
 #if __has_include(<rootless.h>)
 #import <rootless.h>
 #endif
@@ -15,11 +22,16 @@ static NSString *const kBundleName = @"FacebookPV.bundle";
 /// loader where this code came from finds it whatever the jailbreak root is
 /// called. A roothide root is named afresh on each jailbreak, so no path baked
 /// in at build time can name it.
-static NSString *FBPBundleBesideCode(void) {
+static NSString *FBPCodePath(void) {
     Dl_info info;
-    if (!dladdr((const void *)&FBPBundleBesideCode, &info) || !info.dli_fname) return nil;
+    if (!dladdr((const void *)&FBPCodePath, &info) || !info.dli_fname) return nil;
     NSString *image = @(info.dli_fname);
-    if (image.length == 0) return nil;
+    return image.length ? image : nil;
+}
+
+static NSString *FBPBundleBesideCode(void) {
+    NSString *image = FBPCodePath();
+    if (!image) return nil;
     // <root>/Library/MobileSubstrate/DynamicLibraries/FacebookPV.dylib
     NSString *library = image.stringByDeletingLastPathComponent
                              .stringByDeletingLastPathComponent
@@ -29,7 +41,14 @@ static NSString *FBPBundleBesideCode(void) {
         [@"Application Support" stringByAppendingPathComponent:kBundleName]];
 }
 
+static BOOL gFBPOwnBundle;
+
 @implementation NSBundle (FBPV)
+
++ (BOOL)fbp_hasResourceBundle {
+    (void)NSBundle.fbp_resourceBundle;
+    return gFBPOwnBundle;
+}
 
 + (NSBundle *)fbp_resourceBundle {
     static NSBundle *bundle;
@@ -55,14 +74,29 @@ static NSString *FBPBundleBesideCode(void) {
         }
 
         if (!bundle) {
-            // Embedded-in-IPA layout: the bundle sits next to the executable.
-            NSString *embedded = [NSBundle.mainBundle.bundlePath
-                stringByAppendingPathComponent:kBundleName];
-            bundle = [NSBundle bundleWithPath:embedded];
+            // Injected by a signer: the bundle sits beside the dylib (often in
+            // Frameworks/), or next to the app's executable.
+            NSMutableArray<NSString *> *injected = [NSMutableArray array];
+            NSString *code = FBPCodePath();
+            if (code) [injected addObject:[code.stringByDeletingLastPathComponent
+                                              stringByAppendingPathComponent:kBundleName]];
+            NSString *app = NSBundle.mainBundle.bundlePath;
+            [injected addObject:[app stringByAppendingPathComponent:kBundleName]];
+            [injected addObject:[[app stringByAppendingPathComponent:@"Frameworks"]
+                                    stringByAppendingPathComponent:kBundleName]];
+            for (NSString *path in injected) {
+                if (![NSFileManager.defaultManager fileExistsAtPath:path]) continue;
+                bundle = [NSBundle bundleWithPath:path];
+                if (bundle) break;
+            }
         }
 
-        if (!bundle) {
-            FBPLog(@"resource bundle not found — falling back to main bundle");
+        if (bundle) {
+            gFBPOwnBundle = YES;
+        } else {
+            // Text and the colour marks still come from inside the dylib; only
+            // the reaction sets and the bundled font are missing.
+            FBPLog(@"resource bundle not found — using the text built into the dylib");
             bundle = NSBundle.mainBundle;
         }
     });
@@ -86,7 +120,34 @@ static UIImage *kept(NSString *key, UIImage *(^make)(void)) {
     return known == NSNull.null ? nil : known;
 }
 
+/// One of the colour marks the dylib carries, at @3x. Nil for any other name.
+static UIImage *FBPEmbeddedImage(NSString *name) {
+#ifdef FBP_HAS_EMBEDDED_RESOURCES
+    const char *wanted = name.UTF8String;
+    if (!wanted) return nil;
+    for (size_t i = 0; i < sizeof(kFBPEmbeddedImages) / sizeof(kFBPEmbeddedImages[0]); i++) {
+        if (strcmp(kFBPEmbeddedImages[i].name, wanted) != 0) continue;
+        NSData *data = [NSData dataWithBytesNoCopy:(void *)kFBPEmbeddedImages[i].bytes
+                                            length:kFBPEmbeddedImages[i].length
+                                      freeWhenDone:NO];
+        return [UIImage imageWithData:data scale:3.0];
+    }
+#endif
+    return nil;
+}
+
 @implementation UIImage (FBPV)
+
++ (UIImage *)fbp_artworkNamed:(NSString *)name {
+    if (!name.length) return nil;
+    return kept([@"art/" stringByAppendingString:name], ^UIImage *{
+        UIImage *image = NSBundle.fbp_hasResourceBundle
+            ? [UIImage imageNamed:name inBundle:NSBundle.fbp_resourceBundle compatibleWithTraitCollection:nil]
+            : nil;
+        image = image ?: FBPEmbeddedImage(name);
+        return [image imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    });
+}
 
 + (UIImage *)fbp_imageNamed:(NSString *)name {
     if (!name.length) return nil;
@@ -112,9 +173,11 @@ static UIImage *kept(NSString *key, UIImage *(^make)(void)) {
                                                                                                 weight:UIImageSymbolWeightSemibold]];
         if (sf) return [sf imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     }
-    UIImage *image = [UIImage imageNamed:name
-                                inBundle:NSBundle.fbp_resourceBundle
-           compatibleWithTraitCollection:nil];
+    // Without the bundle, Facebook's own artwork of the same name must not stand in.
+    UIImage *image = NSBundle.fbp_hasResourceBundle
+        ? [UIImage imageNamed:name inBundle:NSBundle.fbp_resourceBundle compatibleWithTraitCollection:nil]
+        : nil;
+    image = image ?: FBPEmbeddedImage(name);
     return [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 
@@ -202,9 +265,48 @@ UIBarButtonItem *FBPRepositoryBarButtonItem(id target, SEL action) {
 
 #pragma mark - Localization
 
-// Loads <lang>.lproj/Localizable.strings from the resource bundle for the
-// language picked inside the tweak (not the system language) and caches the two
-// dictionaries currently in play: the chosen language and Base (the fallback).
+// The language picked inside the tweak (not the system language), then Base.
+// For each, the copy built into the dylib comes first: it always matches this
+// build, where a bundle left over from an older install may lack newer keys.
+// The bundle's copy fills in anything else. Without our own bundle, the main
+// bundle is never read: Facebook's Localizable.strings knows none of our keys.
+
+static NSDictionary<NSString *, NSString *> *FBPParseStrings(NSData *data) {
+    if (data.length == 0) return nil;
+    id list = [NSPropertyListSerialization propertyListWithData:data
+                                                        options:NSPropertyListImmutable
+                                                         format:NULL
+                                                          error:NULL];
+    if (![list isKindOfClass:NSDictionary.class]) {
+        NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+        list = text.propertyListFromStringsFileFormat;
+    }
+    return [list isKindOfClass:NSDictionary.class] ? list : nil;
+}
+
+static NSDictionary<NSString *, NSString *> *FBPEmbeddedStringsFor(NSString *language) {
+#ifdef FBP_HAS_EMBEDDED_RESOURCES
+    const char *wanted = language.UTF8String;
+    if (!wanted) return nil;
+    for (size_t i = 0; i < sizeof(kFBPEmbeddedStrings) / sizeof(kFBPEmbeddedStrings[0]); i++) {
+        if (strcmp(kFBPEmbeddedStrings[i].name, wanted) != 0) continue;
+        NSData *data = [NSData dataWithBytesNoCopy:(void *)kFBPEmbeddedStrings[i].bytes
+                                            length:kFBPEmbeddedStrings[i].length
+                                      freeWhenDone:NO];
+        return FBPParseStrings(data);
+    }
+#endif
+    return nil;
+}
+
+static NSDictionary<NSString *, NSString *> *FBPBundleStringsFor(NSString *language) {
+    if (!NSBundle.fbp_hasResourceBundle) return nil;
+    NSString *path = [NSBundle.fbp_resourceBundle pathForResource:@"Localizable"
+                                                           ofType:@"strings"
+                                                      inDirectory:nil
+                                                  forLocalization:language];
+    return path ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
+}
 
 static NSDictionary<NSString *, NSString *> *FBPStringsForLanguage(NSString *language) {
     static NSMutableDictionary<NSString *, NSDictionary *> *cache;
@@ -217,12 +319,18 @@ static NSDictionary<NSString *, NSString *> *FBPStringsForLanguage(NSString *lan
         NSDictionary *strings = cache[language];
         if (strings) return strings;
 
-        NSString *path = [NSBundle.fbp_resourceBundle pathForResource:@"Localizable"
-                                                               ofType:@"strings"
-                                                          inDirectory:nil
-                                                      forLocalization:language];
-        strings = path ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
-        if (!strings) strings = @{};   // negative-cache so a missing file is not re-probed
+        NSMutableDictionary *merged = [NSMutableDictionary dictionary];
+        NSDictionary *fromBundle = FBPBundleStringsFor(language);
+        if (fromBundle) [merged addEntriesFromDictionary:fromBundle];
+        NSDictionary *built = FBPEmbeddedStringsFor(language);
+        if (built) [merged addEntriesFromDictionary:built];
+        static BOOL logged;
+        if (!built && !fromBundle && !logged) {
+            logged = YES;
+            FBPLog(@"no strings for %@ in the dylib or the bundle", language);
+        }
+
+        strings = [merged copy];   // an empty result is cached so a missing file is not re-probed
         cache[language] = strings;
         return strings;
     }

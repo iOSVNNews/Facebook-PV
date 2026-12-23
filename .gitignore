@@ -10,6 +10,10 @@ packages/
 # with the root tweak). These are build droppings, not source.
 FBPNotifyBridge/src/src/
 
+# Written by scripts/embed_resources.py on every make (the strings and colour
+# marks the dylib carries); Localizations/ and resources/bundle/ are the source.
+src/Core/Generated/
+
 # ---------------------------------------------------------------------------
 # Packaging artifacts (build.py)
 #   - Facebook-VN.deb : the renamed package build.py produces

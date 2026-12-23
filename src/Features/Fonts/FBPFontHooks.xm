@@ -88,8 +88,8 @@ extern "C" void FBPReloadFonts(void) {
     gUserFiles = [NSMutableDictionary dictionary];
 
     NSMutableArray<NSString *> *families = [NSMutableArray array];
-    NSBundle *bundle = NSBundle.fbp_resourceBundle;
-    if (bundle) FBPRegisterFontsIn(bundle.bundlePath, NO, families);
+    // Only our own bundle: without it this would be Facebook.app's root.
+    if (NSBundle.fbp_hasResourceBundle) FBPRegisterFontsIn(NSBundle.fbp_resourceBundle.bundlePath, NO, families);
     FBPRegisterFontsIn(FBPUserFontsDirectoryPath(), YES, families);
     gFamilies = [families copy];
 }

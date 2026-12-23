@@ -19,8 +19,10 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.54
+## Mới nhất: 1.2.55
 
+- **Cài chỉ tệp dylib vẫn hiện đủ chữ.** Chữ tiếng Việt và tiếng Anh giờ nằm sẵn trong dylib. Trước đây nếu thiếu thư mục `FacebookPV.bundle` (cài tay hoặc trình ký bỏ sót), cài đặt hiện tên khoá như `cat.extras.title`, `nav.settings`. Logo, biểu tượng Facebook và Telegram cũng đi kèm dylib.
+- **Tìm thư mục bundle ở cả Frameworks/** và cạnh dylib, cho trình ký đặt nó ở đó.
 - **Mục "Tiện ích" lên đầu trang cài đặt.** Ở 1.2.53 nó nằm tận cuối nên khó thấy.
 - **Tiện ích thấy được ngay:** thêm nút thử tuyết rơi, thử chép và dịch, thử màn khoá Face ID. Tuyết không còn biến mất khi vừa chạm lướt, bông to hơn. Câu mẫu có sẵn 4 câu. App nhắc một lần về cử chỉ giữ hai ngón.
 - **Trang "Kiểm tra tính năng"** trong Gỡ lỗi: tính năng nào chạy, lỗi vì sao, chưa gặp hay đang tắt. Bảng này nằm ngay đầu nhật ký xuất ra, kèm lần văng app gần nhất.

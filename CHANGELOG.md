@@ -2,6 +2,11 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.55
+
+- **Cài chỉ tệp dylib vẫn hiện đủ chữ.** Chữ tiếng Việt và tiếng Anh giờ nằm sẵn trong dylib. Trước đây nếu thiếu thư mục `FacebookPV.bundle` (cài tay hoặc trình ký bỏ sót), cài đặt hiện tên khoá như `cat.extras.title`, `nav.settings`. Logo, biểu tượng Facebook và Telegram cũng đi kèm dylib.
+- **Tìm thư mục bundle ở cả Frameworks/** và cạnh dylib, cho trình ký đặt nó ở đó.
+
 ## Bản 1.2.54
 
 - **Mục "Tiện ích" lên đầu trang cài đặt.** Ở 1.2.53 nó nằm tận cuối nên khó thấy.
