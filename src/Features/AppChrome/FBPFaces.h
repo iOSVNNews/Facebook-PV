@@ -3,6 +3,7 @@
 #import <UIKit/UIKit.h>
 #define FBPFacesSet @"chrome.faces.set"        // "1" to "10", "own" for the person's pictures, "off" for Facebook's
 #define FBPFacesFill @"chrome.faces.fill"      // the set that fills in where an own picture is missing
+#define FBPFacesGem @"chrome.faces.gem"        // the heart of a story is a cut stone
 @interface FBPFacesController : UITableViewController
 @end
 #ifdef __cplusplus
@@ -18,6 +19,11 @@ id FBPFacesWrapped(NSInteger key, NSString *called, CGFloat side);      // calle
 void FBPFacesLikeGoing(id sender);           // a tap on a like button is handed on to Facebook
 void FBPFacesLikeTapped(UIView *control);    // follows it frame by frame for a moment
 void FBPFacesLikeButton(UIView *control);    // the filled thumb of a post that is liked
+// The row of faces under a story, each a view of its own that also plays what flies up on a tap.
+void FBPStoryFace(UIView *view);                       // laid out, or given another reaction
+void FBPStoryTapped(UIView *view);
+void FBPStoryFlight(UIView *view, CALayer *theirs);    // Facebook's own flight of that tap has begun
+UIImage *FBPStoryPicture(id reaction, UIImage *theirs);
 #ifdef __cplusplus
 }
 #endif

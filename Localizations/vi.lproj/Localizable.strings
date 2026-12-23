@@ -457,7 +457,7 @@
 "faces.8" = "Ma nhỏ";
 "faces.9" = "Nhãn dán";
 "faces.10" = "Đèn neon";
-"faces.note" = "Chỉ máy bạn hiện các hình này. Khi bấm, bạn vẫn gửi cảm xúc thường.";
+"faces.note" = "Chỉ máy bạn hiện các hình này, ở bài viết, bình luận và tin. Khi bấm, bạn vẫn gửi cảm xúc thường.";
 "faces.own.note" = "Chạm vào một cảm xúc rồi chọn hình. Ảnh GIF vẫn chuyển động. Hình không có nền trong suốt được cắt tròn. Cảm xúc chưa có hình thì lấy từ mẫu bạn chọn gần nhất.";
 "faces.photo" = "Chọn từ Ảnh";
 "faces.file" = "Chọn từ Tệp";
@@ -572,3 +572,4 @@
 "people.many" = "Bạn có quá nhiều người theo dõi và Facebook không cho kiểm tra ai theo dõi lại";
 "people.fans.part" = "Họ theo dõi bạn, bạn chưa theo dõi họ. Bạn có quá nhiều người theo dõi nên chỉ xét %ld người đầu danh sách.";
 "people.unsure" = "%ld người chưa kiểm tra được nên không xếp vào mục nào.";
+"faces.gem" = "Tim kim cương ở tin";

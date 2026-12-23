@@ -97,6 +97,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyGlassTabBar      : @NO,
         FBPKeyDeepLog          : @YES,
         FBPFacesSet            : @"1",
+        FBPFacesGem            : @YES,
         FBPWallGlass           : @YES,
         FBPWallCards           : @YES,
         FBPWallLS              : @NO,

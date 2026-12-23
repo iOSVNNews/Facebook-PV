@@ -606,3 +606,4 @@
 "people.many" = "You have too many followers, and Facebook did not let the mod check who follows back";
 "people.fans.part" = "They follow you, you do not follow them. You have too many followers, so only the first %ld in the list were looked at.";
 "people.unsure" = "%ld people could not be checked and are in no group.";
+"faces.gem" = "Crystal heart on stories";

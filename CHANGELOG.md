@@ -2,6 +2,11 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.42
+
+- **Bộ cảm xúc bạn chọn hiện cả ở tin (story):** hàng nút dưới tin, hình nhỏ ở danh sách người xem và các hình bay lên khi bấm.
+- **Tim kim cương ở tin:** nút tim thành viên pha lê, bấm vào thì tim bay đầy màn hình. Hình do mod tự vẽ, chỉ máy bạn thấy, người kia vẫn nhận tim thường. Bật tắt ở trang Bộ cảm xúc.
+
 ## Bản 1.2.41
 
 - **Quét tài khoản không còn đọc hết người theo dõi khi có quá nhiều.** Quá 300 người thì mod hỏi Facebook danh sách theo dõi lẫn nhau, rồi tra tên một vài người để kiểm chứng. Danh sách đó không đáng tin thì mod tra tên từng người bạn đang theo dõi.
