@@ -8,6 +8,11 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.23
+
+- **Bộ biểu tượng cảm xúc** có 10 mẫu, có hình xem trước: Kẹo bóng, Mochi, Kiểu Facebook, Mèo con, Thỏ con, Gấu con, Ngôi sao, Ma nhỏ, Nhãn dán, Đèn neon.
+- **Hình của bạn:** tự chọn hình cho từng cảm xúc, từ Ảnh hoặc Tệp. Ảnh GIF vẫn chuyển động.
+
 ## Bản 1.2.22
 
 - **Bớt lag:** trang chủ từng có ba lớp hình nền động chồng lên nhau, giờ chỉ còn một.

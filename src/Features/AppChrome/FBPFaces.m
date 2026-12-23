@@ -4,7 +4,10 @@
 #import "FBPScreens.h"
 #import "FBPTrace.h"
 #import "FBPWallpaper.h"
+#import <ImageIO/ImageIO.h>
+#import <PhotosUI/PhotosUI.h>
 #import <UIKit/UIKit.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
 
@@ -15,16 +18,120 @@ static const Face faces[] = {
 };
 enum { kFaces = sizeof faces / sizeof *faces };
 
+static const int kSets = 10;
+// The number of a set, "own" for the person's pictures, nil for Facebook's.
 static NSString *chosen(void) {
     NSString *set = [FBPPrefs.shared stringForKey:FBPFacesSet];
-    return set.length == 1 && [@"1234" containsString:set] ? set : nil;
+    if ([set isEqual:@"own"]) return set;
+    return set.integerValue >= 1 && set.integerValue <= kSets ? set : nil;
+}
+// Where a picture of the person's own is missing, this set fills in.
+static NSString *filler(void) {
+    NSString *set = [FBPPrefs.shared stringForKey:FBPFacesFill];
+    return set.integerValue >= 1 && set.integerValue <= kSets ? set : @"1";
 }
 static UIImage *art(NSString *name) {
-    static NSMutableDictionary<NSString *,UIImage *> *kept;
-    if (!kept) kept = [NSMutableDictionary dictionary];
-    UIImage *image = kept[name];
-    if (!image && (image = [UIImage fbp_imageNamed:[@"face_" stringByAppendingString:name]])) kept[name] = image;
+    static NSCache<NSString *,UIImage *> *kept;
+    if (!kept) kept = [NSCache new];
+    UIImage *image = [kept objectForKey:name];
+    if (!image && (image = [UIImage fbp_imageNamed:[@"face_" stringByAppendingString:name]])) [kept setObject:image forKey:name];
     return image;
+}
+
+#pragma mark - The person's own pictures
+
+@interface FBPOwnFace : NSObject
+@property(nonatomic,copy) NSArray *frames;      // CGImage
+@property(nonatomic,copy) NSArray<NSNumber *> *times;
+@property(nonatomic) double length;
+@end
+@implementation FBPOwnFace
+@end
+static NSMutableDictionary<NSString *,id> *ownKept;
+static NSURL *ownFile(NSString *face) {
+    NSURL *base = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
+    return [[base URLByAppendingPathComponent:@"FacebookPV.Faces" isDirectory:YES] URLByAppendingPathComponent:[face stringByAppendingPathExtension:@"img"]];
+}
+// Square, small, and round when the picture has no see-through part of its own.
+static CGImageRef squared(CGImageRef image) CF_RETURNS_RETAINED;
+static CGImageRef squared(CGImageRef image) {
+    const size_t side = 264;
+    CGFloat w = CGImageGetWidth(image), h = CGImageGetHeight(image);
+    CGImageAlphaInfo alpha = CGImageGetAlphaInfo(image);
+    BOOL solid = alpha == kCGImageAlphaNone || alpha == kCGImageAlphaNoneSkipFirst || alpha == kCGImageAlphaNoneSkipLast;
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(NULL,side,side,8,side * 4,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(space);
+    if (!c || w < 1 || h < 1) { CGContextRelease(c); return NULL; }
+    CGContextSetInterpolationQuality(c,kCGInterpolationHigh);
+    // The disc of the drawn sets leaves the same room round itself.
+    CGRect box = CGRectInset(CGRectMake(0,0,side,side),12,12);
+    if (solid) { CGContextAddEllipseInRect(c,box); CGContextClip(c); }
+    CGFloat scale = solid ? MAX(box.size.width / w,box.size.height / h) : MIN(box.size.width / w,box.size.height / h);
+    CGContextDrawImage(c,CGRectMake((side - w * scale) / 2,(side - h * scale) / 2,w * scale,h * scale),image);
+    CGImageRef out = CGBitmapContextCreateImage(c);
+    CGContextRelease(c);
+    return out;
+}
+static double stay(CGImageSourceRef source, size_t at) {
+    NSDictionary *all = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source,at,NULL));
+    for (NSString *kind in @[(id)kCGImagePropertyGIFDictionary,(id)kCGImagePropertyPNGDictionary,@"{WebP}",@"{HEICS}"]) {
+        NSDictionary *d = all[kind];
+        for (NSString *key in @[@"UnclampedDelayTime",@"DelayTime"]) if ([d[key] doubleValue] > .005) return MIN(2,[d[key] doubleValue]);
+    }
+    return .1;
+}
+static FBPOwnFace *readFace(CGImageSourceRef source) {
+    size_t count = source ? CGImageSourceGetCount(source) : 0;
+    if (!count) return nil;
+    // Moving pictures keep their movement: at most 40 frames, evenly taken.
+    NSString *type = (__bridge NSString *)CGImageSourceGetType(source);
+    BOOL moving = count > 1 && ([type isEqual:UTTypeGIF.identifier] || [type isEqual:UTTypePNG.identifier] || [type isEqual:UTTypeWebP.identifier] || [type containsString:@"heics"]);
+    size_t want = moving ? MIN(count,(size_t)40) : 1;
+    NSMutableArray *frames = [NSMutableArray array];
+    NSMutableArray<NSNumber *> *starts = [NSMutableArray array];
+    double length = 0;
+    size_t passed = 0;
+    NSDictionary *options = @{(id)kCGImageSourceCreateThumbnailFromImageAlways:@YES,(id)kCGImageSourceCreateThumbnailWithTransform:@YES,(id)kCGImageSourceThumbnailMaxPixelSize:@528};
+    for (size_t i = 0; i < want; i++) {
+        size_t at = i * count / want;
+        CGImageRef raw = CGImageSourceCreateThumbnailAtIndex(source,at,(__bridge CFDictionaryRef)options);
+        CGImageRef small = raw ? squared(raw) : NULL;
+        CGImageRelease(raw);
+        for (; moving && passed < at; passed++) length += stay(source,passed);
+        if (small) { [frames addObject:(__bridge id)small]; [starts addObject:@(length)]; CGImageRelease(small); }
+    }
+    for (; moving && passed < count; passed++) length += stay(source,passed);
+    if (!frames.count) return nil;
+    FBPOwnFace *face = [FBPOwnFace new];
+    face.frames = frames; face.length = length;
+    NSMutableArray *times = [NSMutableArray array];
+    for (NSNumber *t in starts) [times addObject:@(length > 0 ? t.doubleValue / length : 0)];
+    [times addObject:@1];                      // each frame stands until the next one
+    face.times = times;
+    return face;
+}
+static FBPOwnFace *ownFace(NSString *name) {
+    if (!ownKept) ownKept = [NSMutableDictionary dictionary];
+    id known = ownKept[name];
+    if (!known) {
+        CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)ownFile(name),NULL);
+        known = readFace(source) ?: (id)NSNull.null;
+        if (source) CFRelease(source);
+        ownKept[name] = known;
+    }
+    return known == NSNull.null ? nil : known;
+}
+static BOOL keepOwn(NSData *data, NSString *name) {
+    if (!data.length || data.length > 12 << 20) return NO;
+    CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data,NULL);
+    FBPOwnFace *face = readFace(source);
+    if (source) CFRelease(source);
+    NSURL *to = ownFile(name);
+    if (!face || ![NSFileManager.defaultManager createDirectoryAtURL:to.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil] ||
+        ![data writeToURL:to options:NSDataWritingAtomic|NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication error:nil]) return NO;
+    dispatch_async(dispatch_get_main_queue(),^{ ownKept[name] = face; });
+    return YES;
 }
 
 #pragma mark - One face
@@ -42,7 +149,6 @@ static CAKeyframeAnimation *move(NSString *path, NSArray<NSNumber *> *values, do
     return a;
 }
 static void enliven(FBPFaceLayer *f, NSString *name, CGFloat side) {
-    name = [name substringFromIndex:2];      // without the number of the set
     if (UIAccessibilityIsReduceMotionEnabled()) return;
     CALayer *b = f.base, *p = f.part;
     if ([name isEqual:@"like"]) {
@@ -101,15 +207,24 @@ static BOOL dress(CALayer *host, NSString *name) {
     FBPFaceLayer *mine = objc_getAssociatedObject(host,&mineKey);
     if (mine && ![mine.name isEqual:name]) { undress(host); mine = nil; }
     if (!mine) {
-        UIImage *base = art([name stringByAppendingString:@"_base"]), *part = art([name stringByAppendingString:@"_part"]);
-        if (!base || !part) return NO;
+        NSString *set = [name componentsSeparatedByString:@"_"].firstObject, *face = [name componentsSeparatedByString:@"_"].lastObject;
+        FBPOwnFace *own = [set isEqual:@"own"] ? ownFace(face) : nil;
+        if ([set isEqual:@"own"]) set = filler();
+        UIImage *base = own ? nil : art([NSString stringWithFormat:@"%@_%@_base",set,face]), *part = own ? nil : art([NSString stringWithFormat:@"%@_%@_part",set,face]);
+        if (!own && (!base || !part)) return NO;
         mine = [FBPFaceLayer layer];
         mine.name = name; mine.zPosition = 1000;
         mine.base = [CALayer layer]; mine.part = [CALayer layer];
-        mine.base.contents = (id)base.CGImage; mine.part.contents = (id)part.CGImage;
+        mine.base.contents = own ? own.frames.firstObject : (id)base.CGImage; mine.part.contents = (id)part.CGImage;
         for (CALayer *l in @[mine.base,mine.part]) { l.contentsGravity = kCAGravityResizeAspect; l.minificationFilter = kCAFilterTrilinear; [mine addSublayer:l]; }
         objc_setAssociatedObject(host,&mineKey,mine,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        enliven(mine,name,side);
+        if (!own) enliven(mine,face,side);
+        else if (own.frames.count > 1 && own.length > 0) {
+            CAKeyframeAnimation *film = [CAKeyframeAnimation animationWithKeyPath:@"contents"];
+            film.values = own.frames; film.keyTimes = own.times; film.calculationMode = kCAAnimationDiscrete;
+            film.duration = own.length; film.repeatCount = HUGE_VALF; film.removedOnCompletion = NO;
+            [mine.base addAnimation:film forKey:@"a"];
+        } else if (!UIAccessibilityIsReduceMotionEnabled()) [mine.base addAnimation:move(@"transform.scale",@[@1,@1.07,@1],1.6) forKey:@"a"];
     }
     if (mine.superlayer != host) [host addSublayer:mine];
     CGRect box = CGRectMake(0,0,side,side);
@@ -185,15 +300,21 @@ void FBPFacesShow(id presenter) {
 
 #pragma mark - Choosing
 
-// A row of the seven faces of a set, as they stand in the tray.
+static NSArray<NSString *> *order(void) { return @[@"like",@"love",@"care",@"haha",@"wow",@"sad",@"angry"]; }
+static void drawFace(NSString *set, NSString *face, CGRect box) {
+    if ([set isEqual:@"own"]) {
+        FBPOwnFace *own = ownFace(face);
+        if (own) { [[UIImage imageWithCGImage:(__bridge CGImageRef)own.frames.firstObject] drawInRect:box]; return; }
+        set = filler();
+    }
+    for (NSString *part in @[@"base",@"part"])
+        [[art([NSString stringWithFormat:@"%@_%@_%@",set,face,part]) imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal] drawInRect:box];
+}
+// The seven faces of a set, as they stand in the tray.
 static UIImage *strip(NSString *set, CGFloat width) {
-    static NSString *const order[] = {@"like",@"love",@"care",@"haha",@"wow",@"sad",@"angry"};
-    CGFloat step = floor(width / 7), side = step * .94;
+    CGFloat step = floor(width / 7), side = step * .96;
     return [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(step * 7,step)] imageWithActions:^(UIGraphicsImageRendererContext *context) {
-        for (int i = 0; i < 7; i++)
-            for (NSString *part in @[@"base",@"part"])
-                [[art([NSString stringWithFormat:@"%@_%@_%@",set,order[i],part]) imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal]
-                    drawInRect:CGRectMake(i * step + (step - side) / 2,(step - side) / 2,side,side)];
+        for (int i = 0; i < 7; i++) drawFace(set,order()[i],CGRectMake(i * step + (step - side) / 2,(step - side) / 2,side,side));
     }];
 }
 @interface FBPFacesCell : UITableViewCell
@@ -211,9 +332,106 @@ static UIImage *strip(NSString *set, CGFloat width) {
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
-    CGFloat width = self.contentView.bounds.size.width - 32;
+    CGSize size = self.contentView.bounds.size;
+    CGFloat width = size.width - 32;
+    if (!_strip.image) { _name.frame = CGRectMake(16,0,width,size.height); return; }
+    if (_strip.image.size.width < 100) {        // one face, with its name beside it
+        _strip.frame = CGRectMake(16,(size.height - 56) / 2,56,56);
+        _name.frame = CGRectMake(88,0,size.width - 104,size.height);
+        return;
+    }
     _name.frame = CGRectMake(16,12,width,24);
-    _strip.frame = CGRectMake(16,44,width,MAX(0,self.contentView.bounds.size.height - 54));
+    _strip.frame = CGRectMake(16,42,width,MAX(0,size.height - 52));
+}
+@end
+
+static void look(UITableViewController *page, NSString *title) {
+    page.title = title;
+    page.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    page.view.tintColor = FBPTintColor();
+    page.tableView.backgroundColor = FBPPanelColor();
+    [page.tableView registerClass:FBPFacesCell.class forCellReuseIdentifier:@"set"];
+}
+
+// One picture for each of the seven.
+@interface FBPOwnFacesController : UITableViewController <PHPickerViewControllerDelegate,UIDocumentPickerDelegate>
+@end
+@implementation FBPOwnFacesController {
+    NSString *_face;
+}
+- (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
+- (void)viewDidLoad { [super viewDidLoad]; look(self,FBPL(@"faces.own")); self.tableView.rowHeight = 72; }
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; FBPStyleSettingsTable(self.tableView); }
+- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return 7; }
+- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { return FBPL(@"faces.own.note"); }
+- (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
+    FBPFacesCell *cell = [table dequeueReusableCellWithIdentifier:@"set" forIndexPath:path];
+    NSString *face = order()[path.row];
+    cell.name.text = FBPL([@"faces.is." stringByAppendingString:face]);
+    cell.strip.image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(56,56)] imageWithActions:^(UIGraphicsImageRendererContext *context) { drawFace(@"own",face,CGRectMake(0,0,56,56)); }];
+    cell.accessoryType = ownFace(face) ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryDisclosureIndicator;
+    return cell;
+}
+- (void)tableView:(UITableView *)table willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)path { FBPStyleSettingsRow(cell); }
+- (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
+    [table deselectRowAtIndexPath:path animated:YES];
+    _face = order()[path.row];
+    NSString *face = _face;
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:FBPL([@"faces.is." stringByAppendingString:face]) message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"faces.photo") style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x) {
+        PHPickerConfiguration *options = [PHPickerConfiguration new];
+        options.selectionLimit = 1; options.filter = PHPickerFilter.imagesFilter;
+        options.preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent;
+        PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:options];
+        picker.delegate = self;
+        [self presentViewController:picker animated:YES completion:nil];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"faces.file") style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x) {
+        UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeImage] asCopy:YES];
+        picker.delegate = self;
+        [self presentViewController:picker animated:YES completion:nil];
+    }]];
+    if (ownFace(face)) [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"faces.remove") style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *x) {
+        [NSFileManager.defaultManager removeItemAtURL:ownFile(face) error:nil];
+        [ownKept removeObjectForKey:face];
+        [self.tableView reloadData];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+    UIView *from = [table cellForRowAtIndexPath:path];
+    sheet.popoverPresentationController.sourceView = from;
+    sheet.popoverPresentationController.sourceRect = from.bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+- (void)take:(NSData *)data for:(NSString *)face {      // on any thread
+    BOOL done = keepOwn(data,face);
+    dispatch_async(dispatch_get_main_queue(),^{
+        if (done) { [FBPPrefs.shared setString:@"own" forKey:FBPFacesSet]; [FBPPrefs.shared commit]; [self.tableView reloadData]; return; }
+        UIAlertController *sorry = [UIAlertController alertControllerWithTitle:FBPL(@"faces.bad") message:FBPL(@"faces.bad.note") preferredStyle:UIAlertControllerStyleAlert];
+        [sorry addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+        [self presentViewController:sorry animated:YES completion:nil];
+    });
+}
+- (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
+    NSString *face = _face;
+    NSItemProvider *item = results.firstObject.itemProvider;
+    [picker dismissViewControllerAnimated:YES completion:^{
+        if (!item) return;
+        // A moving picture is asked for as such, or a still one comes in its place.
+        NSString *type = UTTypeImage.identifier;
+        for (UTType *t in @[UTTypeGIF,UTTypeWebP,UTTypePNG]) if ([item.registeredTypeIdentifiers containsObject:t.identifier]) { type = t.identifier; break; }
+        [item loadDataRepresentationForTypeIdentifier:type completionHandler:^(NSData *data, NSError *error) { [self take:data for:face]; }];
+    }];
+}
+- (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    NSURL *url = urls.firstObject;
+    NSString *face = _face;
+    if (!url) return;
+    BOOL open = [url startAccessingSecurityScopedResource];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+        NSData *data = [NSData dataWithContentsOfURL:url];
+        if (open) [url stopAccessingSecurityScopedResource];
+        [self take:data for:face];
+    });
 }
 @end
 
@@ -221,40 +439,50 @@ static UIImage *strip(NSString *set, CGFloat width) {
     NSMutableDictionary<NSString *,UIImage *> *_strips;
 }
 - (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
-+ (NSArray<NSArray<NSString *> *> *)sets {
-    return @[@[@"1",@"faces.candy"],@[@"2",@"faces.mochi"],@[@"3",@"faces.glass"],@[@"4",@"faces.cat"],@[@"off",@"faces.off"]];
-}
 - (void)viewDidLoad {
     [super viewDidLoad];
     _strips = [NSMutableDictionary dictionary];
-    self.title = FBPL(@"row.faces.title");
-    self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
-    self.view.tintColor = FBPTintColor();
-    self.tableView.backgroundColor = FBPPanelColor();
-    [self.tableView registerClass:FBPFacesCell.class forCellReuseIdentifier:@"set"];
+    look(self,FBPL(@"row.faces.title"));
 }
-- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; FBPStyleSettingsTable(self.tableView); }
-- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return (NSInteger)self.class.sets.count; }
-- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { return FBPL(@"faces.note"); }
-- (CGFloat)rowWidth { return self.tableView.bounds.size.width - 40 - 32 - 40; }   // card margins, its own, the tick
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    FBPStyleSettingsTable(self.tableView);
+    [_strips removeObjectForKey:@"own"];
+    [self.tableView reloadData];
+}
+// First Facebook's and the person's own, then the sets.
+- (NSString *)setAt:(NSIndexPath *)path { return path.section ? [NSString stringWithFormat:@"%ld",(long)path.row + 1] : path.row ? @"own" : @"off"; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)table { return 2; }
+- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return section ? kSets : 2; }
+- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { return section ? FBPL(@"faces.note") : nil; }
+- (CGFloat)rowWidth { return self.tableView.bounds.size.width - 40 - 32 - 44; }   // card margins, its own, the tick
 - (CGFloat)tableView:(UITableView *)table heightForRowAtIndexPath:(NSIndexPath *)path {
-    return [self.class.sets[path.row][0] isEqual:@"off"] ? 50 : 58 + MAX(20,floor(self.rowWidth / 7));
+    return [[self setAt:path] isEqual:@"off"] ? 52 : 54 + MAX(20,floor(self.rowWidth / 7));
 }
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
     FBPFacesCell *cell = [table dequeueReusableCellWithIdentifier:@"set" forIndexPath:path];
-    NSArray<NSString *> *set = self.class.sets[path.row];
-    BOOL off = [set[0] isEqual:@"off"];
-    if (!off && !_strips[set[0]] && self.rowWidth > 100) _strips[set[0]] = strip(set[0],self.rowWidth);
-    cell.name.text = FBPL(set[1]);
-    cell.strip.image = off ? nil : _strips[set[0]];
-    cell.accessoryType = [chosen() ?: @"off" isEqual:set[0]] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+    NSString *set = [self setAt:path];
+    BOOL off = [set isEqual:@"off"], own = [set isEqual:@"own"], now = [chosen() ?: @"off" isEqual:set];
+    if (!off && !_strips[set] && self.rowWidth > 110) _strips[set] = strip(set,self.rowWidth);
+    NSString *name = FBPL([@"faces." stringByAppendingString:set]);
+    cell.name.text = path.section ? [NSString stringWithFormat:@"%@ · %@",set,name] : name;
+    cell.strip.image = off ? nil : _strips[set];
+    cell.accessoryType = now ? UITableViewCellAccessoryCheckmark : own ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
     return cell;
 }
 - (void)tableView:(UITableView *)table willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)path { FBPStyleSettingsRow(cell); }
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
     [table deselectRowAtIndexPath:path animated:YES];
-    [FBPPrefs.shared setString:self.class.sets[path.row][0] forKey:FBPFacesSet];
-    [FBPPrefs.shared commit];
-    [table reloadData];
+    NSString *set = [self setAt:path];
+    BOOL own = [set isEqual:@"own"], any = NO;
+    if (own) for (NSString *face in order()) if (ownFace(face)) any = YES;
+    if (!own || any) {
+        [FBPPrefs.shared setString:set forKey:FBPFacesSet];
+        if (path.section) [FBPPrefs.shared setString:set forKey:FBPFacesFill];
+        [FBPPrefs.shared commit];
+        [_strips removeObjectForKey:@"own"];
+        [table reloadData];
+    }
+    if (own) [self.navigationController pushViewController:[FBPOwnFacesController new] animated:YES];
 }
 @end
