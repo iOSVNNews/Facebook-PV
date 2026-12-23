@@ -19,8 +19,10 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.38
+## Mới nhất: 1.2.39
 
+- **Biểu tượng ứng dụng "Mặc định" trả đúng hình xanh của Facebook.** Trước đây bấm vào lại ra hình cam của Facebook VN. Hình cam giờ là ô "Facebook VN" riêng.
+- **Hết văng app khi quét tài khoản.** Trang danh sách của Facebook cần một bộ ghi sự kiện mà mod trước đây để trống, nên lần nào quét cũng văng. Nếu Facebook còn báo lỗi lúc mở trang, mod dừng quét và báo lại.
 - **Thông báo khi Facebook ở nền không cần chờ thông báo đẩy.** Mỗi lần iOS cho Facebook chạy nền, mod tải danh sách thông báo và hiện những cái mới kể từ lúc bạn rời app. Nhiều quá thì hiện 5 cái mới nhất và một dòng đếm số còn lại. iOS chọn thời điểm nên có thể trễ, và vuốt tắt app thì ngừng.
 - **Trang Thông báo có mục "Làm mới trong nền":** báo iOS có đang tắt nó không và lần kiểm tra gần nhất.
 - **Bảng "ai đã thả cảm xúc" và bảng bình luận** có kính ở cả các dòng. Trước đây các dòng nạp sau vẫn xám đặc.

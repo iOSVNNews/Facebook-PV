@@ -1,5 +1,7 @@
 // Verified in FBRarelyUsedFramework 591 (selector, type encoding):
 //   FBProfileFriendListViewController  -initWithSession:targetID:helper:profileEngagementEventsLogger:  @48@0:8@16@24@32@40
+//       the logger may not be nil: -viewDidLoad puts it into a dictionary of three
+//   FBProfileEngagementEventsLogger (FBSharedFramework)  -initWithProfileSessionID:session:  @32@0:8@16@24
 //   FBProfileFriendListSelfAllHelper   -initWithHasConnectionList:
 //   FBProfileConnectionListFollowersHelper, ...FollowingHelper  -initWithIsViewingSelfProfile:
 //   all three                          -friendCountFromQuery:  q24@0:8@16
@@ -144,6 +146,11 @@ static BOOL load(void) {
     SEL init = NSSelectorFromString(friends ? @"initWithHasConnectionList:" : @"initWithIsViewingSelfProfile:");
     return [cls instancesRespondToSelector:init] ? ((id (*)(id,SEL,BOOL))objc_msgSend)([cls alloc],init,YES) : nil;
 }
+- (id)logger {
+    Class cls = NSClassFromString(@"FBProfileEngagementEventsLogger");
+    SEL init = NSSelectorFromString(@"initWithProfileSessionID:session:");
+    return [cls instancesRespondToSelector:init] ? ((id (*)(id,SEL,id,id))objc_msgSend)([cls alloc],init,NSUUID.UUID.UUIDString,_session) : nil;
+}
 - (void)shut {
     [_timer invalidate]; _timer = nil;
     [_page willMoveToParentViewController:nil];
@@ -161,16 +168,27 @@ static BOOL load(void) {
     _had = 0; _tall = 0; _opened = _grew = CACurrentMediaTime();
     Class cls = NSClassFromString(@"FBProfileFriendListViewController");
     SEL init = NSSelectorFromString(@"initWithSession:targetID:helper:profileEngagementEventsLogger:");
-    id helper = [self helper:kind];
-    if (helper && [cls instancesRespondToSelector:init])
-        _page = ((id (*)(id,SEL,id,id,id,id))objc_msgSend)([cls alloc],init,_session,_account,helper,nil);
-    if (![_page isKindOfClass:UIViewController.class]) { _page = nil; [self finish:FBPL(@"people.fail.version")]; return; }
-    [self addChildViewController:_page];
-    _page.view.frame = self.view.bounds;
-    _page.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    _page.view.userInteractionEnabled = NO;                       // a stray tap would open somebody's page
-    [self.view insertSubview:_page.view atIndex:0];
-    [_page didMoveToParentViewController:self];
+    id helper = [self helper:kind], logger = [self logger];
+    // What Facebook throws while its page is put together ends the scan, not the app.
+    @try {
+        if (helper && logger && _session && _account.length && [cls instancesRespondToSelector:init])
+            _page = ((id (*)(id,SEL,id,id,id,id))objc_msgSend)([cls alloc],init,_session,_account,helper,logger);
+        if (![_page isKindOfClass:UIViewController.class]) {
+            FBPTraceLine(@"people: no page for %@, helper=%d logger=%d session=%d account=%d",kind,helper != nil,logger != nil,_session != nil,_account.length > 0);
+            _page = nil; [self finish:FBPL(@"people.fail.version")]; return;
+        }
+        [self addChildViewController:_page];
+        _page.view.frame = self.view.bounds;
+        _page.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        _page.view.userInteractionEnabled = NO;                       // a stray tap would open somebody's page
+        [self.view insertSubview:_page.view atIndex:0];
+        [_page didMoveToParentViewController:self];
+    } @catch (NSException *e) {
+        FBPTraceLine(@"people: %@ threw %@, %@",kind,e.name,e.reason);
+        [self finish:FBPL(@"people.fail.version")];
+        return;
+    }
+    FBPTraceLine(@"people: opened %@",kind);
     __weak FBPPeopleScanController *weak = self;
     _timer = [NSTimer scheduledTimerWithTimeInterval:.16 repeats:YES block:^(__unused NSTimer *t) { [weak step]; }];
 }

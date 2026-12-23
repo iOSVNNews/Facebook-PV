@@ -2,6 +2,11 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.39
+
+- **Biểu tượng ứng dụng "Mặc định" trả đúng hình xanh của Facebook.** Trước đây bấm vào lại ra hình cam của Facebook VN. Hình cam giờ là ô "Facebook VN" riêng.
+- **Hết văng app khi quét tài khoản.** Trang danh sách của Facebook cần một bộ ghi sự kiện mà mod trước đây để trống, nên lần nào quét cũng văng. Nếu Facebook còn báo lỗi lúc mở trang, mod dừng quét và báo lại.
+
 ## Bản 1.2.38
 
 - **Thông báo khi Facebook ở nền không cần chờ thông báo đẩy.** Mỗi lần iOS cho Facebook chạy nền, mod tải danh sách thông báo và hiện những cái mới kể từ lúc bạn rời app. Nhiều quá thì hiện 5 cái mới nhất và một dòng đếm số còn lại. iOS chọn thời điểm nên có thể trễ, và vuốt tắt app thì ngừng.

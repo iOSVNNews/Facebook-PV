@@ -212,6 +212,10 @@ class IconPlist:
                 files = ["FBPVIcon60x60"] if key == "CFBundleIcons" else ["FBPVIcon60x60", "FBPVIcon76x76", "FBPVIcon83.5x83.5"]
                 icons["CFBundlePrimaryIcon"] = {"CFBundleIconFiles": files,
                                                 "CFBundleIconName": "FBPVIcon"}
+                # Facebook's own icon, from the files it ships, stays one tap away.
+                alternates["FBPVOriginal"] = {
+                    "CFBundleIconFiles": ["Icon-Production60x60"] if key == "CFBundleIcons"
+                    else ["Icon-Production60x60", "Icon-Production76x76"]}
             merged[key] = icons
         if not merged:
             raise SystemExit("error: target Info.plist has no CFBundleIcons — cannot register alternates")

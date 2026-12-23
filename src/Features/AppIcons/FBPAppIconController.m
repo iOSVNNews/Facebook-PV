@@ -197,6 +197,16 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
 @property (nonatomic, copy, nullable) NSString *selectedName;
 @end
 
+// The IPA carries the mod's own icon as the app's first one, so "no name" is no longer Facebook's
+// blue. That one is an alternate there, made of the files Facebook itself ships. Where the mod
+// was injected into an untouched app the entry is missing and nil still means Facebook's.
+static NSString *const kOriginal = @"FBPVOriginal";
+static NSString *const kOurs = @"fbpv_Facebook-PV";
+static BOOL FBPHasOriginalEntry(void) {
+    NSDictionary *icons = NSBundle.mainBundle.infoDictionary[@"CFBundleIcons"];
+    return icons[@"CFBundleAlternateIcons"][kOriginal] != nil;
+}
+
 @implementation FBPAppIconController
 
 - (instancetype)init {
@@ -204,7 +214,9 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
         // The default icon carries no name; every other entry matches a key in
         // Facebook's CFBundleAlternateIcons and a PNG shipped in the app bundle.
         NSMutableArray<NSDictionary *> *icons = [@[
-            @{ kTitle : @"Default",   kImage : @"Icon-Production60x60" },
+            FBPHasOriginalEntry()
+                ? @{ kName : kOriginal, kTitle : FBPL(@"appicon.default"), kImage : @"Icon-Production60x60" }
+                : @{ kTitle : FBPL(@"appicon.default"), kImage : @"Icon-Production60x60" },
             @{ kName : @"AltAppIconChill",     kTitle : @"Chill",     kImage : @"AltAppIconChill@2x" },
             @{ kName : @"AltAppIconDreamy",    kTitle : @"Dreamy",    kImage : @"AltAppIconDreamy@2x" },
             @{ kName : @"AltAppIconFab",       kTitle : @"Fab",       kImage : @"AltAppIconFab@2x" },
@@ -233,6 +245,10 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
     NSMutableArray<NSDictionary *> *entries = [NSMutableArray array];
     for (NSString *name in alternates) {
         if (![name hasPrefix:@"fbpv_"]) continue;
+        if ([name isEqualToString:kOurs] && FBPHasOriginalEntry()) {
+            entries[entries.count] = @{ kImage : name, kTitle : [self displayNameForIcon:name] };
+            continue;
+        }
         entries[entries.count] = @{ kName : name, kImage : name,
                                     kTitle : [self displayNameForIcon:name] };
     }
@@ -260,7 +276,9 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = FBPL(@"row.appicon.title");
-    self.selectedName = [UIApplication.sharedApplication alternateIconName];
+    NSString *applied = [UIApplication.sharedApplication alternateIconName];
+    // The same picture under two names: as the app's own icon and as an alternate.
+    self.selectedName = [applied isEqualToString:kOurs] && FBPHasOriginalEntry() ? nil : applied;
 
     // Match the main settings screen: a fixed dark panel that never shifts with
     // the host app's OLED / dark / light state.
@@ -365,13 +383,11 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
         }
 
         NSDictionary *entry = self.icons[index];
-        NSString *name = entry[kName];   // nil for the default icon
+        NSString *name = entry[kName];   // nil for the app's own icon
         tile.alpha = 1.0;
         tile.userInteractionEnabled = YES;
         tile.tag = (NSInteger)index;
-        // Only the default entry's title is localized; the alternates are
-        // proper names (Chill, Dreamy, …) and stay as they are.
-        tile.name.text = name ? entry[kTitle] : FBPL(@"appicon.default");
+        tile.name.text = entry[kTitle];
         tile.art.image = [UIImage imageNamed:entry[kImage]];
         tile.selected = name ? [name isEqualToString:current] : (current == nil);
         [tile addTarget:self action:@selector(tileTapped:)
@@ -384,13 +400,13 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
     NSUInteger index = (NSUInteger)tile.tag;
     if (index >= self.icons.count) return;
 
-    NSString *name = self.icons[index][kName];   // nil = default
+    NSString *name = self.icons[index][kName];   // nil = the app's own icon
     if (![UIApplication.sharedApplication supportsAlternateIcons]) {
         [self showError:FBPL(@"appicon.error.unsupported")];
         return;
     }
 
-    NSString *title = name ? self.icons[index][kTitle] : FBPL(@"appicon.default");
+    NSString *title = self.icons[index][kTitle];
     NSString *previous = self.selectedName;
     if (previous == name || [previous isEqualToString:name]) return;   // already applied
 
