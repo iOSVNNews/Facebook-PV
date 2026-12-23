@@ -22,7 +22,6 @@
 #import "FBPWallpaper.h"
 #import "FBPFaces.h"
 #import "FBPLanguageController.h"
-#import "FBPWelcomeController.h"
 #import "FBPUpdateChecker.h"
 #import "FBPSearchBar.h"
 #import "FBPCacheCleaner.h"
@@ -88,7 +87,6 @@ static NSString *const kActionWall = @"wallpaper";
 static NSString *const kActionFaces = @"faces";
 static NSString *const kActionFonts       = @"fonts";
 static NSString *const kActionLongStory   = @"longStory"; // Facebook PV
-static NSString *const kActionWelcome     = @"welcome";
 static NSString *const kActionReset       = @"reset";
 static NSString *const kActionSuspend     = @"suspend";
 static NSString *const kActionLanguage    = @"language";
@@ -699,8 +697,7 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
                            [row[kRowKey] isEqualToString:kActionFaces] ||
                            [row[kRowKey] isEqualToString:kActionFonts] ||
                            [row[kRowKey] isEqualToString:kActionLanguage] ||
-                           [row[kRowKey] isEqualToString:kActionDownloads] ||
-                           [row[kRowKey] isEqualToString:kActionWelcome];
+                           [row[kRowKey] isEqualToString:kActionDownloads];
         NSString *glyph = row[kRowGlyph];
         if (showChevron || glyph.length) {
             NSString *symbol = glyph.length ? glyph
@@ -1146,7 +1143,6 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPActionRow(kActionCheckUpdate, FBPL(@"row.checkupdate.title"), FBPL(@"row.checkupdate.desc"), @"arrow.down.circle", NO),
             ]),
             FBPSection(nil, @[
-                FBPActionRow(kActionWelcome, FBPL(@"row.welcome.title"), nil, @"hand.wave.fill", NO),
                 FBPActionRow(kActionReset, FBPL(@"row.reset.title"), nil, @"arrow.counterclockwise", YES),
             ]),
         ]},
@@ -1313,8 +1309,6 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
             pushViewController:[[FBPDownloadManagerController alloc] init] animated:YES];
     } else if ([action isEqualToString:kActionCheckUpdate]) {
         [FBPUpdateChecker checkManuallyFromViewController:self];
-    } else if ([action isEqualToString:kActionWelcome]) {
-        [self dismissViewControllerAnimated:YES completion:^{ [FBPWelcomeController present]; }];
     } else if ([action isEqualToString:kActionReset]) {
         [self confirmReset];
     } else if ([action isEqualToString:kActionLogExport]) {
@@ -1944,7 +1938,7 @@ static UIView *FBPBrandHeaderView(CGFloat width) {
 
     UILabel *tagline = [[UILabel alloc] init];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = FBPL(@"welcome.tagline");
+    tagline.text = FBPL(@"info.tagline");
     tagline.font = FBPFont(13, UIFontWeightMedium);
     tagline.textColor = [UIColor colorWithRed:168.0/255.0 green:168.0/255.0 blue:179.0/255.0 alpha:1.0]; // #A8A8B3
     [header addSubview:tagline];

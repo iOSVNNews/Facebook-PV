@@ -6,7 +6,6 @@
 #import "FBPTrace.h"
 #import "FBPResources.h"
 #import "FBPSettingsController.h"
-#import "FBPWelcomeController.h"
 #import "FBPUpdateChecker.h"
 #import "FBPCacheCleaner.h"
 #import "FBPSheet.h"
@@ -534,8 +533,6 @@ static void FBPWatchTitle(void) {
     FBPFacesReady();
 
     BOOL result = %orig;
-
-    [FBPWelcomeController presentIfNeeded];
 
     // Check GitHub for a newer release a few seconds in, once the UI has settled
     // (silent unless a newer version the user hasn't seen is available).

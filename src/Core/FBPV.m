@@ -111,7 +111,6 @@ NSString *const FBPKeyNotifyUpdates    = @"notifyUpdates";
 NSString *const FBPKeyAutoClearCache   = @"autoClearCache";
 NSString *const FBPKeyCacheSchedule    = @"cacheSchedule";
 NSString *const FBPKeyLanguage         = @"uiLanguage";
-NSString *const FBPKeyIntroduced       = @"introduced";
 NSString *const FBPKeyLastNotifiedVersion = @"lastNotifiedVersion";
 NSString *const FBPKeyResolvedGitHubOwner = @"resolvedGitHubOwner";
 NSString *const FBPKeyLastCacheSweep   = @"lastCacheSweep";

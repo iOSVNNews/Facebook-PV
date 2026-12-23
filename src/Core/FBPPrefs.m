@@ -124,7 +124,6 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         // A day is enough to keep the caches from growing without throwing
         // away what the app just prefetched.
         FBPKeyCacheSchedule    : @"24",
-        FBPKeyIntroduced       : @NO,
     };
 }
 
@@ -165,10 +164,8 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
 }
 
 - (void)resetToDefaults {
-    BOOL introduced = [self boolForKey:FBPKeyIntroduced];
     [_defaults removePersistentDomainForName:kSuiteName];
     [_defaults registerDefaults:[self.class defaultValues]];
-    [_defaults setBool:introduced forKey:FBPKeyIntroduced];
     [self commit];
 }
 

@@ -10,6 +10,7 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 
 ## Bản 1.2.25
 
+- **Bỏ màn chào** lúc mới cài: có máy bị kẹt ở màn này.
 - **Thanh dưới dễ nhìn:** kính làm mờ nội dung phía sau và có lớp tối nhẹ, biểu tượng rõ cả khi nằm trên bài viết nền trắng.
 - **Thanh dưới kiểu cũ** (gắn đáy, có chữ dưới mỗi biểu tượng) cũng có Liquid Glass.
 - **Trang cá nhân:** kính cho "Bảng điều khiển", "Tạo", nút bút, "Dành cho bạn", tìm kiếm, "...", nút máy ảnh và ô ghi chú trên ảnh đại diện; viền đen quanh ảnh đại diện thành viền trong.

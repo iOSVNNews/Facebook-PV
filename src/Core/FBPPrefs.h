@@ -28,7 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// Writes, synchronises, and posts @c FBPSettingsDidChangeNotification.
 - (void)commit;
 
-/// Restores every option to its default, keeping onboarding state, then commits.
+/// Restores every option to its default, then commits.
 - (void)resetToDefaults;
 
 @end

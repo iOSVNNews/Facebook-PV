@@ -372,7 +372,6 @@
 "row.reset.title" = "Reset All Settings";
 "row.suspend.desc" = "Force-close Facebook; reopen it to apply changes.";
 "row.suspend.title" = "Suspend App";
-"row.welcome.title" = "Show Welcome Screen";
 
 
 "save.photos.denied" = "Facebook PV needs permission to add to Photos. Turn it on in Settings.";
@@ -422,21 +421,7 @@
 "longstory.short" = "This video is 60 seconds or shorter: post it as it is.";
 "longstory.failed" = "Couldn’t split this video.";
 "longstory.cancelled" = "No video selected.";
-"welcome.hello" = "Welcome to";
-"welcome.tagline" = "Made in Vietnam 🇻🇳  ·  iOSVN";
-"welcome.f1.title" = "No ads";
-"welcome.f1.desc" = "Sponsored posts and ads gone from the feed, videos, Reels and stories.";
-"welcome.f2.title" = "Save in top quality";
-"welcome.f2.desc" = "Download videos, Reels, stories and photos at the best quality Facebook offers.";
-"welcome.f3.title" = "Watch stories privately";
-"welcome.f3.desc" = "Open a story without telling its owner you saw it.";
-"welcome.f4.title" = "Auto-scroll Reels";
-"welcome.f4.desc" = "The next reel starts on its own when one ends.";
-"welcome.f5.title" = "Everything in one place";
-"welcome.f5.desc" = "Long-press the “facebook” wordmark or open the ☰ menu to reach Facebook PV.";
-"welcome.dontshow" = "Don’t show this again";
-"welcome.start" = "Get started";
-"welcome.footer" = "Remake of Facebook Plus by S. SHAJON · GPLv3 · iOSVN";
+"info.tagline" = "Made in Vietnam 🇻🇳  ·  iOSVN";
 "story.markseen.title" = "Mark as seen";
 "story.markseen.message" = "Send the read receipt for this story now?";
 "story.markseen.detail" = "Send the read receipt for this story now.";
@@ -446,7 +431,6 @@
 "menu.features" = "Features";
 "menu.about" = "About";
 "info.telegramGroup" = "Telegram Group";
-"welcome.telegramGroup" = "Join the Telegram group";
 "row.bgplay.title" = "Floating window & background audio";
 "row.bgplay.desc" = "Videos and Reels keep playing when you leave the app or lock the phone, and shrink into a floating window. Reopen the app to apply.";
 "info.credit" = "Remake of Facebook Plus";

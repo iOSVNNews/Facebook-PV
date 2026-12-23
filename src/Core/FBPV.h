@@ -142,7 +142,6 @@ extern NSString *const FBPKeyAutoClearCache;    // Sweep the caches on every lau
 extern NSString *const FBPKeyCacheSchedule;     // Sweep on a UTC schedule instead: "off", "12" or "24" hours
 extern NSString *const FBPKeyLanguage;          // In-tweak UI language ("" = English/Base, "fr", …)
 
-extern NSString *const FBPKeyIntroduced;        // Onboarding has been shown
 extern NSString *const FBPKeyLastNotifiedVersion; // Latest release the user was told about
 extern NSString *const FBPKeyResolvedGitHubOwner; // GitHub owner last found live (primary or mirror)
 extern NSString *const FBPKeyLastCacheSweep;    // When the caches were last swept, as a Unix time

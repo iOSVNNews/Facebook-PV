@@ -35,7 +35,6 @@ FacebookPV_FILES = \
 	src/UI/Sheet/FBPDetentPresentationController.m \
 	src/Settings/FBPSearchBar.m \
 	src/Settings/FBPSettingsController.m \
-	src/Features/Onboarding/FBPWelcomeController.m \
 	src/Features/AppIcons/FBPAppIconController.m \
 	src/Features/Language/FBPLanguageController.m \
 	src/Features/Language/FBPLanguagePackHooks.xm \
@@ -142,7 +141,6 @@ FBP_INCLUDE_DIRS = \
 	src/Features/Links \
 	src/Features/Notifications \
 	src/Features/OLED \
-	src/Features/Onboarding \
 	src/Features/Privacy \
 	src/Features/Reels \
 	src/Features/Stories \
