@@ -558,7 +558,7 @@
 "people.again" = "Scan Again";
 "people.first" = "Nothing read yet. The first scan keeps your friends list, the second can tell who is missing.";
 "people.last" = "Last scan: %@";
-"people.note" = "The mod opens Facebook's own lists of friends, followers and following and scrolls to the end. Results stay on this phone. Leave at least 15 minutes between scans, or Facebook may lock the lists for a while. With many followers it takes a few minutes; keep Facebook open meanwhile.";
+"people.note" = "The mod opens Facebook's own lists of friends, followers and following and scrolls to the end. Results stay on this phone. Leave at least 15 minutes between scans, or Facebook may lock the lists for a while. Keep Facebook open until it is done.";
 "people.friends.note" = "Facebook leaves friends out of the follow lists, so friends are taken to follow each other. The mod cannot tell which friend has unfollowed you.";
 "people.notback.title" = "Not Following Back";
 "people.notback.desc" = "You follow them, they do not follow you. Pages may be among them.";
@@ -599,3 +599,10 @@
 "notifydiag.background.never" = "On, not checked yet";
 "notifydiag.background.last" = "On, last checked %@";
 "notifydiag.background.detail" = "Facebook sends its notifications without their text. Whenever iOS lets Facebook run in the background, the mod loads the notifications list and shows what is new. iOS picks the moment, so it can be late. After you swipe Facebook away, iOS stops running it until you open it again.";
+"people.reading.mutual" = "Who follows you back";
+"people.reading.lookup" = "Checking each person you follow";
+"people.checked" = "Checked %ld of %ld people";
+"people.stay" = "Keep Facebook open until this is done.";
+"people.many" = "You have too many followers, and Facebook did not let the mod check who follows back";
+"people.fans.part" = "They follow you, you do not follow them. You have too many followers, so only the first %ld in the list were looked at.";
+"people.unsure" = "%ld people could not be checked and are in no group.";

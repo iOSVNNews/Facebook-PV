@@ -99,7 +99,12 @@ static NSString *day(NSDate *date) {
 - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; FBPStyleSettingsTable(self.tableView); [self.tableView reloadData]; }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)table { return _store.date ? 3 : 2; }
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return section == 1 ? 4 : 1; }
-- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { return section == 0 ? FBPL(@"people.note") : section == 1 ? FBPL(@"people.friends.note") : nil; }
+- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { 
+    if (section == 0) return FBPL(@"people.note");
+    if (section != 1) return nil;
+    NSString *note = FBPL(@"people.friends.note");
+    return _store.unsure ? [note stringByAppendingFormat:@"\n\n%@",[NSString stringWithFormat:FBPL(@"people.unsure"),(long)_store.unsure]] : note;
+}
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
     UITableViewCell *cell = rowIn(table);
     if (path.section == 0) {
@@ -113,6 +118,7 @@ static NSString *day(NSDate *date) {
     NSArray *people = [_store group:group[0]];
     cell.textLabel.text = FBPL(([NSString stringWithFormat:@"people.%@.title",group[0]]));
     cell.detailTextLabel.text = FBPL(([NSString stringWithFormat:@"people.%@.desc",group[0]]));
+    if ([group[0] isEqualToString:@"fans"] && _store.inPart) cell.detailTextLabel.text = [NSString stringWithFormat:FBPL(@"people.fans.part"),(long)[_store list:@"followers"].count];
     cell.imageView.image = [UIImage fbp_symbolNamed:group[1] size:24];
     UILabel *count = [UILabel new];
     count.text = people ? [NSString stringWithFormat:@"%lu",(unsigned long)people.count] : @"–";
@@ -137,7 +143,7 @@ static NSString *day(NSDate *date) {
     if (path.section == 1) {
         NSString *group = self.class.groups[path.row][0];
         NSArray *people = [_store group:group];
-        if (!people.count) { [FBPToastManager.shared showMessage:FBPL(people ? @"people.none" : [group isEqualToString:@"former"] ? @"people.former.wait" : @"people.first") success:people != nil]; return; }
+        if (!people.count) { [FBPToastManager.shared showMessage:FBPL(people ? @"people.none" : [group isEqualToString:@"former"] ? @"people.former.wait" : _store.inPart ? @"people.many" : @"people.first") success:people != nil]; return; }
         [self.navigationController pushViewController:[[FBPPeopleListController alloc] initWithPeople:people title:FBPL(([NSString stringWithFormat:@"people.%@.title",group])) note:FBPL(([NSString stringWithFormat:@"people.%@.desc",group]))] animated:YES];
         return;
     }

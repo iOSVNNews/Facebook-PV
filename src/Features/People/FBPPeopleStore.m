@@ -61,15 +61,36 @@ static NSSet<NSString *> *ids(NSArray<FBPPerson *> *people) {
     [self write];
     return YES;
 }
+- (void)followersInPart:(BOOL)part back:(NSArray<NSString *> *)back unsure:(NSArray<NSString *> *)unsure {
+    _all[@"part"] = @(part);
+    [_all removeObjectsForKeys:@[@"back",@"unsure",@"asked"]];
+    if (part && back) {
+        _all[@"back"] = back;
+        _all[@"unsure"] = unsure ?: @[];
+        _all[@"asked"] = ids([self list:@"following"]).allObjects;     // those followed since were not asked about
+    }
+    [self write];
+}
+- (BOOL)inPart { id part = _all[@"part"]; return [part isKindOfClass:NSNumber.class] && [part boolValue]; }
+- (NSUInteger)unsure { return self.inPart ? [self list:@"unsure"].count : 0; }
 - (NSArray<FBPPerson *> *)group:(NSString *)group {
     if ([group isEqualToString:@"former"]) return [self list:@"former"];
     NSArray<FBPPerson *> *followers = [self list:@"followers"], *following = [self list:@"following"];
     if (!followers || !following) return nil;
     NSSet *up = ids(followers), *down = ids(following), *friends = ids([self list:@"friends"]);
     BOOL fans = [group isEqualToString:@"fans"], mutual = [group isEqualToString:@"mutual"];
+    NSMutableSet *told = nil;                                          // nil: known of everybody
+    if (self.inPart && !fans) {
+        NSArray *back = [self list:@"back"];
+        if (!back) return nil;
+        up = [NSSet setWithArray:back];
+        told = [NSMutableSet setWithArray:[self list:@"asked"] ?: @[]];
+        [told minusSet:[NSSet setWithArray:[self list:@"unsure"] ?: @[]]];
+    }
     NSMutableArray *out = [NSMutableArray array];
     for (FBPPerson *p in fans ? followers : following) {
         NSString *who = p[@"id"];
+        if (told && ![told containsObject:who]) continue;
         BOOL other = [(fans ? down : up) containsObject:who];
         // Friends follow each other unless one of them said otherwise, and the lists leave them out.
         if (mutual ? other : (!other && ![friends containsObject:who])) [out addObject:p];

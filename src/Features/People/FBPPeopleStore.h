@@ -7,5 +7,10 @@ typedef NSDictionary<NSString *, id> FBPPerson;          // "id", "name", and "d
 // Friends are compared with the time before. NO: too many were missing at once, the old list stays.
 - (BOOL)keep:(NSArray<FBPPerson *> *)people as:(NSString *)kind;
 - (NSArray<FBPPerson *> *)group:(NSString *)group;      // "notback", "fans", "mutual", "former"; nil: not known yet
+// Too many followers to read: the list "followers" holds the first of them only, and of those the
+// user follows each was asked about. `back`: ids that follow back, nil when it could not be told.
+- (void)followersInPart:(BOOL)part back:(NSArray<NSString *> *)back unsure:(NSArray<NSString *> *)unsure;
+- (BOOL)inPart;
+- (NSUInteger)unsure;
 - (void)erase;
 @end

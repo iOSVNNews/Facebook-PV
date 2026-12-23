@@ -524,7 +524,7 @@
 "people.again" = "Quét lại";
 "people.first" = "Chưa quét lần nào. Lần đầu mod lưu danh sách bạn bè, từ lần thứ hai mới biết ai không còn.";
 "people.last" = "Lần quét gần nhất: %@";
-"people.note" = "Mod mở danh sách bạn bè, người theo dõi và đang theo dõi của chính Facebook rồi cuộn tới cuối. Kết quả chỉ nằm trong máy bạn. Nên cách nhau ít nhất 15 phút, quét dồn dập Facebook có thể tạm khoá danh sách. Có nhiều người theo dõi thì mất vài phút, giữ Facebook mở trong lúc đó.";
+"people.note" = "Mod mở danh sách bạn bè, người theo dõi và đang theo dõi của chính Facebook rồi cuộn tới cuối. Kết quả chỉ nằm trong máy bạn. Nên cách nhau ít nhất 15 phút, quét dồn dập Facebook có thể tạm khoá danh sách. Giữ Facebook mở tới khi quét xong.";
 "people.friends.note" = "Facebook không đưa bạn bè vào danh sách theo dõi, nên mod coi bạn bè là theo dõi nhau. Nếu một người bạn đã bỏ theo dõi thì mod không biết được.";
 "people.notback.title" = "Không theo dõi lại";
 "people.notback.desc" = "Bạn theo dõi họ, họ không theo dõi bạn. Có thể gồm cả Trang.";
@@ -565,3 +565,10 @@
 "notifydiag.background.never" = "Đang bật, chưa kiểm tra lần nào";
 "notifydiag.background.last" = "Đang bật, kiểm tra lần cuối %@";
 "notifydiag.background.detail" = "Thông báo của Facebook gửi về không kèm nội dung. Mỗi khi iOS cho Facebook chạy ở nền, mod tải danh sách thông báo rồi hiện những cái mới. iOS chọn thời điểm nên có thể trễ. Nếu bạn vuốt tắt Facebook, iOS ngừng cho app chạy nền tới khi bạn mở lại.";
+"people.reading.mutual" = "Ai theo dõi lại bạn";
+"people.reading.lookup" = "Kiểm tra từng người bạn theo dõi";
+"people.checked" = "Đã kiểm tra %ld trong %ld người";
+"people.stay" = "Giữ Facebook mở tới khi xong.";
+"people.many" = "Bạn có quá nhiều người theo dõi và Facebook không cho kiểm tra ai theo dõi lại";
+"people.fans.part" = "Họ theo dõi bạn, bạn chưa theo dõi họ. Bạn có quá nhiều người theo dõi nên chỉ xét %ld người đầu danh sách.";
+"people.unsure" = "%ld người chưa kiểm tra được nên không xếp vào mục nào.";

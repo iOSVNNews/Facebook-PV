@@ -46,6 +46,8 @@ void FBPBarLayout(UIView *bar);
 // Suspend expensive decoration and video during media transitions.
 BOOL FBPViewerActive(void);
 void FBPViewerVisibility(UIViewController *controller, BOOL visible);
+// A page of the mod's own that covers the screen: no glass is looked for and no film runs behind it.
+void FBPQuietScreen(UIViewController *controller, BOOL quiet);
 BOOL FBPVideoContrast(void);
 void FBPScreenChanged(UIViewController *controller);
 void FBPViewerClosed(void);

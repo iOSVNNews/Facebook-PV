@@ -158,6 +158,14 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
     [player pause]; // retain player, decoder, current frame and playback position
 }
 
+void FBPQuietScreen(UIViewController *vc, BOOL quiet) {
+    if (!quiet) { FBPViewerVisibility(vc,NO); return; }
+    if (!viewers) viewers = NSHashTable.weakObjectsHashTable;
+    [viewers addObject:vc];
+    objc_setAssociatedObject(vc,&viewerSinceKey,@(CACurrentMediaTime()),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [player pause];
+}
+
 @implementation FBPWallpaper {
     UIImageView *_poster;
     UIView *_shade;

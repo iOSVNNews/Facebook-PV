@@ -2,6 +2,12 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.41
+
+- **Quét tài khoản không còn đọc hết người theo dõi khi có quá nhiều.** Quá 300 người thì mod hỏi Facebook danh sách theo dõi lẫn nhau, rồi tra tên một vài người để kiểm chứng. Danh sách đó không đáng tin thì mod tra tên từng người bạn đang theo dõi.
+- **Bỏ lượt tải 100 người của 1.2.40:** Facebook từ chối, làm mất thêm một lần đọc.
+- **Màn quét có nền kín, chữ to hơn** và không còn nháy kính.
+
 ## Bản 1.2.40
 
 - **Quét tài khoản nhanh hơn khi có nhiều người theo dõi:** mỗi lượt tải 100 người thay vì 50, và danh sách "đang theo dõi" được đọc trước danh sách "người theo dõi". Nếu Facebook không trả lời lượt lớn, mod đọc lại theo cách cũ.
