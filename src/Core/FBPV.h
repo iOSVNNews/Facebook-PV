@@ -10,7 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 #ifdef DEBUG
 #define FBPLog(fmt, ...)                                                       \
     do {                                                                       \
-        NSLog(@"[Facebook PV] " fmt, ##__VA_ARGS__);                          \
+        NSLog(@"[Facebook VN] " fmt, ##__VA_ARGS__);                          \
         FBPTraceEmit([NSString stringWithFormat:(fmt), ##__VA_ARGS__]);         \
     } while (0)
 #else
@@ -66,8 +66,8 @@ extern NSString *const FBPKeyNoSearchHistory;   // Searches are not added to the
 extern NSString *const FBPKeyNoVisitHistory;    // Profiles, pages and groups opened from search are not added either
 extern NSString *const FBPKeyNoCommentEmojiBar; // Remove the quick reaction emoji bar above the comment composer
 extern NSString *const FBPKeyAllComments;       // Open a post's comments on All comments rather than Most relevant
-extern NSString *const FBPKeyBlockCalls;        // Facebook PV: calls ring in Messenger only, when it is installed
-extern NSString *const FBPKeyReelsAutoScroll;    // Facebook PV: auto-advance to the next reel
+extern NSString *const FBPKeyBlockCalls;        // Facebook VN: calls ring in Messenger only, when it is installed
+extern NSString *const FBPKeyReelsAutoScroll;    // Facebook VN: auto-advance to the next reel
 extern NSString *const FBPKeyNoReelsRecommended; // Remove the "Recommended" mid-card interstitial in Reels
 extern NSString *const FBPKeyNoReelsSearchBar;  // Remove the search suggestion bar under a reel's description
 extern NSString *const FBPKeyNoReelsCards;      // Remove the full-page cards wedged between reels

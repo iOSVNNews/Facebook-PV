@@ -74,7 +74,7 @@ static NSString *FBPBundleBesideCode(void) {
 @implementation UIImage (FBPV)
 
 + (UIImage *)fbp_imageNamed:(NSString *)name {
-    // Facebook PV: its own glyph set (SF Symbols) instead of the bundled one.
+    // Facebook VN: its own glyph set (SF Symbols) instead of the bundled one.
     static NSDictionary<NSString *, NSString *> *symbols;
     static dispatch_once_t symbolsOnce;
     dispatch_once(&symbolsOnce, ^{

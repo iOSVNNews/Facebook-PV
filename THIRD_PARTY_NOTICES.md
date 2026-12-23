@@ -1,7 +1,7 @@
 # 📜 Third-Party Notices
 
 Provenance and attributions for third-party ideas, code, and binaries used in
-Facebook PV. Planned work lives separately in the **[issues](../../issues)**.
+Facebook VN. Planned work lives separately in the **[issues](../../issues)**.
 
 - **Story & Reels Downloader:** Versions **v1.0 – v1.0.4** used the media download system from **[ttlongdl](https://github.com/ttlongdl)**'s GPLv3 fork (enhanced by **@SHAJON-404**), attributed as the license requires. From **v1.0.5** onward the download system (`src/Features/Downloads/`) is an entirely new implementation, written from scratch A-to-Z by **@SHAJON-404** (backup **@shajon-dev**), carrying over no third-party code.
 - **"Open in Facebook" Safari Extension:** The bundled Safari web extension (`OpenInFacebookSafariExtension/`, built from source into the IPA) is our own, independently written implementation — its own `NSExtension` host, manifest and link-routing scripts, with no third-party binary or source bundled. See `OpenInFacebookSafariExtension/README.md` for details.
@@ -14,4 +14,4 @@ This project is distributed under the **[GNU General Public License v3.0](LICENS
 
 ## Upstream attribution
 
-Facebook PV is a modified version of [the upstream source at version 1.1.3](https://github.com/iOSVNNews/Facebook-PV/tree/1c98963e81b7ad44c340acd0b15310ee590111aa) by S. SHAJON, licensed under GPL-3.0 (see LICENSE). Changes by iOSVN, December 2026, include Vietnamese localization, branding, packaging and user interface changes.
+Facebook VN is a modified version of [the upstream source at version 1.1.3](https://github.com/iOSVNNews/Facebook-PV/tree/1c98963e81b7ad44c340acd0b15310ee590111aa) by S. SHAJON, licensed under GPL-3.0 (see LICENSE). Changes by iOSVN, December 2026, include Vietnamese localization, branding, packaging and user interface changes.

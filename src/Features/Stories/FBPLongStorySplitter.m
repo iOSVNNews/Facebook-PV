@@ -1,4 +1,4 @@
-// Facebook PV: "long story" by splitting.
+// Facebook VN: "long story" by splitting.
 //
 // The story length cap lives in a C function inside FBSharedFramework
 // (FBInspirationStoriesMaxVideoDurationForVideoDuration, which reads a

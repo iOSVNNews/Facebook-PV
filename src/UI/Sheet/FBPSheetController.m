@@ -69,7 +69,7 @@ static UIColor *FBPSheetCardPressedColor(void) {
 
 /// Badge text colour.
 ///
-/// FBPTintColor() is #FF6A13 (Facebook PV orange); on light on the white card of
+/// FBPTintColor() is #FF6A13 (Facebook VN orange); on light on the white card of
 /// light appearance, where the badge stops being readable. Light therefore gets
 /// a darkened version of the same hue — still the tweak's blue, but legible.
 static UIColor *FBPSheetAccentColor(void) {

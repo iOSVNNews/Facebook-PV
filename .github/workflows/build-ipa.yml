@@ -1,6 +1,6 @@
-name: Build Facebook PV (.ipa)
+name: Build Facebook VN (.ipa)
 
-# Build a sideloadable Facebook PV IPA from a decrypted Facebook IPA you supply.
+# Build a sideloadable Facebook VN IPA from a decrypted Facebook IPA you supply.
 #
 # We ship no decrypted Facebook IPA (we cannot, for legal reasons), so you provide
 # a direct download URL to your own. The workflow builds the tweak from source
@@ -19,7 +19,7 @@ on:
 
       display_name:
         description: "App name on the home screen"
-        default: "Facebook PV"
+        default: "Facebook VN"
         required: false
         type: string
 
@@ -107,7 +107,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.meta.outputs.version }}-${{ github.run_number }}
-          name: Facebook PV v${{ steps.meta.outputs.version }}
+          name: Facebook VN v${{ steps.meta.outputs.version }}
           # Each file is uploaded as its own separate release asset.
           files: |
             packages/*.ipa

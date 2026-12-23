@@ -33,7 +33,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyNoAds            : @YES,
         // Off: which suggested posts are worth seeing is a matter of taste, so
         // the choice stays the user's rather than one the tweak makes for them.
-        FBPKeyNoRecs           : @YES,   // Facebook PV: suggested posts hidden by default
+        FBPKeyNoRecs           : @YES,   // Facebook VN: suggested posts hidden by default
         FBPKeyNoPYMK           : @YES,
         FBPKeyNoReels          : @YES,
         FBPKeyNoStories        : @YES,
@@ -79,7 +79,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyBackgroundPlay   : @NO,
         FBPKeyReelsCinema      : @NO,
         FBPKeyAnonymousStories : @YES,
-        FBPKeyNoAutoNext       : @NO,    // Facebook PV: stories advance on their own, as in the app
+        FBPKeyNoAutoNext       : @NO,    // Facebook VN: stories advance on their own, as in the app
         FBPKeyFeedLike         : @YES,
         FBPKeyOLED             : @NO,
         FBPKeyOLEDDividers     : @YES,
@@ -99,8 +99,8 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         // the video is brighter in the app than in the picture-in-picture
         // window, and leaving and re-entering the app swings the brightness
         // back and forth. Standard range keeps it steady.
-        FBPKeyDisableHDR       : @NO,    // Facebook PV: HDR video plays as Facebook ships it; tone-mapping to SDR read as lower quality
-        // Facebook PV: the tweak's own interface defaults to Vietnamese.
+        FBPKeyDisableHDR       : @NO,    // Facebook VN: HDR video plays as Facebook ships it; tone-mapping to SDR read as lower quality
+        // Facebook VN: the tweak's own interface defaults to Vietnamese.
         FBPKeyLanguage         : @"vi",
         FBPKeyAudioFocus       : @YES,
         FBPKeyLinksInSafari    : @YES,
@@ -114,7 +114,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyNotifNewestFirst : @YES,
         FBPKeyLogFeedUnits     : @YES,
         FBPKeyLogKeychain      : @YES,
-        // The Facebook PV repo is private: the public releases API cannot see
+        // The Facebook VN repo is private: the public releases API cannot see
         // it, so the launch check stays off unless switched on.
         FBPKeyNotifyUpdates    : @NO,
         // Off: sweeping on every launch makes a cold start of every start, and

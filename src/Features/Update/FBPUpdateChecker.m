@@ -10,7 +10,7 @@
 #define FBP_VERSION @"0.0.0"
 #endif
 
-// Facebook PV releases are published by iOSVNNews.
+// Facebook VN releases are published by iOSVNNews.
 static NSString *const kGitHubOwner = @"iOSVNNews";
 static NSString *const kRepoName    = @"Facebook-PV";
 

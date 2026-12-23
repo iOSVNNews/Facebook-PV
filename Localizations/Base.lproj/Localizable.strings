@@ -52,7 +52,7 @@
 "confirm.share.verb" = "Share";
 
 
-"download.appName" = "Facebook PV";
+"download.appName" = "Facebook VN";
 "download.convert.failed" = "Couldn’t convert this video for Photos.\n%@";
 "download.convert.unsupported" = "This iPhone can’t convert this quality. Try a different one.";
 "download.error.unknown" = "Unknown error";
@@ -146,7 +146,7 @@
 "info.bundleID" = "Bundle Identifier";
 "info.developer" = "Developer Name";
 "info.deviceName" = "Device";
-"info.fbPVVersion" = "Facebook PV Version";
+"info.fbPVVersion" = "Facebook VN Version";
 "info.fbVersion" = "Facebook Version";
 "info.github" = "GitHub";
 "info.osVersion" = "%@ Version";
@@ -156,7 +156,7 @@
 "logs.recordedlines" = "Recorded Lines";
 
 
-"nav.settings" = "Facebook PV Settings";
+"nav.settings" = "Facebook VN Settings";
 
 
 "notifydiag.bundleid.detail" = "A push is addressed to the app's bundle identifier, not to the certificate it was signed with. Facebook pushes to com.facebook.Facebook, so a build installed under an identifier of its own, to sit beside the real app, registers for an address Meta never sends to. Nothing arrives then, however well the rest of this page reads.";
@@ -374,7 +374,7 @@
 "row.suspend.title" = "Suspend App";
 
 
-"save.photos.denied" = "Facebook PV needs permission to add to Photos. Turn it on in Settings.";
+"save.photos.denied" = "Facebook VN needs permission to add to Photos. Turn it on in Settings.";
 
 
 "toast.cacheCleared" = "Cache cleared";

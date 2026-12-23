@@ -1,4 +1,4 @@
-// Facebook PV: auto-scroll Reels.
+// Facebook VN: auto-scroll Reels.
 //
 // Facebook 590 ships its own Reels auto-advance (the reel moves on after a set
 // number of loops, with a toggle in the reel's "…" menu), held shut by

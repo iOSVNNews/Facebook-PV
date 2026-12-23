@@ -1798,7 +1798,7 @@ static void FBPPlaceButton(UIButton *button, CGRect frame) {
     if (view != window) return NO;
 
     // A modal presented over the Reel (comment sheet, share sheet, the "..." menu,
-    // or Facebook PV settings) does not hide the sidebar in the view tree — it
+    // or Facebook VN settings) does not hide the sidebar in the view tree — it
     // just sits on top of it. Facebook hides its own like/comment/share controls
     // in that state, so the download button should hide too. Detect it: if the
     // window's top-most presented controller is a modal that does not contain the
@@ -1883,7 +1883,7 @@ static BOOL FBPSettingsIsPresented(UIWindow *window) {
     }
 
     // Production gate: both features OFF means no overlay at all. Also suppress
-    // the floating buttons while Facebook PV settings is presented over the
+    // the floating buttons while Facebook VN settings is presented over the
     // still-live Reels hierarchy (long-press tab case).
     if ((!downloaderEnabled && !hideEnabled && !pipEnabled) ||
         FBPSettingsIsPresented(window)) {

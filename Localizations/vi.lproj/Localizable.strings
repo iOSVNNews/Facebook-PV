@@ -42,7 +42,7 @@
 "confirm.share.message" = "Chia sẻ ngay bây giờ?";
 "confirm.share.title" = "Xác nhận chia sẻ";
 "confirm.share.verb" = "Chia sẻ";
-"download.appName" = "Facebook PV";
+"download.appName" = "Facebook VN";
 "download.convert.failed" = "Không thể chuyển đổi video này cho Ảnh.\n%@";
 "download.convert.unsupported" = "iPhone này không chuyển đổi được chất lượng này. Hãy chọn mức khác.";
 "download.error.unknown" = "Lỗi không xác định";
@@ -130,13 +130,13 @@
 "info.bundleID" = "Mã định danh gói";
 "info.developer" = "Nhà phát triển";
 "info.deviceName" = "Thiết bị";
-"info.fbPVVersion" = "Phiên bản Facebook PV";
+"info.fbPVVersion" = "Phiên bản Facebook VN";
 "info.fbVersion" = "Phiên bản Facebook";
 "info.github" = "GitHub";
 "info.osVersion" = "Phiên bản %@";
 "info.telegram" = "Kênh Telegram";
 "logs.recordedlines" = "Số dòng đã ghi";
-"nav.settings" = "Cài đặt Facebook PV";
+"nav.settings" = "Cài đặt Facebook VN";
 "notifydiag.bridge" = "Cầu nối phiên";
 "notifydiag.bridge.absent" = "Không có trong tiện ích";
 "notifydiag.bridge.detail" = "Tiện ích không đọc phiên từ nhóm ứng dụng của Facebook; tệp nhị phân của nó thậm chí không hề nhắc tên nhóm đó. Nó đọc phiên từ keychain, và nhóm keychain là thứ duy nhất sống sót qua việc ký lại: tiền tố nhóm phát triển bị viết lại, còn tên thì giữ nguyên. Vì vậy thứ một bản dựng đã ký lại cần là một thư viện nhỏ nằm trong tiện ích, chỉ cho nó nhóm mà chữ ký này thực sự nhận được. Thư viện đó được đặt vào tiện ích khi dựng, và đây chính là thứ được kiểm tra.";
@@ -236,7 +236,7 @@
 "row.cacheschedule.desc" = "Đến hạn thì lần mở app kế tiếp sẽ tự dọn.";
 "row.cacheschedule.off" = "Tắt";
 "row.cacheschedule.title" = "Tự dọn bộ nhớ sau";
-"row.checkupdate.desc" = "Kiểm tra Facebook PV đã có bản cập nhật chưa.";
+"row.checkupdate.desc" = "Kiểm tra Facebook VN đã có bản cập nhật chưa.";
 "row.checkupdate.title" = "Tìm bản mới";
 "row.clearcache.title" = "Dọn bộ nhớ ngay";
 "row.confirmcomment.desc" = "Hiện hộp xác nhận trước khi gửi bình luận.";
@@ -343,7 +343,7 @@
 "row.reset.title" = "Khôi phục cài đặt gốc";
 "row.suspend.desc" = "Tắt hẳn app, mở lại để áp dụng thay đổi.";
 "row.suspend.title" = "Đóng Facebook";
-"save.photos.denied" = "Facebook PV cần quyền để thêm vào Ảnh. Hãy bật trong Cài đặt.";
+"save.photos.denied" = "Facebook VN cần quyền để thêm vào Ảnh. Hãy bật trong Cài đặt.";
 "search.empty" = "Không có gì khớp.";
 "search.placeholder" = "Tìm trong cài đặt";
 "toast.cacheCleared" = "Đã xóa bộ nhớ đệm";

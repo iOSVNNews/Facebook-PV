@@ -31,7 +31,7 @@
 #import <objc/runtime.h>
 #import <Security/Security.h>
 
-static UIView *FBPBrandHeaderView(CGFloat width); // Facebook PV brand header, defined below
+static UIView *FBPBrandHeaderView(CGFloat width); // Facebook VN brand header, defined below
 static UIView *FBPDetailHeroView(CGFloat width, NSString *icon, NSString *title, NSString *summary);
 extern void FBPLongStoryPresentPicker(UIViewController *presenter); // FBPLongStorySplitter.m
 #import <Photos/Photos.h>
@@ -86,7 +86,7 @@ static NSString *const kActionAppIcon     = @"appIcon";
 static NSString *const kActionWall = @"wallpaper";
 static NSString *const kActionFaces = @"faces";
 static NSString *const kActionFonts       = @"fonts";
-static NSString *const kActionLongStory   = @"longStory"; // Facebook PV
+static NSString *const kActionLongStory   = @"longStory"; // Facebook VN
 static NSString *const kActionReset       = @"reset";
 static NSString *const kActionSuspend     = @"suspend";
 static NSString *const kActionLanguage    = @"language";
@@ -161,9 +161,9 @@ static UIImage *FBPSettingsIcon(NSString *name) {
         selected.backgroundColor = [FBPTintColor() colorWithAlphaComponent:0.10];
         self.selectedBackgroundView = selected;
 
-        // Facebook PV (M7C10 style): an orange glyph on a soft orange tile.
+        // Facebook VN (M7C10 style): an orange glyph on a soft orange tile.
         _iconTile = [[UIView alloc] init];
-        // Facebook PV: a solid orange disc with a white glyph.
+        // Facebook VN: a solid orange disc with a white glyph.
         _iconTile.backgroundColor = FBPTintColor();
         _iconTile.layer.cornerRadius = 16;
         _iconTile.layer.cornerCurve = kCACornerCurveContinuous;
@@ -484,7 +484,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
     self.navigationController.navigationBar.tintColor = FBPTintColor();
     FBPStyleSettingsBar(self.navigationController.navigationBar);
 
-    // Facebook PV: brand header on the top-level page only.
+    // Facebook VN: brand header on the top-level page only.
     if (self.navigationController.viewControllers.firstObject == self ||
         !self.navigationController) {
         self.tableView.tableHeaderView = FBPBrandHeaderView(self.tableView.bounds.size.width);
@@ -617,7 +617,7 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
                                             weight:UIImageSymbolWeightSemibold];
         if (status) cell.iconView.image = status;
     }
-    // Facebook PV: white glyph on the orange disc; a status glyph keeps its own
+    // Facebook VN: white glyph on the orange disc; a status glyph keeps its own
     // colour on a soft disc of that colour instead.
     cell.iconView.tintColor = iconTint ?: UIColor.whiteColor;
     cell.iconTile.backgroundColor = iconTint ? [iconTint colorWithAlphaComponent:0.18] : FBPTintColor();
@@ -789,7 +789,7 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
     [FBPPrefs.shared commit];
 
     // Rows this switch gates have to redraw now, not on the next time the page
-    // is opened: turning Facebook PV off has to grey the unlock-method row
+    // is opened: turning Facebook VN off has to grey the unlock-method row
     // while the user is looking at it.
     if (FBPRowGatesOtherRows(key)) [self.tableView reloadData];
 }
@@ -1251,7 +1251,7 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = _category[kRowTitle];
-    // Facebook PV: every page opens on its own hero instead of a bare list.
+    // Facebook VN: every page opens on its own hero instead of a bare list.
     self.navigationItem.title = @"";
     self.tableView.tableHeaderView =
         FBPDetailHeroView(self.tableView.bounds.size.width, _category[kRowIcon],
@@ -1469,7 +1469,7 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
 
 @end
 
-#pragma mark - Facebook PV category grid
+#pragma mark - Facebook VN category grid
 
 static NSString *const kTypeGrid = @"pvgrid";
 static NSString *const kGridCellIdentifier = @"FBPCategoryGridCell";
@@ -1641,7 +1641,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
     NSArray<NSArray<NSDictionary *> *> *_sections;  // menu sections of rows
     NSString *_query;                               // live search text, empty when idle
     FBPSearchBar *_search;                          // floats over the list, not inside it
-    NSArray<NSString *> *_sectionTitles;            // Facebook PV group headers (root only)
+    NSArray<NSString *> *_sectionTitles;            // Facebook VN group headers (root only)
     BOOL _gridAnimated;                             // entrance plays once per presentation
 }
 
@@ -1778,7 +1778,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
 
     _sectionTitles = @[FBPL(@"menu.quick"), FBPL(@"menu.features"), FBPL(@"menu.about"), @""];
     _sections = @[
-        // Facebook PV: the switches people reach for most, right on the front page.
+        // Facebook VN: the switches people reach for most, right on the front page.
         @[
             FBPSwitchRow(FBPKeyNoAds, FBPL(@"row.noads.title"), nil, @"nosign"),
             FBPSwitchRow(FBPKeyNoRecs, FBPL(@"row.norecs.title"), nil, @"sparkles.rectangle.stack"),
@@ -1793,7 +1793,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
         @[
             FBPInfoRow(FBPL(@"info.developer"), @"iOSVN", @"people", nil),
             FBPInfoRow(FBPL(@"info.telegramGroup"), @"@ioscrackvn", @"telegram", @"https://t.me/ioscrackvn"),
-            // Credit: Facebook PV is a remake of S. SHAJON's Facebook Plus (GPLv3).
+            // Credit: Facebook VN is a remake of S. SHAJON's Facebook Plus (GPLv3).
             FBPInfoRow(FBPL(@"info.credit"), @"S. SHAJON", @"github", @"https://github.com/shajon-dev/Facebook-Plus"),
             FBPInfoRow(FBPL(@"info.fbPVVersion"), pvVersion, @"logo", nil),
             FBPInfoRow(FBPL(@"info.fbVersion"), fbVersion, @"facebook", nil),
@@ -1844,7 +1844,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
     return cell;
 }
 
-// Facebook PV: a small title over each group on the front page.
+// Facebook VN: a small title over each group on the front page.
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
     NSString *title = section < (NSInteger)_sectionTitles.count ? _sectionTitles[section] : nil;
     if (title.length) return 36;
@@ -1913,7 +1913,7 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
 
 #pragma mark - Public entry
 
-#pragma mark - Facebook PV brand header
+#pragma mark - Facebook VN brand header
 
 /// Logo, name and "Made in Vietnam" line, in the M7C10 / iOSVN palette.
 static UIView *FBPBrandHeaderView(CGFloat width) {
@@ -1931,7 +1931,7 @@ static UIView *FBPBrandHeaderView(CGFloat width) {
 
     UILabel *name = [[UILabel alloc] init];
     name.translatesAutoresizingMaskIntoConstraints = NO;
-    name.text = @"Facebook PV";
+    name.text = @"Facebook VN";
     name.font = FBPFont(24, UIFontWeightBold);
     name.textColor = UIColor.whiteColor;
     [header addSubview:name];
@@ -1994,7 +1994,7 @@ static UIView *FBPBrandHeaderView(CGFloat width) {
 @end
 
 
-/// Facebook PV: the hero at the top of each settings page — a large orange
+/// Facebook VN: the hero at the top of each settings page — a large orange
 /// disc, the page name in big type and one line on what lives there.
 static UIView *FBPDetailHeroView(CGFloat width, NSString *icon, NSString *title, NSString *summary) {
     if (width <= 0) width = UIScreen.mainScreen.bounds.size.width;

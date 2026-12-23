@@ -24,7 +24,7 @@ static NSURL *whole(void) {
     NSURL *caches = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
     return [caches URLByAppendingPathComponent:@"facebook-pv-screens.txt"];
 }
-static NSString *heading(void) { return [NSString stringWithFormat:@"Facebook PV %@\n",FBP_VERSION]; }
+static NSString *heading(void) { return [NSString stringWithFormat:@"Facebook VN %@\n",FBP_VERSION]; }
 NSString *FBPScreensText(void) {
     NSString *all = [NSString stringWithFormat:@"%@\n\n=== Cấu trúc màn hình: tên khung, cỡ, màu. Không có chữ hay ảnh ===\n%@",FBPLagText(),text ?: @""];
     text = [heading() mutableCopy];
@@ -277,11 +277,11 @@ static void watchTurns(void) {
         if (took > .033) over33++;
         if (took > .1) {
             over100++;
-            if (told < 80) { told++; FBPTraceLine(@"lag: khựng %.0f ms ở %@, phần của Facebook PV %.0f ms%@",took * 1000,current,ownInTurn * 1000,now - lastMove < .3 ? @", đang cuộn" : @""); }
+            if (told < 80) { told++; FBPTraceLine(@"lag: khựng %.0f ms ở %@, phần của Facebook VN %.0f ms%@",took * 1000,current,ownInTurn * 1000,now - lastMove < .3 ? @", đang cuộn" : @""); }
         }
         ownInTurn = 0;
         if (now - since < 60) return;
-        if (over16 > 5) FBPTraceLine(@"lag: 1 phút · bận %.1f s, Facebook PV %.2f s · quá 16 ms %d lần, 33 ms %d lần, 100 ms %d lần · %@",busy,ownTotal,over16,over33,over100,current);
+        if (over16 > 5) FBPTraceLine(@"lag: 1 phút · bận %.1f s, Facebook VN %.2f s · quá 16 ms %d lần, 33 ms %d lần, 100 ms %d lần · %@",busy,ownTotal,over16,over33,over100,current);
         since = now; busy = ownTotal = 0; over16 = over33 = over100 = 0;
     });
     CFRunLoopAddObserver(CFRunLoopGetMain(),wake,kCFRunLoopCommonModes);

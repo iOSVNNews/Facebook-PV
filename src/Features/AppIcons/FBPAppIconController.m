@@ -245,7 +245,7 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
 
 /// "fbpv_neon_glow" -> "Neon Glow".
 - (NSString *)displayNameForIcon:(NSString *)name {
-    if ([name isEqualToString:@"fbpv_Facebook-PV"]) return @"Facebook PV";
+    if ([name isEqualToString:@"fbpv_Facebook-PV"]) return @"Facebook VN";
     NSString *base = [name substringFromIndex:@"fbpv_".length];
     base = [base stringByReplacingOccurrencesOfString:@"_" withString:@" "];
     base = [base stringByReplacingOccurrencesOfString:@"-" withString:@" "];

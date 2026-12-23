@@ -436,7 +436,7 @@ FBPDownloadMergeDashLadder(id item,
     // BaseURL. Dropping the progressive pair for a ladder that turned out empty
     // would leave nothing to download at all, so this is the last place the old
     // behaviour is handed back intact.
-    // Facebook PV: one line per ladder in the in-app log (Settings → Logs →
+    // Facebook VN: one line per ladder in the in-app log (Settings → Logs →
     // Export), so a capped download can be explained without a Mac Console.
     {
         NSMutableArray<NSString *> *rungs = [NSMutableArray array];

@@ -98,7 +98,7 @@ static void tally(const Stack *s, BOOL whileMoving) {
         if (i == 1 && s->count > 2 && s->pc[1] == s->pc[2]) continue;
         Spot spot = spotAt(s->pc[i]);
         if (!spot.app) continue;
-        who = spot.ours ? @"Facebook PV" : [NSString stringWithUTF8String:spot.image] ?: @"?"; where = named(spot);
+        who = spot.ours ? @"Facebook VN" : [NSString stringWithUTF8String:spot.image] ?: @"?"; where = named(spot);
         break;
     }
     NSString *leaf = named(spotAt(s->pc[0]));
@@ -125,7 +125,7 @@ NSString *FBPLagText(void) {
     [owners removeAllObjects]; [spots removeAllObjects]; [leaves removeAllObjects]; samples = moving = 0;
     os_unfair_lock_unlock(&lock);
     if (!all) return @"";
-    return [NSString stringWithFormat:@"\n\n=== Mã nào chiếm luồng chính: %lu mẫu lúc app bận, %lu mẫu khi đang cuộn ===\nCủa ai:\n%@Đoạn mã của Facebook PV:\n%@Đoạn mã đứng tên nhiều nhất:\n%@Việc đang làm lúc đó:\n%@",
+    return [NSString stringWithFormat:@"\n\n=== Mã nào chiếm luồng chính: %lu mẫu lúc app bận, %lu mẫu khi đang cuộn ===\nCủa ai:\n%@Đoạn mã của Facebook VN:\n%@Đoạn mã đứng tên nhiều nhất:\n%@Việc đang làm lúc đó:\n%@",
         (unsigned long)all,(unsigned long)slid,most(a,16,nil),most(b,60,@"FacebookPV"),most(b,60,nil),most(c,60,nil)];
 }
 

@@ -809,7 +809,7 @@ static void FBPStoryCaptureCurrentVideo(id controller, id mediaView) {
     });
 }
 
-/// Facebook PV: the shown URL is sized for the screen. Look for the original
+/// Facebook VN: the shown URL is sized for the screen. Look for the original
 /// rendition the model carries (Facebook 590 exposes -imageOriginal) on the
 /// media view, the controller and the models they hold. Read-only, guarded
 /// getters; nil means "keep the shown URL".

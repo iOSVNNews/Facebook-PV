@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Facebook PV build driver. Self-contained: it builds every packaging scheme
+# Facebook VN build driver. Self-contained: it builds every packaging scheme
 # with theos, injects the rootless build into a decrypted Facebook IPA with cyan
 # (custom icons, the keychain patch, the Safari web extensions and the NSE
 # session bridge), and signs + installs the result over USB or SSH. The only
@@ -207,7 +207,7 @@ class IconPlist:
             alternates = icons.setdefault("CFBundleAlternateIcons", {})
             for base, files in custom.items():
                 alternates[base] = {"CFBundleIconFiles": files, "UIPrerenderedIcon": False}
-            # Facebook PV: our own home-screen icon. APP_ICON=0 keeps Facebook's.
+            # Facebook VN: our own home-screen icon. APP_ICON=0 keeps Facebook's.
             if os.environ.get("APP_ICON", "1") != "0" and self.primary_icon_files():
                 files = ["FBPVIcon60x60"] if key == "CFBundleIcons" else ["FBPVIcon60x60", "FBPVIcon76x76", "FBPVIcon83.5x83.5"]
                 icons["CFBundlePrimaryIcon"] = {"CFBundleIconFiles": files,
@@ -712,7 +712,7 @@ class IpaInjector:
         # extension(s).
         inject = [str(rootless_deb)]
         inject += [str(logo) for logo in logos]
-        # Facebook PV primary icon PNGs, named in the merged CFBundlePrimaryIcon.
+        # Facebook VN primary icon PNGs, named in the merged CFBundlePrimaryIcon.
         if os.environ.get("APP_ICON", "1") != "0":
             inject += IconPlist(self.paths).primary_icon_files()
         inject += [str(appex) for appex in plugins]
@@ -734,8 +734,8 @@ class IpaInjector:
             cmd += ["-l", str(icon_merge)]
         if bundle_id:
             cmd += ["-b", bundle_id]
-        # Facebook PV: the app's home-screen name. DISPLAY_NAME="" keeps Facebook's.
-        display_name = os.environ.get("DISPLAY_NAME", "Facebook PV")
+        # Facebook VN: the app's home-screen name. DISPLAY_NAME="" keeps Facebook's.
+        display_name = os.environ.get("DISPLAY_NAME", "Facebook VN")
         if display_name:
             cmd += ["-n", display_name]
         cmd += ["--overwrite", "-uwsgq"]
@@ -1175,13 +1175,13 @@ class SSHInstaller:
                 Log.info("Active tweak files:")
                 print(out)
             else:
-                Log.warn("No Facebook PV files found under MobileSubstrate — the install may not have taken.")
+                Log.warn("No Facebook VN files found under MobileSubstrate — the install may not have taken.")
 
             if not self.no_restart:
                 Log.section()
                 Log.info("Restarting Facebook")
                 self._ssh("killall -9 Facebook 2>/dev/null")
-                Log.info("Facebook restarted — Facebook PV is active.")
+                Log.info("Facebook restarted — Facebook VN is active.")
             return 0
         finally:
             self._stop_iproxy()
@@ -1194,7 +1194,7 @@ class FacebookPV:
 
     def usage(self):
         version = self.control.version
-        print("Facebook PV Build Script")
+        print("Facebook VN Build Script")
         print("Usage: build.py [OPTIONS]")
         Log.blank()
         print("Options:")

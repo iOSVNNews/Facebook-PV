@@ -1,5 +1,5 @@
 // Left side menu ("bookmarks"): hides the rows the user has switched off, and
-// adds the tweak's own "Facebook PV" row above the menu's first row.
+// adds the tweak's own "Facebook VN" row above the menu's first row.
 //
 // Facebook ships the menu in two renderings and a launch gets one or the other:
 // a Bloks panel (BKCollectionView, BKBloksCollectionCell_SyncUpdates) or a
@@ -31,7 +31,7 @@
 
 #import <objc/runtime.h>
 
-#pragma mark - Facebook PV row
+#pragma mark - Facebook VN row
 
 // A menu row is a rounded card inset from the row's edges, holding a 24x24
 // glyph and the label beside it. Measured off the row Facebook draws directly
@@ -84,7 +84,7 @@ static const NSInteger kFBPSidebarFollowIdleFrames = 2;
     _leadingInset = kFBPSidebarDefaultInset;
     self.backgroundColor = UIColor.clearColor;
     // A product name, so not run through the string catalog.
-    self.accessibilityLabel = @"Facebook PV";
+    self.accessibilityLabel = @"Facebook VN";
     self.accessibilityTraits = UIAccessibilityTraitButton;
     self.isAccessibilityElement = YES;
 
@@ -109,7 +109,7 @@ static const NSInteger kFBPSidebarFollowIdleFrames = 2;
     [self addSubview:_glyph];
 
     _label = [[UILabel alloc] initWithFrame:CGRectZero];
-    _label.text = @"Facebook PV";
+    _label.text = @"Facebook VN";
     _label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
     // Facebook's own primary label colour, dynamic so it follows the theme.
     _label.textColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {

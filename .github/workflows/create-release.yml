@@ -120,7 +120,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --draft \
-            --title "Facebook PV $tag" \
+            --title "Facebook VN $tag" \
             --generate-notes
           echo "Draft release $tag created from ${GITHUB_SHA} with $(ls dist | wc -l | tr -d ' ') asset(s)."
           echo "Review and publish it here: ${{ github.server_url }}/${{ github.repository }}/releases"

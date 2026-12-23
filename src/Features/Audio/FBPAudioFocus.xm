@@ -54,7 +54,7 @@ static BOOL FBPNoActiveCall(void) {
 
 static BOOL gHeldFocus = NO; // a deliberate tap let Facebook take exclusive playback
 
-// Facebook PV: an in-app call (the usual case on a re-signed build, which gets no
+// Facebook VN: an in-app call (the usual case on a re-signed build, which gets no
 // VoIP push and so no CallKit call) is invisible to CXCallObserver. Any request
 // for a microphone category or a chat mode latches "call in progress": while it
 // holds, and for a while after, nothing here touches the session.

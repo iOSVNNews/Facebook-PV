@@ -86,7 +86,7 @@ static BOOL FBPIsProtectedPath(NSString *path) {
 /// Scratch this tweak owns, so the temporary-directory sweep cannot take a
 /// download or a log export out from under its own feature.
 static BOOL FBPIsOurScratch(NSString *name) {
-    return [name hasPrefix:@"FBP"] || [name hasPrefix:@"Facebook-PV-"];
+    return [name hasPrefix:@"FBP"] || [name hasPrefix:@"Facebook-PV-"] || [name hasPrefix:@"Facebook-VN-"];
 }
 
 #pragma mark - Measuring, staging and deleting

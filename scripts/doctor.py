@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Facebook PV doctor — find bugs in the repository's tracked sources.
+"""Facebook VN doctor — find bugs in the repository's tracked sources.
 
     doctor.py                    every check
     doctor.py --only compile     one or more checks by name

@@ -27,7 +27,7 @@ static const float kScaleMin = 1.0f;
 static const float kScaleMax = 3.0f;
 
 // A short sample shown under each font name, in that same font.
-static NSString *FBPFontSampleText(void) { return @"Facebook PV — AaBbGg 0123"; }
+static NSString *FBPFontSampleText(void) { return @"Facebook VN — AaBbGg 0123"; }
 
 #pragma mark - Font row cell
 

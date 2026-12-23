@@ -4,7 +4,7 @@ name: No .ipa in published releases
 # asset. An injected IPA contains Facebook's own application, which is not ours
 # to distribute, and publishing one is what gets these repositories taken down.
 #
-# Draft releases are deliberately left alone. The Build Facebook PV (.ipa)
+# Draft releases are deliberately left alone. The Build Facebook VN (.ipa)
 # workflow writes its output to a draft release on whoever's fork ran it, which
 # only that person can see; that is how someone gets their own build back. This
 # guard exists for the step after it, the one nobody should ever take.

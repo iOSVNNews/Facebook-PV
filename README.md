@@ -1,12 +1,16 @@
-# Facebook PV
+# Facebook VN
 
 Bản Facebook thuần Việt cho iOS (Facebook 591.0.0): chặn quảng cáo, tải video/ảnh/Reels/tin
 chất lượng cao, xem tin ẩn danh, ẩn Meta AI, gợi ý và Reels khỏi bảng tin, chế độ tối OLED,
 xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội dung thật trên bản cài ngoài…
 
 - Giao diện cài đặt: **Tiếng Việt** (mặc định) và English.
-- Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
+- Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook VN** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
+
+## Bản 1.2.26
+
+- **Đổi tên app thành Facebook VN.** Cài đè lên bản cũ, giữ nguyên đăng nhập và cài đặt.
 
 ## Bản 1.2.25
 
@@ -38,7 +42,7 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 
 - **Nền xám của nút, ô và nhãn** được đổi ngay trong bảng màu gốc của Facebook, nên hết ở mọi màn hình: các ô ở màn viết bài, "Tiếp", "Tạo", nút mũi tên trong menu.
 - **Bớt lag:** video nền được nén nhẹ một lần (tối đa 720p, 30 hình/giây), dừng lại trong lúc cuộn; màu chỉ tính một lần; hàng mới hiện ra được làm kính dần, không dồn vào một khung hình.
-- **Cài đặt Facebook PV** có hình nền động và Liquid Glass bo góc đúng.
+- **Cài đặt Facebook VN** có hình nền động và Liquid Glass bo góc đúng.
 - **Chữ trên đầu:** chọn một màu, nhiều màu chuyển dần, màu chạy lan dần, mỗi chữ một màu, cầu vồng, hoặc tự chọn màu. Tên đã đổi hiện ngay khi mở app.
 - **Xuất nhật ký** có thêm cấu trúc từng màn hình (tên khung, cỡ, màu, có kính hay chưa) và những lúc app bị khựng. Không ghi chữ hay ảnh.
 
@@ -86,7 +90,7 @@ Phần Reels, bảng tin và chặn theo dõi lấy từ [Facebook Plus 1.1.4](h
 
 ## Bản 1.2.14
 
-- **Không lưu lịch sử:** hai công tắc mới trong **Facebook PV → Hệ thống**: không lưu lịch sử tìm kiếm, không lưu trang đã xem. Máy chủ Facebook vẫn biết trang nào vừa được tải, mod không chặn được phần đó.
+- **Không lưu lịch sử:** hai công tắc mới trong **Facebook VN → Hệ thống**: không lưu lịch sử tìm kiếm, không lưu trang đã xem. Máy chủ Facebook vẫn biết trang nào vừa được tải, mod không chặn được phần đó.
 - **Nhẹ hơn:** bộ theo dõi Reels trước đây dò cả ứng dụng ba lần mỗi khung hình, kể cả khi đang ở bảng tin. Giờ không còn dò, và gần như nghỉ khi không xem Reels. Nút và hàng đã có kính ít bị xét lại hơn.
 - **Đủ kính hơn:** nhãn và ô ở màn viết bài, "Tiếp", "Xem thêm", "Đăng xuất", ô tìm kiếm, thẻ "Những người bạn có thể biết".
 - **Menu ☰:** không còn hai lớp kính lồng nhau dưới "Cũng từ Meta", hàng không chạy xuyên qua đồng hồ.
@@ -94,7 +98,7 @@ Phần Reels, bảng tin và chặn theo dõi lấy từ [Facebook Plus 1.1.4](h
 ## Bản 1.2.13
 
 - **Nút trên Reels** (ẩn giao diện, tải, hình trong hình) là đĩa kính tròn, biểu tượng nằm giữa. Nút kính ở mọi nơi khác cũng bo góc đúng.
-- **Thêm kính** ở đầu bảng tin, màn "Bài viết mới", "Xem thêm", "Cũng từ Meta" và hàng Facebook PV trong menu.
+- **Thêm kính** ở đầu bảng tin, màn "Bài viết mới", "Xem thêm", "Cũng từ Meta" và hàng Facebook VN trong menu.
 - **Sửa lệch** ở menu ☰: kính không còn cắt qua biểu tượng, không còn hai lớp chồng nhau.
 
 ## Bản 1.2.12
@@ -103,11 +107,11 @@ Phần Reels, bảng tin và chặn theo dõi lấy từ [Facebook Plus 1.1.4](h
 - **Cuộn nhẹ hơn:** mỗi loại ô chỉ được xét tên một lần, các hàng đã có kính được kiểm lại từng ít một.
 - Chữ mô tả trong cài đặt lớn hơn.
 
-Kính và hình nền bật trong **Facebook PV → Màu sắc & chữ → Hình nền & Liquid Glass**, cần iOS 26 trở lên để có kính của hệ thống.
+Kính và hình nền bật trong **Facebook VN → Màu sắc & chữ → Hình nền & Liquid Glass**, cần iOS 26 trở lên để có kính của hệ thống.
 
 ## Biệt danh công khai
 
-Trong **Facebook PV → Quảng cáo & Bảng tin**, bật **Biệt danh công khai**. Chạm đồng thời hai ngón tay vào nhãn ẩn danh của bài viết hoặc bình luận. Tính năng chỉ đọc lại biệt danh hoặc số đã hiện ngay trong nhãn tiếng Việt hoặc tiếng Anh. Nếu nhãn chỉ ghi “Thành viên ẩn danh”, không có tên nào khác để hiển thị. Không tra cứu danh tính, lưu lịch sử hay gửi dữ liệu đi. Một số bố cục vẽ chữ trực tiếp có thể không hỗ trợ thao tác này.
+Trong **Facebook VN → Quảng cáo & Bảng tin**, bật **Biệt danh công khai**. Chạm đồng thời hai ngón tay vào nhãn ẩn danh của bài viết hoặc bình luận. Tính năng chỉ đọc lại biệt danh hoặc số đã hiện ngay trong nhãn tiếng Việt hoặc tiếng Anh. Nếu nhãn chỉ ghi “Thành viên ẩn danh”, không có tên nào khác để hiển thị. Không tra cứu danh tính, lưu lịch sử hay gửi dữ liệu đi. Một số bố cục vẽ chữ trực tiếp có thể không hỗ trợ thao tác này.
 
 ## Build
 
@@ -117,7 +121,7 @@ Trên Linux/macOS có Theos:
 python3 build.py --rootless --ipa     # cần test/com.facebook.Facebook.ipa (IPA đã giải mã, sạch)
 ```
 
-Hoặc GitHub Actions → **Build Facebook PV (.ipa)** với link IPA Facebook đã giải mã.
+Hoặc GitHub Actions → **Build Facebook VN (.ipa)** với link IPA Facebook đã giải mã.
 
 ## Giấy phép
 

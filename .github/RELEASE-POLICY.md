@@ -2,7 +2,7 @@
 
 **No published release may carry an `.ipa` file. Ever.**
 
-Draft releases are a different thing and are fine. The **Build Facebook PV
+Draft releases are a different thing and are fine. The **Build Facebook VN
 (.ipa)** workflow writes its output to a draft release on whoever's fork ran it,
 and a draft is visible only to that person. That is how someone gets their own
 build back, from their own copy of Facebook. The line is publishing.
@@ -52,7 +52,7 @@ rely on it: the asset exists publicly until the run finishes.
 ## If you are publishing a release
 
 Upload the `.deb` files and the bridge dylib. Point sideloaders at
-**Actions → Build Facebook PV (.ipa)**, which gives them a draft release on
+**Actions → Build Facebook VN (.ipa)**, which gives them a draft release on
 their own fork, built from their own copy. Do not paste a link to an IPA hosted
 elsewhere either; the objection is to distributing the application, not to the
 hosting.

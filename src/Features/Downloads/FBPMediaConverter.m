@@ -185,7 +185,7 @@ typedef struct {
     double defaultBPP;
 } FBPConvertRatePolicy;
 
-// Facebook PV: a re-encode is a second generation of loss on top of Meta's own,
+// Facebook VN: a re-encode is a second generation of loss on top of Meta's own,
 // and the old 3x / 0.012 bpp floor put a 1080p30 file at ~0.75 Mbit/s of H.264,
 // which reads as "compressed" on a phone screen. The floors below keep 1080p30
 // at >= 3.7 Mbit/s (H.264) / 2.5 Mbit/s (HEVC) whatever the source claims.
