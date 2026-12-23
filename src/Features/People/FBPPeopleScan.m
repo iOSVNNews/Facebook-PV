@@ -145,7 +145,8 @@ static const NSUInteger kEnough = 300;                                 // follow
     NSArray<FBPPerson *> *_known, *_queue;                             // sure followers to try the search on; who to look up
     NSUInteger _try, _next, _until, _silent;
     BOOL _searchWorks;
-    CFTimeInterval _heard;
+    CFTimeInterval _heard, _pushed;
+    NSMutableSet<NSString *> *_again;
     CFTimeInterval _told;
     UIViewController *_page;
     UILabel *_title, *_count;
@@ -298,6 +299,14 @@ static UIScrollView *longest(UIView *v, int depth) {
         [list setContentOffset:CGPointMake(list.contentOffset.x,MIN(end,list.contentOffset.y + .85 * page)) animated:NO];
         if (now - _grew < 25) return;
     }
+    // The first ten may fit the screen. A list that cannot be scrolled is never told that its end is
+    // near, and stops there: a small push is what a finger would do.
+    if (list && n && now - _grew > 1 && now - _pushed > 1.2) {
+        _pushed = now;
+        CGPoint at = list.contentOffset;
+        [list setContentOffset:CGPointMake(at.x,at.y + 24) animated:NO];
+        dispatch_async(dispatch_get_main_queue(),^{ [list setContentOffset:at animated:NO]; });
+    }
     if (now - _grew < (n ? 8 : 20)) return;
     [self next:n of:of];
 }
@@ -310,6 +319,12 @@ static UIScrollView *longest(UIView *v, int depth) {
     BOOL whole = of > 0 ? n >= .85 * of : n > 0 || (of == 0 && ![kind isEqualToString:@"friends"]);
     if (_part) whole = YES;
     FBPTraceLine(@"people: %@ %lu of %ld, %.0f s%@",kind,(unsigned long)n,(long)of,CACurrentMediaTime() - _opened,_part ? @", there are more than can be read" : whole ? @"" : @", stopped short");
+    if (!whole && ![_again containsObject:kind]) {                    // the second time it usually goes on
+        if (!_again) _again = [NSMutableSet set];
+        [_again addObject:kind];
+        [self open];
+        return;
+    }
     if (whole) { if ([_store keep:people as:kind]) _whole++; else _odd = YES; }
     if (whole && [kind isEqualToString:@"followers"]) [_store followersInPart:_part back:nil unsure:nil];
     if (_part && [_store list:@"following"].count) [_kinds addObject:@"mutual"];

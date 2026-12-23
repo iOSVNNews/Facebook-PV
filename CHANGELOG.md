@@ -2,6 +2,12 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.43
+
+- **Dấu tích và tên nhiều màu trên trang cá nhân hết chập chờn:** Facebook viết lại tên nhiều lần, giờ dấu tích đứng yên và đi theo tên.
+- **Tim kim cương vẽ lại:** dựng 3D có khúc xạ ánh sáng.
+- **Quét bạn bè không còn dừng ở 10 người,** nếu vẫn dừng sớm thì tự đọc lại một lần.
+
 ## Bản 1.2.42
 
 - **Bộ cảm xúc bạn chọn hiện cả ở tin (story):** hàng nút dưới tin, hình nhỏ ở danh sách người xem và các hình bay lên khi bấm.

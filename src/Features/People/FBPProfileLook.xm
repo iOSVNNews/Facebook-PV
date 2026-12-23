@@ -58,16 +58,39 @@ static UIColor *shaded(NSArray<UIColor *> *colours, CGSize size) {
     UIImage *image = [[[UIGraphicsImageRenderer alloc] initWithSize:size] imageWithActions:^(UIGraphicsImageRendererContext *context) { [paint renderInContext:context.CGContext]; }];
     return [UIColor colorWithPatternImage:image];
 }
+static char wishKey, lastNameKey;
+static __weak UIViewController *shown;           // the own profile that is on screen
+static UIImage *sealPicture(CGFloat side) {
+    UIColor *ink = FBPInkAccent() ?: UIColor.systemBlueColor;
+    UIImageSymbolConfiguration *size = [UIImageSymbolConfiguration configurationWithPointSize:side];
+    UIImage *symbol = [[UIImage systemImageNamed:@"checkmark.seal.fill" withConfiguration:size] imageWithTintColor:ink renderingMode:UIImageRenderingModeAlwaysOriginal];
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side,side)] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+        CGFloat k = MIN(side / MAX(1,symbol.size.width),side / MAX(1,symbol.size.height));
+        CGSize s = CGSizeMake(symbol.size.width * k,symbol.size.height * k);
+        [symbol drawInRect:CGRectMake((side - s.width) / 2,(side - s.height) / 2,s.width,s.height)];
+    }];
+}
+// Facebook writes the name again many times a minute. What stands over it is kept and moved along;
+// it used to be taken off and put back half a second later, which was seen as flicker.
 static void dressName(UIView *name) {
-    if (objc_getAssociatedObject(name,&coveredKey)) return;
     BOOL seal = FBPEnabled(FBPKeyOwnSeal), colour = FBPEnabled(FBPKeyOwnColour);
     if (!seal && !colour) return;
     NSAttributedString *text = wordsOf(name);
-    UIFont *font = fontOf(text) ?: [UIFont boldSystemFontOfSize:22];
     CGSize size = name.bounds.size;
+    UIFont *font = fontOf(text) ?: [UIFont boldSystemFontOfSize:22];
+    NSString *wish = [NSString stringWithFormat:@"%@|%.1f|%.1fx%.1f|%ld",text.string,font.pointSize,size.width,size.height,(long)name.traitCollection.userInterfaceStyle];
+    UIView *old = objc_getAssociatedObject(name,&coveredKey);
+    if (old && [objc_getAssociatedObject(old,&wishKey) isEqual:wish]) {
+        if (old.superview != name.superview) [name.superview addSubview:old];
+        if (!CGRectEqualToRect(old.frame,name.frame)) old.frame = name.frame;
+        if (colour && name.alpha > .02) name.alpha = .011;
+        return;
+    }
     UIView *ours = [[UIView alloc] initWithFrame:name.frame];
     ours.userInteractionEnabled = NO;
     ours.accessibilityElementsHidden = YES;
+    ours.tag = 6;
+    objc_setAssociatedObject(ours,&wishKey,wish,OBJC_ASSOCIATION_COPY_NONATOMIC);
     CGFloat wide = MIN(size.width,ceil([text boundingRectWithSize:CGSizeMake(CGFLOAT_MAX,size.height) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.width));
     if (colour) {
         NSMutableAttributedString *dyed = [text mutableCopy];
@@ -79,14 +102,16 @@ static void dressName(UIView *name) {
     }
     if (seal && size.height < 1.9 * font.lineHeight) {          // over two lines there is no place after it
         CGFloat side = MIN(24,round(font.pointSize * .95));
-        UIImageView *mark = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"checkmark.seal.fill"]];
-        mark.tintColor = FBPInkAccent() ?: UIColor.systemBlueColor;
-        mark.contentMode = UIViewContentModeScaleAspectFit;
         CGFloat start = wide < size.width - 2 ? (size.width - wide) / 2 + wide : size.width;       // centred in a wider box, or a box of its own size
+        // A bare layer: an image view of this size is taken for a button's sign by the glass and dyed.
+        CALayer *mark = [CALayer layer];
+        mark.contents = (id)sealPicture(side).CGImage;
+        mark.contentsScale = UIScreen.mainScreen.scale;
         mark.frame = CGRectMake(start + 4,(size.height - side) / 2,side,side);
-        [ours addSubview:mark];
+        [ours.layer addSublayer:mark];
     }
     [name.superview addSubview:ours];
+    [old removeFromSuperview];
     cover(name,ours,colour);
     FBPTraceFire("profile.own.nameDressed");
 }
@@ -156,18 +181,27 @@ static void dress(UIViewController *vc) {
     NSMutableArray<UIView *> *all = [NSMutableArray array];
     texts(root,0,&left,all);
     UIView *name = nil;
+    // Once the name is known it is looked for by its words: scrolled away, the next heading is the largest writing left.
+    NSString *known = objc_getAssociatedObject(vc,&lastNameKey);
     CGFloat largest = 19;
     CGRect screen = root.window.bounds;
     for (UIView *v in all) {
         // The name is the largest writing on the page, in the upper part of what scrolls.
         CGRect box = [v convertRect:v.bounds toView:nil];
         CGFloat size = fontOf(wordsOf(v)).pointSize ?: (box.size.height < 40 ? .78 * box.size.height : 0);
+        if (known && ![wordsOf(v).string isEqualToString:known]) continue;
         if (size > largest && wordsOf(v).length < 80 && box.size.height < 80 && CGRectIntersectsRect(box,screen)) { largest = size; name = v; }
     }
+    if (name && !known) objc_setAssociatedObject(vc,&lastNameKey,wordsOf(name).string,OBJC_ASSOCIATION_COPY_NONATOMIC);
+    NSString *said = known ?: wordsOf(name).string;
     [UIView performWithoutAnimation:^{
         // What moved, or left, gives its place back.
         for (UIView *v in covered.allObjects) {
             UIView *ours = objc_getAssociatedObject(v,&coveredKey);
+            if (ours.tag == 6) {                  // over the name: it follows, and goes only with the name itself
+                if (!v.window || v.hidden || (v != name && ![wordsOf(v).string isEqualToString:said ?: @""])) uncover(v);
+                continue;
+            }
             if (!v.window || !ours.superview || (ours.superview == v.superview && ours.tag != 5 && [ours isMemberOfClass:UIView.class] && !CGRectEqualToRect(ours.frame,v.frame))) uncover(v);
         }
         if (name) dressName(name);
@@ -179,12 +213,18 @@ static void dress(UIViewController *vc) {
 
 %hook FoATextKitView
 - (void)setFoAContext:(id)context {
-    // The same view is handed other words: whatever stood over the old ones goes at once.
-    if (objc_getAssociatedObject(self,&coveredKey)) {
-        UIView *ours = objc_getAssociatedObject(self,&coveredKey);
-        for (UIView *v in covered.allObjects) if (objc_getAssociatedObject(v,&coveredKey) == ours) uncover(v);
-    }
+    UIView *ours = objc_getAssociatedObject(self,&coveredKey);
+    if (!ours) { %orig; return; }
+    NSString *before = [wordsOf((UIView *)self).string copy];
     %orig;
+    // The same words again, as most of the time: what stands over them stays.
+    if ([wordsOf((UIView *)self).string isEqualToString:before ?: @""]) return;
+    // Handed other words: whatever stood over the old ones goes at once, and is drawn anew without waiting.
+    for (UIView *v in covered.allObjects) if (objc_getAssociatedObject(v,&coveredKey) == ours) uncover(v);
+    static BOOL soon;
+    if (soon) return;
+    soon = YES;
+    dispatch_async(dispatch_get_main_queue(),^{ soon = NO; UIViewController *vc = shown; if (vc.viewIfLoaded.window && wanted()) dress(vc); });
 }
 %end
 
@@ -194,6 +234,8 @@ static void dress(UIViewController *vc) {
     Ivar own = class_getInstanceVariable(object_getClass(self),"_isViewingSelf");
     if (!own || !*((BOOL *)((char *)(__bridge void *)self + ivar_getOffset(own)))) return;
     static char tickKey;
+    shown = (UIViewController *)self;
+    objc_setAssociatedObject(self,&lastNameKey,nil,OBJC_ASSOCIATION_COPY_NONATOMIC);
     [(NSTimer *)objc_getAssociatedObject(self,&tickKey) invalidate];
     __weak UIViewController *weak = (UIViewController *)self;
     NSTimer *tick = [NSTimer scheduledTimerWithTimeInterval:.5 repeats:YES block:^(NSTimer *timer) {
