@@ -1,5 +1,8 @@
 # Facebook VN
 
+> **Phát triển từ (fork) [Facebook Plus](https://github.com/shajon-dev/Facebook-Plus) của S. SHAJON**, giấy phép GPLv3.
+> iOSVN Việt hoá, chỉnh sửa và viết thêm tính năng. Cảm ơn tác giả gốc. Ghi công đầy đủ ở [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 Bản Facebook thuần Việt cho iOS (Facebook 591.0.0): chặn quảng cáo, tải video/ảnh/Reels/tin
 chất lượng cao, xem tin ẩn danh, ẩn Meta AI, gợi ý và Reels khỏi bảng tin, chế độ tối OLED,
 xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội dung thật trên bản cài ngoài…
@@ -7,6 +10,38 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Giao diện cài đặt: **Tiếng Việt** (mặc định) và English.
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook VN** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
+
+## Tính năng
+
+**Giao diện**
+- Hình nền ảnh hoặc video động, Liquid Glass cho nút, thẻ, menu, thanh trên và thanh dưới (kính cần iOS 26 trở lên).
+- Màu nhấn tự hợp với hình nền hoặc tự chọn.
+- Đổi chữ "facebook" trên đầu thành tên riêng: một màu, nhiều màu, màu chạy lan, mỗi chữ một màu.
+- 10 bộ biểu tượng cảm xúc có chuyển động, hoặc dùng hình riêng (cả GIF). Chỉ hiện trên máy bạn.
+- Nền đen tuyền, đổi icon app, đổi phông chữ, tắt sáng chói HDR.
+
+**Bảng tin**
+- Chặn quảng cáo, bài gợi ý, quảng bá Threads, bài tạo bằng AI, khảo sát, gợi ý kết bạn, nhóm và trang.
+- Nhớ chỗ đang xem, không tự tải lại, bỏ bài đã lướt qua, mở sẵn mọi bình luận.
+
+**Reels**
+- Tự lướt sang video kế, cửa sổ nổi và nghe khi khoá máy, tràn màn hình.
+- Bỏ thẻ đề xuất, thẻ chen giữa, gợi ý tìm kiếm, nút Theo dõi.
+
+**Tin**
+- Xem tin không để lại dấu, dừng ở cuối mỗi tin, cắt video dài thành từng đoạn 60 giây để đăng.
+
+**Lưu về máy**
+- Tải Reels, tin, video, ảnh; chọn độ phân giải trước khi tải.
+
+**Riêng tư**
+- Không lưu lịch sử tìm kiếm và trang đã xem, bớt theo dõi ngầm, không báo Reels đã xem.
+
+**Chống bấm nhầm**
+- Hỏi lại trước khi thả tim, bình luận, chia sẻ, đăng bài, kết bạn, theo dõi.
+
+**Khác**
+- Xem toàn bộ thông báo, mới nhất lên đầu; chỉ đổ chuông ở Messenger; không cắt nhạc đang nghe; mở link bằng Safari; dọn bộ nhớ đệm.
 
 ## Bản 1.2.26
 
