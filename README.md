@@ -19,8 +19,10 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.39
+## Mới nhất: 1.2.40
 
+- **Quét tài khoản nhanh hơn khi có nhiều người theo dõi:** mỗi lượt tải 100 người thay vì 50, và danh sách "đang theo dõi" được đọc trước danh sách "người theo dõi". Nếu Facebook không trả lời lượt lớn, mod đọc lại theo cách cũ.
+- **Log ghi tiến độ quét** và không còn báo "khựng" nhầm lúc app nằm ở nền.
 - **Biểu tượng ứng dụng "Mặc định" trả đúng hình xanh của Facebook.** Trước đây bấm vào lại ra hình cam của Facebook VN. Hình cam giờ là ô "Facebook VN" riêng.
 - **Hết văng app khi quét tài khoản.** Trang danh sách của Facebook cần một bộ ghi sự kiện mà mod trước đây để trống, nên lần nào quét cũng văng. Nếu Facebook còn báo lỗi lúc mở trang, mod dừng quét và báo lại.
 - **Thông báo khi Facebook ở nền không cần chờ thông báo đẩy.** Mỗi lần iOS cho Facebook chạy nền, mod tải danh sách thông báo và hiện những cái mới kể từ lúc bạn rời app. Nhiều quá thì hiện 5 cái mới nhất và một dòng đếm số còn lại. iOS chọn thời điểm nên có thể trễ, và vuốt tắt app thì ngừng.

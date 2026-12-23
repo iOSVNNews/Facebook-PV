@@ -2,6 +2,11 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.40
+
+- **Quét tài khoản nhanh hơn khi có nhiều người theo dõi:** mỗi lượt tải 100 người thay vì 50, và danh sách "đang theo dõi" được đọc trước danh sách "người theo dõi". Nếu Facebook không trả lời lượt lớn, mod đọc lại theo cách cũ.
+- **Log ghi tiến độ quét** và không còn báo "khựng" nhầm lúc app nằm ở nền.
+
 ## Bản 1.2.39
 
 - **Biểu tượng ứng dụng "Mặc định" trả đúng hình xanh của Facebook.** Trước đây bấm vào lại ra hình cam của Facebook VN. Hình cam giờ là ô "Facebook VN" riêng.

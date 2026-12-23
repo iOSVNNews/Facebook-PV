@@ -431,6 +431,8 @@ static void watchTurns(void) {
         double now = CACurrentMediaTime(), took = woke > 0 && away < woke ? now - woke : 0;     // iOS stopped the app meanwhile
         woke = 0;
         if (took > 20) took = 0;            // the phone was asleep: iOS closes an app that is busy that long
+        // In the background iOS holds the app still in the middle of a turn, and nobody is looking.
+        if (took > .1 && UIApplication.sharedApplication.applicationState == UIApplicationStateBackground) took = 0;
         busy += took;
         if (took > .016) over16++;
         if (took > .033) over33++;

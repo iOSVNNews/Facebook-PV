@@ -668,7 +668,20 @@ static void fbpNotifyConsiderRowsRetrying(id syncManager, NSString *source, BOOL
 
 	for (id row in rows) {
 		id notification = fbpNotifyNotificationForRow(row);
-		if (!notification) { unreadable++; continue; }
+		if (!notification) {
+			unreadable++;
+			// Headings and suggestions are rows too. The class tells them from a missed one.
+			NSString *cls = NSStringFromClass([row class]);
+			id content = fbpNotifySend(row, @selector(rowContent));
+			if (content) cls = [NSString stringWithFormat:@"%@ > %@", cls, NSStringFromClass([content class])];
+			static NSMutableSet<NSString *> *told;
+			if (!told) told = [NSMutableSet set];
+			if (told.count < 12 && ![told containsObject:cls]) {
+				[told addObject:cls];
+				FBPDiag(@"notify", @"list: row without a notification, %@", cls);
+			}
+			continue;
+		}
 
 		id sent = fbpNotifySend(notification, @selector(notifSentTime));
 		if ([sent isKindOfClass:NSDate.class]) {

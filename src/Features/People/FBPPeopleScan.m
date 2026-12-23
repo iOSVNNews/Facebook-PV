@@ -92,7 +92,8 @@ static BOOL load(void) {
     void (^_done)(NSString *, BOOL);
     NSArray<NSString *> *_kinds;
     NSUInteger _at, _whole;
-    BOOL _odd, _over;
+    BOOL _odd, _over, _small;
+    CFTimeInterval _told;
     UIViewController *_page;
     UILabel *_title, *_count;
     UIProgressView *_bar;
@@ -102,7 +103,7 @@ static BOOL load(void) {
     CGFloat _tall;
 }
 - (instancetype)initWithStore:(FBPPeopleStore *)store account:(NSString *)account session:(id)session done:(void (^)(NSString *, BOOL))done {
-    if ((self = [super init])) { _store = store; _account = account; _session = session; _done = [done copy]; _kinds = @[@"friends",@"followers",@"following"]; }
+    if ((self = [super init])) { _store = store; _account = account; _session = session; _done = [done copy]; _kinds = @[@"friends",@"following",@"followers"]; }
     return self;
 }
 - (void)viewDidLoad {
@@ -165,7 +166,7 @@ static BOOL load(void) {
     _count.text = FBPL(@"people.opening");
     _bar.progress = 0;
     @synchronized (gate()) { found = [NSMutableDictionary dictionary]; order = [NSMutableArray array]; total = -1; }
-    _had = 0; _tall = 0; _opened = _grew = CACurrentMediaTime();
+    _had = 0; _tall = 0; _opened = _grew = _told = CACurrentMediaTime();
     Class cls = NSClassFromString(@"FBProfileFriendListViewController");
     SEL init = NSSelectorFromString(@"initWithSession:targetID:helper:profileEngagementEventsLogger:");
     id helper = [self helper:kind], logger = [self logger];
@@ -177,6 +178,10 @@ static BOOL load(void) {
             FBPTraceLine(@"people: no page for %@, helper=%d logger=%d session=%d account=%d",kind,helper != nil,logger != nil,_session != nil,_account.length > 0);
             _page = nil; [self finish:FBPL(@"people.fail.version")]; return;
         }
+        // Facebook asks for fifty at a time, one request after another. Thousands of followers took
+        // over four minutes that way. If the larger page is not answered, the list is read again as Facebook would.
+        SEL size = NSSelectorFromString(@"setSequentialPageSize:");
+        if (!_small && [_page respondsToSelector:size]) ((void (*)(id,SEL,NSUInteger))objc_msgSend)(_page,size,100);
         [self addChildViewController:_page];
         _page.view.frame = self.view.bounds;
         _page.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -203,6 +208,7 @@ static UIScrollView *longest(UIView *v, int depth) {
     CFTimeInterval now = CACurrentMediaTime();
     NSUInteger n; NSInteger of;
     @synchronized (gate()) { n = found.count; of = total; }
+    if (now - _told > 30) { _told = now; FBPTraceLine(@"people: %@ %lu of %ld so far, %.0f s",_kinds[_at],(unsigned long)n,(long)of,now - _opened); }
     UIScrollView *list = longest(_page.view,0);
     CGFloat tall = list.contentSize.height;
     if (n != _had || fabs(tall - _tall) > 1) { _grew = now; _had = n; _tall = tall; }
@@ -227,11 +233,17 @@ static UIScrollView *longest(UIView *v, int depth) {
     // Facebook's own number counts accounts that are switched off, which the list leaves out.
     BOOL whole = of > 0 ? n >= .85 * of : n > 0 || (of == 0 && ![kind isEqualToString:@"friends"]);
     FBPTraceLine(@"people: %@ %lu of %ld, %.0f s%@",kind,(unsigned long)n,(long)of,CACurrentMediaTime() - _opened,whole ? @"" : @", stopped short");
+    if (!whole && !_small) { _small = YES; [self open]; return; }
     if (whole) { if ([_store keep:people as:kind]) _whole++; else _odd = YES; }
     if (++_at < _kinds.count) { [self open]; return; }
     [self finish:_odd ? FBPL(@"people.odd") : _whole == _kinds.count ? FBPL(@"people.done") : _whole ? FBPL(@"people.partly") : FBPL(@"people.fail.list")];
 }
-- (void)stop { [self finish:FBPL(@"people.stopped")]; }
+- (void)stop {
+    NSUInteger n; NSInteger of;
+    @synchronized (gate()) { n = found.count; of = total; }
+    if (_at < _kinds.count) FBPTraceLine(@"people: stopped by hand at %@, %lu of %ld, %.0f s",_kinds[_at],(unsigned long)n,(long)of,CACurrentMediaTime() - _opened);
+    [self finish:FBPL(@"people.stopped")];
+}
 - (void)finish:(NSString *)report {
     if (_over) return;
     _over = YES;

@@ -558,7 +558,7 @@
 "people.again" = "Scan Again";
 "people.first" = "Nothing read yet. The first scan keeps your friends list, the second can tell who is missing.";
 "people.last" = "Last scan: %@";
-"people.note" = "The mod opens Facebook's own lists of friends, followers and following and scrolls to the end. Results stay on this phone. Leave at least 15 minutes between scans, or Facebook may lock the lists for a while.";
+"people.note" = "The mod opens Facebook's own lists of friends, followers and following and scrolls to the end. Results stay on this phone. Leave at least 15 minutes between scans, or Facebook may lock the lists for a while. With many followers it takes a few minutes; keep Facebook open meanwhile.";
 "people.friends.note" = "Facebook leaves friends out of the follow lists, so friends are taken to follow each other. The mod cannot tell which friend has unfollowed you.";
 "people.notback.title" = "Not Following Back";
 "people.notback.desc" = "You follow them, they do not follow you. Pages may be among them.";
@@ -583,8 +583,8 @@
 "people.count" = "%ld people read";
 "people.countof" = "%ld of %ld people read";
 "people.reading.friends" = "1/3 · Friends";
-"people.reading.followers" = "2/3 · Followers";
-"people.reading.following" = "3/3 · Following";
+"people.reading.followers" = "3/3 · Followers";
+"people.reading.following" = "2/3 · Following";
 "people.done" = "Scan finished";
 "people.partly" = "Finished in part, a list that stopped short was left as it was";
 "people.odd" = "Many friends were missing at once, so the old list stays. Scan again later, if it says the same it is accepted";
