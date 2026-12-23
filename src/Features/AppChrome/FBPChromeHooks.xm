@@ -767,15 +767,16 @@ static void FBPWatchTitle(void) {
 %end
 
 static NSInteger FBPReactionKey(id reaction) { return ((NSInteger (*)(id,SEL))objc_msgSend)(reaction,NSSelectorFromString(@"key")); }
+static NSString *FBPReactionName(id reaction) { return [reaction respondsToSelector:NSSelectorFromString(@"apiName")] ? ((id (*)(id,SEL))objc_msgSend)(reaction,NSSelectorFromString(@"apiName")) : nil; }
 // Where every count under a post and a comment takes its faces from, one picture for each size.
 %group FBPFacePictures
 %hook FBLocalFeedbackReaction
-- (id)faceImage16 { return FBPFacesWrapped(FBPReactionKey(self),16) ?: %orig; }
-- (id)stackedFaceImage16 { return FBPFacesWrapped(FBPReactionKey(self),16) ?: %orig; }
-- (id)faceImage20 { return FBPFacesWrapped(FBPReactionKey(self),20) ?: %orig; }
-- (id)stackedFaceImage20 { return FBPFacesWrapped(FBPReactionKey(self),20) ?: %orig; }
-- (id)faceImage24 { return FBPFacesWrapped(FBPReactionKey(self),24) ?: %orig; }
-- (id)faceImage28 { return FBPFacesWrapped(FBPReactionKey(self),28) ?: %orig; }
+- (id)faceImage16 { return FBPFacesWrapped(FBPReactionKey(self),FBPReactionName(self),16) ?: %orig; }
+- (id)stackedFaceImage16 { return FBPFacesWrapped(FBPReactionKey(self),FBPReactionName(self),16) ?: %orig; }
+- (id)faceImage20 { return FBPFacesWrapped(FBPReactionKey(self),FBPReactionName(self),20) ?: %orig; }
+- (id)stackedFaceImage20 { return FBPFacesWrapped(FBPReactionKey(self),FBPReactionName(self),20) ?: %orig; }
+- (id)faceImage24 { return FBPFacesWrapped(FBPReactionKey(self),FBPReactionName(self),24) ?: %orig; }
+- (id)faceImage28 { return FBPFacesWrapped(FBPReactionKey(self),FBPReactionName(self),28) ?: %orig; }
 %end
 %end
 

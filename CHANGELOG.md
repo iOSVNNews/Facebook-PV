@@ -2,6 +2,10 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.37
+
+- **Hết cảnh hai nút like giống nhau ở hàng đếm.** Hình thứ nhất là "thích đặc biệt" (trả phí) của người khác, trước đây mod để nguyên nên trông trùng với nút like của bạn. Giờ nó có viền vàng và ngôi sao.
+
 ## Bản 1.2.36
 
 - **Nút Thích đổi sang biểu tượng của bạn ngay lúc bấm.** Trước đây Facebook chạy hiệu ứng của nó khoảng một giây rồi hình của mod mới hiện. Giờ hình của mod đứng ở đó từ đầu, hình cũ bị giấu cho tới khi Facebook đổi xong.

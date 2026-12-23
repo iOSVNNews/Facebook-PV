@@ -14,7 +14,7 @@ void FBPOwnFacesReplace(NSDictionary<NSString *,NSData *> *faces);
 void FBPFacesReady(void);                    // once, as the app starts
 // The set's picture for a reaction by Facebook's number of it, in what Facebook hands such pictures
 // round in; nil for its own. Asked on any thread.
-id FBPFacesWrapped(NSInteger key, CGFloat side);
+id FBPFacesWrapped(NSInteger key, NSString *called, CGFloat side);      // called: Facebook's own word for it
 void FBPFacesLikeGoing(id sender);           // a tap on a like button is handed on to Facebook
 void FBPFacesLikeTapped(UIView *control);    // follows it frame by frame for a moment
 void FBPFacesLikeButton(UIView *control);    // the filled thumb of a post that is liked

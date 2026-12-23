@@ -347,6 +347,25 @@ static NSCache<NSString *,id> *smallKept(void) {
     return kept;
 }
 static void drawFace(NSString *set, NSString *face, CGRect box);
+// The paid like somebody else gave. Beside the set's own like, Facebook's drawing of it was taken
+// for the same one shown twice: it is that like with a rim of gold and a star.
+static void goldRim(CGFloat side) {
+    UIColor *gold = [UIColor colorWithRed:1 green:.78 blue:.2 alpha:1];
+    CGFloat line = MAX(1.2,side * .085);
+    UIBezierPath *rim = [UIBezierPath bezierPathWithOvalInRect:CGRectInset(CGRectMake(0,0,side,side),line / 2,line / 2)];
+    rim.lineWidth = line;
+    [gold setStroke]; [rim stroke];
+    CGPoint at = CGPointMake(side * .8,side * .2);
+    UIBezierPath *star = [UIBezierPath bezierPath];
+    for (int i = 0; i < 8; i++) {
+        CGFloat far = side * (i % 2 ? .085 : .235), turn = i * M_PI / 4 - M_PI / 2;
+        CGPoint p = CGPointMake(at.x + far * cos(turn),at.y + far * sin(turn));
+        i ? [star addLineToPoint:p] : [star moveToPoint:p];
+    }
+    [star closePath];
+    [UIColor.whiteColor setFill]; [star fill];
+    [[UIColor colorWithRed:.8 green:.5 blue:0 alpha:1] setStroke]; star.lineWidth = MAX(.5,side * .03); [star stroke];
+}
 static UIImage *smallFace(NSString *face, CGFloat side) {
     NSString *set = chosen();
     if (!set) return nil;
@@ -356,18 +375,28 @@ static UIImage *smallFace(NSString *face, CGFloat side) {
     UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat new];
     format.scale = 3; format.opaque = NO;
     image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side,side) format:format] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
-        drawFace(set,face,CGRectMake(-side * .05,-side * .05,side * 1.1,side * 1.1));     // the drawing leaves room round the disc
+        BOOL special = [face isEqual:@"super"];
+        drawFace(set,special ? @"like" : face,CGRectMake(-side * .05,-side * .05,side * 1.1,side * 1.1));     // the drawing leaves room round the disc
+        if (special) goldRim(side);
     }];
     image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
     if (image) [smallKept() setObject:image forKey:name];
     return image;
 }
-id FBPFacesWrapped(NSInteger key, CGFloat side) {
+id FBPFacesWrapped(NSInteger key, NSString *called, CGFloat side) {
     NSString *set = chosen();
     if (!set) return nil;
     NSString *face = nil;
     for (int i = 0; i < kFaces; i++) if (faces[i].key == key) face = faces[i].name;
-    if (!face) return nil;                            // a paid one stays as Facebook drew it
+    if (!face) {
+        if ([called isKindOfClass:NSString.class] && [called rangeOfString:@"super" options:NSCaseInsensitiveSearch].location != NSNotFound) face = @"super";
+        static NSMutableSet *told; static dispatch_once_t once;
+        dispatch_once(&once,^{ told = [NSMutableSet set]; });
+        @synchronized (told) {
+            if (told.count < 12 && ![told containsObject:@(key)]) { [told addObject:@(key)]; FBPTraceLine(@"cảm xúc ngoài bộ: số %ld, %@%@",(long)key,called,face ? @", vẽ viền vàng" : @""); }
+        }
+        if (!face) return nil;                        // drawn as Facebook has it
+    }
     NSString *name = [NSString stringWithFormat:@"w_%@_%@_%.0f",set,face,side];
     id wrapped = [smallKept() objectForKey:name];
     if (wrapped) return wrapped;
