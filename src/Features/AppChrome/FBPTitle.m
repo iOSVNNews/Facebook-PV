@@ -32,7 +32,14 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
     return @[base,turned(base,38,dark),turned(base,-34,dark)];
 }
 
+// The word moves on top of a bar of glass. At the full rate of the screen everything under it was
+// drawn anew a hundred and twenty times a second, and the feed scrolled badly. Twenty-odd will do.
+static void slowly(CAAnimation *a) { if (@available(iOS 15.0, *)) a.preferredFrameRateRange = CAFrameRateRangeMake(10,30,24); }
+static NSHashTable<FBPTitleView *> *shown;
+
 @implementation FBPTitleView {
+    CGFloat _wide;
+    CALayer *_glow;                                                    // pictures of the light round the word, one for a colour
     UILabel *_label;
     CAGradientLayer *_paint, *_sheen;
     UILabel *_stencil;                                                 // the word again, for the glint to run in
@@ -51,7 +58,11 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
         _paint = [CAGradientLayer layer];
         _paint.startPoint = CGPointMake(0,.5);
         _paint.endPoint = CGPointMake(1,.5);
+        _glow = [CALayer layer];
+        [self.layer addSublayer:_glow];
         [self.layer addSublayer:_paint];
+        if (!shown) shown = NSHashTable.weakObjectsHashTable;
+        [shown addObject:self];
         [self addSubview:_label];
         _stencil = [UILabel new];
         _stencil.adjustsFontSizeToFitWidth = YES;
@@ -66,7 +77,7 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
     }
     return self;
 }
-- (CGFloat)wide { return ceil([_label sizeThatFits:CGSizeMake(CGFLOAT_MAX,_size * 1.5)].width) + 2; }
+- (CGFloat)wide { return _wide > 0 ? _wide : (_wide = ceil([_label sizeThatFits:CGSizeMake(CGFLOAT_MAX,_size * 1.5)].width) + 2); }
 - (void)setWords:(NSString *)words { _words = [words copy]; [self redraw]; }
 - (void)layoutSubviews {
     [super layoutSubviews];
@@ -75,6 +86,9 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
     _label.frame = _stencil.frame = _sheen.frame = self.bounds;
     static const CGFloat spots[4][2] = {{.05,.26},{.36,.80},{.66,.20},{.96,.62}};
     CGFloat wide = MIN(self.bounds.size.width,self.wide);
+    CGFloat small = self.wide > 0 ? MAX(.6,wide / self.wide) : 1;        // a long name is written smaller
+    _glow.position = CGPointMake(wide / 2,self.bounds.size.height / 2);
+    _glow.affineTransform = CGAffineTransformMakeScale(small,small);
     for (NSUInteger i = 0; i < _stars.count; i++) _stars[i].position = CGPointMake(wide * spots[i][0],self.bounds.size.height * spots[i][1]);
     [CATransaction commit];
 }
@@ -82,26 +96,39 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
 - (void)traitCollectionDidChange:(UITraitCollection *)previous { [super traitCollectionDidChange:previous]; [self redraw]; }
 // The glow behind the word, in its colours by turns; a glint that runs over it; four stars.
 - (void)shineIn:(NSArray<UIColor *> *)colours moving:(BOOL)moving on:(BOOL)on {
-    [self.layer removeAnimationForKey:@"glow"];
+    [_glow removeAllAnimations];
     [_sheen removeAllAnimations];
     for (CALayer *star in _stars) [star removeFromSuperlayer];
     _stars = nil;
     _sheen.hidden = !on || !moving;
-    self.layer.shadowOpacity = on ? .85 : 0;
-    if (!on) return;
-    self.layer.shadowOffset = CGSizeZero;
-    self.layer.shadowRadius = 5;
-    self.layer.shadowColor = colours.firstObject.CGColor;
+    _glow.hidden = !on;
+    if (!on) { _glow.contents = nil; return; }
+    CGSize box = CGSizeMake(self.wide + 24,ceil(_size * 1.4) + 24);
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat new];
+    format.scale = 2; format.opaque = NO;
+    UIGraphicsImageRenderer *paper = [[UIGraphicsImageRenderer alloc] initWithSize:box format:format];
+    NSMutableArray *lights = [NSMutableArray array];
+    for (UIColor *c in moving ? colours : @[colours.firstObject]) {
+        NSShadow *light = [NSShadow new];
+        light.shadowOffset = CGSizeZero; light.shadowBlurRadius = 9; light.shadowColor = c;
+        NSDictionary *how = @{ NSFontAttributeName:_label.font, NSForegroundColorAttributeName:c, NSShadowAttributeName:light };
+        CGSize size = [_words ?: @"" sizeWithAttributes:how];
+        UIImage *image = [paper imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+            for (int twice = 0; twice < 2; twice++) [self->_words ?: @"" drawAtPoint:CGPointMake((box.width - size.width) / 2,(box.height - size.height) / 2) withAttributes:how];
+        }];
+        [lights addObject:(id)image.CGImage];
+    }
+    _glow.bounds = (CGRect){CGPointZero,box};
+    _glow.contents = lights.firstObject;
+    _glow.opacity = .9;
     if (!moving) return;
-    NSMutableArray *round = [NSMutableArray array];
-    for (UIColor *c in colours) [round addObject:(id)c.CGColor];
-    [round addObject:round.firstObject];
-    CAKeyframeAnimation *tint = [CAKeyframeAnimation animationWithKeyPath:@"shadowColor"], *breath = [CAKeyframeAnimation animationWithKeyPath:@"shadowRadius"];
-    tint.values = round; tint.duration = 1.1 * colours.count; tint.repeatCount = HUGE_VALF;
-    breath.values = @[@3.5,@8,@3.5]; breath.duration = 2.2; breath.repeatCount = HUGE_VALF;
-    CAAnimationGroup *glow = [CAAnimationGroup animation];
-    glow.animations = @[tint,breath]; glow.duration = 1.1 * colours.count * 20; glow.repeatCount = HUGE_VALF; glow.removedOnCompletion = NO;
-    [self.layer addAnimation:glow forKey:@"glow"];
+    [lights addObject:lights.firstObject];
+    CAKeyframeAnimation *tint = [CAKeyframeAnimation animationWithKeyPath:@"contents"];
+    tint.values = lights; tint.calculationMode = kCAAnimationLinear; tint.duration = 1.3 * colours.count; tint.repeatCount = HUGE_VALF; tint.removedOnCompletion = NO;
+    CAKeyframeAnimation *breath = [CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+    breath.values = @[@.55,@1,@.55]; breath.duration = 2.4; breath.repeatCount = HUGE_VALF; breath.removedOnCompletion = NO;
+    slowly(tint); slowly(breath);
+    [_glow addAnimation:tint forKey:@"tint"]; [_glow addAnimation:breath forKey:@"breath"];
     // It crosses in under a second, and then rests.
     _sheen.startPoint = CGPointMake(-.45,.2); _sheen.endPoint = CGPointMake(-.05,.8);
     CAKeyframeAnimation *start = [CAKeyframeAnimation animationWithKeyPath:@"startPoint"], *end = [CAKeyframeAnimation animationWithKeyPath:@"endPoint"];
@@ -110,7 +137,7 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
     start.keyTimes = end.keyTimes = @[@0,@.36,@1];
     CAAnimationGroup *run = [CAAnimationGroup animation];
     run.animations = @[start,end]; run.duration = 2.6; run.repeatCount = HUGE_VALF; run.removedOnCompletion = NO;
-    [_sheen addAnimation:run forKey:@"run"];
+    slowly(run); [_sheen addAnimation:run forKey:@"run"];
     static UIImage *glint;
     if (!glint) glint = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:@"face_spark@3x" ofType:@"png"] ?: @""];
     if (!glint) return;
@@ -124,7 +151,7 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
         see.keyTimes = grow.keyTimes = turn.keyTimes = @[@0,@.16,@.34,@1];
         CAAnimationGroup *wink = [CAAnimationGroup animation];
         wink.animations = @[see,grow,turn]; wink.duration = 2.6; wink.repeatCount = HUGE_VALF; wink.timeOffset = 2.6 - .62 * i; wink.removedOnCompletion = NO;
-        [star addAnimation:wink forKey:@"wink"];
+        slowly(wink); [star addAnimation:wink forKey:@"wink"];
         [self.layer addSublayer:star];
         [stars addObject:star];
     }
@@ -145,6 +172,7 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
     NSString *state = [NSString stringWithFormat:@"%@|%@|%@|%d%d%d|%.1f",words,style,colours,dark,still,shine,_size];
     if ([state isEqualToString:_state]) return;
     _state = state;
+    _wide = 0;
     _label.font = [UIFont systemFontOfSize:_size weight:UIFontWeightHeavy];
     _stencil.font = _label.font; _stencil.text = words; _stencil.textColor = UIColor.blackColor;
     [_paint removeAnimationForKey:@"flow"];
@@ -180,7 +208,7 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
             if (!still) {
                 CAKeyframeAnimation *round = [CAKeyframeAnimation animationWithKeyPath:@"colors"];
                 round.values = turns; round.duration = MAX(3,1.3 * colours.count); round.repeatCount = HUGE_VALF; round.removedOnCompletion = NO;
-                [_paint addAnimation:round forKey:@"flow"];
+                slowly(round); [_paint addAnimation:round forKey:@"flow"];
             }
         }
         _paint.colors = stops;
@@ -195,7 +223,7 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
             run.duration = 3.6;
             run.repeatCount = HUGE_VALF;
             run.removedOnCompletion = NO;
-            [_paint addAnimation:run forKey:@"flow"];
+            slowly(run); [_paint addAnimation:run forKey:@"flow"];
         }
     } else {
         _paint.mask = nil;
@@ -206,6 +234,33 @@ NSArray<UIColor *> *FBPTitleColours(BOOL dark) {
     [self setNeedsLayout];
 }
 @end
+
+static CFTimeInterval lastMove;
+static BOOL held;
+static void letGo(void) {
+    double left = .3 - (CACurrentMediaTime() - lastMove);
+    if (left > 0) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(left * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ letGo(); }); return; }
+    held = NO;
+    for (FBPTitleView *title in shown.allObjects) {
+        CALayer *l = title.layer;
+        if (l.speed != 0) continue;
+        CFTimeInterval stopped = l.timeOffset;
+        l.speed = 1; l.timeOffset = 0; l.beginTime = 0;
+        l.beginTime = [l convertTime:CACurrentMediaTime() fromLayer:nil] - stopped;
+    }
+}
+void FBPTitleScrolling(void) {
+    lastMove = CACurrentMediaTime();
+    if (held || !shown.count) return;
+    held = YES;
+    for (FBPTitleView *title in shown.allObjects) {
+        CALayer *l = title.layer;
+        if (l.speed == 0) continue;
+        CFTimeInterval now = [l convertTime:CACurrentMediaTime() fromLayer:nil];
+        l.speed = 0; l.timeOffset = now;
+    }
+    letGo();
+}
 
 BOOL FBPTitleOwn(void) {
     return [FBPPrefs.shared stringForKey:FBPTitleText].length > 0 || ![([FBPPrefs.shared stringForKey:FBPTitleStyle] ?: @"plain") isEqualToString:@"plain"];

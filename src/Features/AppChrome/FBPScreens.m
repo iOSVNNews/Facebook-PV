@@ -405,6 +405,45 @@ void FBPScreensScrolled(UIScrollView *list) {
     if (farthest > 320 && down > 260) want(@"đã cuộn",.8);
 }
 
+#pragma mark - Frames
+
+// The main thread can be idle while the screen is late: what is slow then is the drawing of it.
+@interface FBPFrames : NSObject
+@end
+static CADisplayLink *frames;
+static CFTimeInterval framesFrom, framesLast, framesWorst, framesMoved;
+static int framesSeen, framesLate;
+@implementation FBPFrames
++ (void)tick:(CADisplayLink *)link {
+    CFTimeInterval now = link.timestamp, gap = now - framesLast, due = link.targetTimestamp - now;
+    if (framesLast > 0) {
+        framesSeen++;
+        if (gap > MAX(.0125,due * 1.6)) framesLate++;
+        if (gap > framesWorst) framesWorst = gap;
+    }
+    framesLast = now;
+    if (CACurrentMediaTime() - framesMoved < .15) return;
+    link.paused = YES;
+    double took = now - framesFrom;
+    static int told;
+    if (took < 1.2 || framesSeen < 20 || told > 60) return;
+    told++;
+    FBPTraceLine(@"lướt: %.1f s · %.0f khung/giây · trễ %d trên %d · lâu nhất %.0f ms · nóng mức %ld%@ · %@",took,framesSeen / took,framesLate,framesSeen,framesWorst * 1000,(long)NSProcessInfo.processInfo.thermalState,NSProcessInfo.processInfo.lowPowerModeEnabled ? @" · tiết kiệm pin" : @"",current);
+}
+@end
+void FBPFramesScrolled(void) {
+    framesMoved = CACurrentMediaTime();
+    if (!frames) {
+        frames = [CADisplayLink displayLinkWithTarget:FBPFrames.class selector:@selector(tick:)];
+        if (@available(iOS 15.0, *)) frames.preferredFrameRateRange = CAFrameRateRangeMake(60,120,120);
+        frames.paused = YES;
+        [frames addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+    }
+    if (!frames.paused) return;
+    framesFrom = framesMoved; framesLast = framesWorst = 0; framesSeen = framesLate = 0;
+    frames.paused = NO;
+}
+
 #pragma mark - Time
 
 static int nested;

@@ -3,6 +3,7 @@
 #import "FBPPrefs.h"
 #import "FBPInk.h"
 #import "FBPScreens.h"
+#import "FBPTitle.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 
@@ -3701,6 +3702,7 @@ static void sheetRows(UIScrollView *list) {
 }
 
 void FBPListLayout(UIScrollView *list) {
+    if (list.window && (list.isDragging || list.isDecelerating)) { FBPTitleScrolling(); FBPFramesScrolled(); }
     if (list.window && glass && !FBPViewerActive() && !FBPIsSettingsTable(list)) sheetRows(list);
     if (!wallpaper || !list.window || FBPViewerActive() || FBPIsSettingsTable(list)) return;
     if (list.isDragging || list.isDecelerating) {

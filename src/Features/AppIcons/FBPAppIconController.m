@@ -262,6 +262,8 @@ static BOOL FBPHasOriginalEntry(void) {
 /// "fbpv_neon_glow" -> "Neon Glow".
 - (NSString *)displayNameForIcon:(NSString *)name {
     if ([name isEqualToString:@"fbpv_Facebook-PV"]) return @"Facebook VN";
+    NSString *own = @{ @"fbpv_Liquid_Glass":@"Liquid Glass", @"fbpv_Vang_Den":@"Vàng đen", @"fbpv_Neon":@"Neon", @"fbpv_Cuc_Quang":@"Cực quang", @"fbpv_Hoang_Hon":@"Hoàng hôn", @"fbpv_Tet":@"Tết", @"fbpv_Noel":@"Noel", @"fbpv_Kim_Cuong":@"Kim cương" }[name];
+    if (own) return own;
     NSString *base = [name substringFromIndex:@"fbpv_".length];
     base = [base stringByReplacingOccurrencesOfString:@"_" withString:@" "];
     base = [base stringByReplacingOccurrencesOfString:@"-" withString:@" "];

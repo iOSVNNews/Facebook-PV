@@ -7,6 +7,7 @@ extern "C" {
 #endif
 void FBPScreensStart(void);
 void FBPScreensAppeared(UIViewController *vc);
+void FBPFramesScrolled(void);                          // how smoothly a list moves, for the log
 void FBPScreensScrolled(UIScrollView *list);
 void FBPScreensFloated(UIView *panel);       // a sheet, popover, dialog or toast
 void FBPScreensPressed(UIControl *button, SEL action, id target);

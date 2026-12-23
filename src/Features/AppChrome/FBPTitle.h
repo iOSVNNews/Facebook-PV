@@ -10,6 +10,7 @@ extern "C" {
 BOOL FBPTitleOwn(void);                        // a name or a colour of one's own is set
 void FBPTitleApply(UIView *logo);              // over the hidden picture of the word
 void FBPTitleRefresh(UIView *logo);            // after a setting changed
+void FBPTitleScrolling(void);                  // a list moves under it: it holds still
 NSArray<UIColor *> *FBPTitleColours(BOOL dark);
 #ifdef __cplusplus
 }

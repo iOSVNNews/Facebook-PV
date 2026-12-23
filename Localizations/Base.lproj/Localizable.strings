@@ -609,5 +609,7 @@
 "people.fans.part" = "They follow you, you do not follow them. You have too many followers, so only the first %ld in the list were looked at.";
 "people.unsure" = "%ld people could not be checked and are in no group.";
 "faces.11" = "Diamond";
+"faces.12" = "Lunar New Year";
+"faces.13" = "Christmas";
 "faces.super" = "Super reactions";
 "faces.super.note" = "A reaction given to a story or a post sends a crowd over the whole screen, and each one flies its own way. A quick tap on Like sends a small one. Tap this row to see them in turn.";

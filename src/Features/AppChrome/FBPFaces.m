@@ -18,7 +18,7 @@ static const Face faces[] = {
 };
 enum { kFaces = sizeof faces / sizeof *faces };
 
-static const int kSets = 11;
+static const int kSets = 13;
 // The number of a set, "own" for the person's pictures, nil for Facebook's.
 static NSString *chosen(void) {
     NSString *set = [FBPPrefs.shared stringForKey:FBPFacesSet];
@@ -71,6 +71,7 @@ static NSArray *turning(NSString *name) {
     [kept setObject:all forKey:name];
     return all.count ? all : nil;
 }
+static BOOL festive(NSString *set) { return set.integerValue == 12 || set.integerValue == 13; }   // each face one picture
 static BOOL glittering(NSString *set) { return [set isEqual:@"11"]; }
 static NSString *const kGlasses = @"11_haha_top";                      // of the laughing stone, a picture of their own
 // Read and unpacked before the tray is first opened.
@@ -216,10 +217,13 @@ void FBPOwnFacesReplace(NSDictionary<NSString *,NSData *> *faces) {
 @implementation FBPFaceLayer
 @end
 
+// Seven faces that never rest, at the full rate of the screen and over a film, held up stories.
+static void slowly(CAAnimation *a) { if (@available(iOS 15.0, *)) a.preferredFrameRateRange = CAFrameRateRangeMake(15,30,30); }
 static CAKeyframeAnimation *move(NSString *path, NSArray<NSNumber *> *values, double seconds) {
     CAKeyframeAnimation *a = [CAKeyframeAnimation animationWithKeyPath:path];
     a.values = values; a.duration = seconds; a.repeatCount = HUGE_VALF; a.removedOnCompletion = NO;
     a.calculationMode = kCAAnimationCubic;
+    slowly(a);
     return a;
 }
 static void enliven(FBPFaceLayer *f, NSString *name, CGFloat side) {
@@ -248,6 +252,29 @@ static void enliven(FBPFaceLayer *f, NSString *name, CGFloat side) {
     }
 }
 
+// A picture that cannot be taken apart moves as a whole, and petals or snow come down over it.
+static void sway(FBPFaceLayer *f, NSString *name, CGFloat side, NSString *set) {
+    if (UIAccessibilityIsReduceMotionEnabled()) return;
+    if ([name isEqual:@"love"]) [f addAnimation:move(@"transform.scale",@[@1,@1.10,@.98,@1.07,@1,@1],1.4) forKey:@"a"];
+    else if ([name isEqual:@"like"]) [f addAnimation:move(@"transform.rotation.z",@[@0,@-.16,@.07,@-.04,@0,@0],1.9) forKey:@"a"];
+    else if ([name isEqual:@"haha"]) [f addAnimation:move(@"transform.rotation.z",@[@0,@-.12,@.10,@-.08,@.06,@0,@0],1.5) forKey:@"a"];
+    else if ([name isEqual:@"care"]) [f addAnimation:move(@"transform.rotation.z",@[@-.08,@.08,@-.08],2.2) forKey:@"a"];
+    else if ([name isEqual:@"wow"]) { [f addAnimation:move(@"transform.scale",@[@.95,@1.07,@1.04,@.95],1.9) forKey:@"a"]; [f addAnimation:move(@"transform.translation.y",@[@0,@(-side * .05),@0],1.9) forKey:@"b"]; }
+    else if ([name isEqual:@"sad"]) [f addAnimation:move(@"transform.rotation.z",@[@-.05,@.05,@-.05],2.8) forKey:@"a"];
+    else [f addAnimation:move(@"transform.translation.x",@[@0,@(-side * .03),@(side * .03),@(-side * .03),@(side * .02),@0,@0,@0],1.1) forKey:@"a"];
+    UIImage *flake = art([set stringByAppendingString:@"_prop"]);
+    if (flake) for (int i = 0; i < 2; i++) {
+        CALayer *one = [CALayer layer];
+        CGFloat wide = side * (i ? .17 : .22);
+        one.contents = (id)flake.CGImage; one.minificationFilter = kCAFilterTrilinear; one.opacity = 0;
+        one.bounds = CGRectMake(0,0,wide,wide); one.position = CGPointMake(side * (i ? .74 : .28),0);
+        double beat = 2.4 + .7 * i;
+        CAKeyframeAnimation *fall = move(@"position.y",@[@0,@(side * .95)],beat), *see = move(@"opacity",@[@0,@1,@1,@0],beat), *turn = move(@"transform.rotation.z",@[@0,@(i ? 2.4 : -2.4)],beat);
+        for (CAKeyframeAnimation *a in @[fall,see,turn]) { a.calculationMode = kCAAnimationLinear; a.timeOffset = 1.1 * i; }
+        [one addAnimation:fall forKey:@"a"]; [one addAnimation:see forKey:@"b"]; [one addAnimation:turn forKey:@"c"];
+        [f addSublayer:one];
+    }
+}
 // The laughing stone wears dark glasses. It throws them up on its forehead, laughs with its eyes shut,
 // and lets them drop on its nose again.
 static void flick(FBPFaceLayer *f, CGFloat side) {
@@ -267,8 +294,10 @@ static void flick(FBPFaceLayer *f, CGFloat side) {
 
 // Stars that catch the light one after another, and a band of it going over the stone.
 static const CGFloat kSparks[4][3] = {{.24,.24,.34},{.76,.36,.24},{.44,.70,.20},{.66,.58,.17}};      // where, and how large
+static BOOL overFilm;                                                  // a story plays under them
 static void glitter(FBPFaceLayer *f, CGFloat side) {
     if (UIAccessibilityIsReduceMotionEnabled()) return;
+    if (overFilm) return;                                              // there the film of the stone itself is all: one layer a face
     if (!f.sparks) {
         UIImage *star = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:@"face_spark@3x" ofType:@"png"] ?: @""];
         CALayer *shine = [CALayer layer], *outline = [CALayer layer];
@@ -299,7 +328,7 @@ static void glitter(FBPFaceLayer *f, CGFloat side) {
     CAKeyframeAnimation *sweep = move(@"position.x",@[@(-side * .6),@(side * 1.6),@(side * 1.6)],3.1);
     sweep.keyTimes = @[@0,@.30,@1]; sweep.calculationMode = kCAAnimationLinear;
     [band addAnimation:sweep forKey:@"s"];
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < (int)f.sparks.count; i++) {
         CALayer *one = f.sparks[i];
         CGFloat wide = side * kSparks[i][2];
         one.bounds = CGRectMake(0,0,wide,wide);
@@ -318,6 +347,7 @@ static void rock(CALayer *layer, NSString *name) {
     film.values = [frames arrayByAddingObject:frames.firstObject];
     film.calculationMode = kCAAnimationLinear;                         // one melts into the next
     film.duration = 2.4; film.repeatCount = HUGE_VALF; film.removedOnCompletion = NO;
+    slowly(film);
     [layer addAnimation:film forKey:@"turn"];
 }
 
@@ -358,7 +388,7 @@ static BOOL dress(CALayer *host, NSString *name) {
         FBPOwnFace *own = [set isEqual:@"own"] ? ownFace(face) : nil;
         if ([set isEqual:@"own"]) set = filler();
         UIImage *base = own ? nil : art([NSString stringWithFormat:@"%@_%@_base",set,face]), *part = own ? nil : art([NSString stringWithFormat:@"%@_%@_part",set,face]);
-        if (!own && (!base || !part)) return NO;
+        if (!own && (!base || (!part && !festive(set)))) return NO;
         mine = [FBPFaceLayer layer];
         mine.name = name; mine.zPosition = 1000;
         mine.base = [CALayer layer]; mine.part = [CALayer layer];
@@ -368,6 +398,7 @@ static BOOL dress(CALayer *host, NSString *name) {
         if ([name isEqual:@"11_love"] || [name isEqual:@"11_like"]) {          // a stone all of one piece
             if (!UIAccessibilityIsReduceMotionEnabled()) [mine addAnimation:move(@"transform.scale",@[@1,@1.09,@1,@1.06,@1,@1],1.5) forKey:@"a"];
         }
+        else if (!own && festive(set)) sway(mine,face,side,set);
         else if (!own && [name isEqual:@"11_haha"] && art(kGlasses)) {
             mine.top = [CALayer layer];
             mine.top.contents = (id)art(kGlasses).CGImage; mine.top.contentsGravity = kCAGravityResizeAspect; mine.top.minificationFilter = kCAFilterTrilinear;
@@ -546,7 +577,10 @@ void FBPStoryFace(UIView *view) {
     NSString *name = number(view,"_shouldOmitIconView",'B',0) ? nil : storyArtOf(view);
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    if (!name || !dress(host,name)) undress(host);
+    overFilm = YES;
+    BOOL done = name && dress(host,name);
+    overFilm = NO;
+    if (!done) undress(host);
     [CATransaction commit];
 }
 void FBPStoryFlight(UIView *view, CALayer *theirs) {
@@ -569,6 +603,7 @@ static UIImage *flyer(NSString *name) {
             CGSize wide = [sign sizeWithAttributes:how];
             [sign drawAtPoint:CGPointMake(44 - wide.width / 2,44 - wide.height / 2) withAttributes:how];
         }
+        else if ([half.lastObject isEqual:@"prop"]) [art(name) drawInRect:CGRectMake(0,0,88,88)];
         else if ([name isEqual:kGlasses]) [art(name) drawInRect:CGRectMake(0,8,88,88)];
         else drawFace(half.firstObject,half.lastObject,CGRectMake(0,0,88,88));
     }];
@@ -628,6 +663,7 @@ static void greatFace(UIWindow *window, CGPoint from, NSString *name, BOOL littl
     else if (kind == Wow) other = flyer(@"plain_star");
     else if (kind == Care) other = flyer([set stringByAppendingString:@"_love"]);
     else if (kind == Haha && glittering(set) && art(kGlasses)) other = flyer(kGlasses);
+    if (festive(set)) other = flyer([set stringByAppendingString:@"_prop"]);   // petals, or snow
     CFTimeInterval now = [sky.layer convertTime:CACurrentMediaTime() fromLayer:nil], last = little ? .8 : 1.1;
     CATransform3D deep = CATransform3DIdentity; deep.m34 = -1 / 420.;
     sky.layer.sublayerTransform = deep;
@@ -643,14 +679,14 @@ static void greatFace(UIWindow *window, CGPoint from, NSString *name, BOOL littl
     if (!calm && kind == Like) [acts addObject:keys(@"transform.rotation.z",@[@.5,@-.35,@.08,@0,@0],@[@0,@.30,@.45,@.62,@1])];
     pop.animations = acts; pop.duration = little ? .8 : 1.05; pop.beginTime = now;
     [first addAnimation:pop forKey:@"fly"];
-    static const int crowd[] = {130,105,105,80,120,115,85};
-    int count = calm ? 0 : little ? 28 : crowd[kind];
+    static const int crowd[] = {64,54,52,42,66,58,44};
+    int count = calm ? 0 : little ? 14 : crowd[kind];
     CAMediaTimingFunction *straight = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear], *burst = [CAMediaTimingFunction functionWithControlPoints:.10:.80:.30:1];
     for (int i = 0; i < count; i++) {
         BOOL odd = other && (kind == Sad ? i % 3 != 0 : i % 3 == 1);
-        CGFloat side = little ? between(16,42) : i % 11 == 0 ? between(100,150) : i % 4 == 0 ? between(56,86) : between(18,48);
+        CGFloat side = little ? between(16,42) : i % 13 == 0 ? between(96,136) : i % 4 == 0 ? between(56,86) : between(18,48);
         if (odd) side = MIN(side,52);
-        CALayer *one = flyingOne(sky,odd ? other : picture,(odd && kind != Care) || i % 3 ? nil : star,side,i);
+        CALayer *one = flyingOne(sky,odd ? other : picture,(odd && kind != Care) || i % 5 ? nil : star,side,i);
         int hand = i % 2 ? 1 : -1;
         double angle = i * 2.39996 + between(-.25,.25), reach = between(.20,1.25), lean = between(.25,.9) * hand, over = between(.6,1.1) * (i % 3 ? 1 : -1);
         double wait = (CGFloat[]){.26,.62,1.0}[i % 3] + between(0,.24), length = between(2.2,3.6);
@@ -661,7 +697,7 @@ static void greatFace(UIWindow *window, CGPoint from, NSString *name, BOOL littl
             CGFloat top = little ? centre.y - between(40,300) : between(-.04,.46) * tall, away = little ? between(-190,190) : between(-.85,.85) * wide, low = little ? from.y + 60 : tall + side;
             [path moveToPoint:centre];
             [path addQuadCurveToPoint:CGPointMake(centre.x + away,low) controlPoint:CGPointMake(centre.x + away * .45,2 * top - (centre.y + low) / 2)];
-            wait = (little ? .10 : .22) + i * (little ? .012 : .014); length = little ? between(1.0,1.5) : between(1.7,2.4);
+            wait = (little ? .10 : .22) + i * (little ? .02 : .026); length = little ? between(1.0,1.5) : between(1.7,2.4);
             go.timingFunctions = @[straight];
             spin.values = @[@(-lean * .4),@(lean),@(lean * 2.2)];
             show.values = @[@0,@1,@1,little ? @0 : @.9]; show.keyTimes = @[@0,@.05,little ? @.6 : @.9,@1];
@@ -683,7 +719,7 @@ static void greatFace(UIWindow *window, CGPoint from, NSString *name, BOOL littl
             grow.values = @[@.08,odd ? @1.2 : @2.4]; grow.keyTimes = nil; grow.timingFunctions = @[nearer];
             spin.values = @[@0,@(lean * .5)];
             show.keyTimes = @[@0,@.12,@.80,@1];
-            wait = .26 + i * .02; length = between(1.0,1.5);
+            wait = .26 + i * .036; length = between(1.0,1.5);
         } else if (kind == Sad) {                                      // rain, two drops to every face
             CGFloat x = between(.02,.98) * wide;
             [path moveToPoint:CGPointMake(x,-side)];

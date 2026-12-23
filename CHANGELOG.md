@@ -2,6 +2,14 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.50
+
+- **Bớt lag khi lướt bảng tin và xem tin:** hiệu ứng ở chữ "facebook" đứng yên lúc lướt và chạy nhẹ hơn nhiều, bộ Kim cương ở tin bớt lớp lấp lánh.
+- **Tám icon app mới:** Liquid Glass, Vàng đen, Neon, Cực quang, Hoàng hôn, Kim cương, Tết và Noel. Chọn ở mục Icon app.
+- **Hai bộ cảm xúc Tết và Noel** do Long vẽ, là mẫu 12 và 13, có cánh hoa và tuyết rơi.
+- **Siêu cảm xúc bay ít hơn một nửa** so với bản 1.2.49.
+- Nhật ký ghi độ mượt mỗi lần lướt: số khung mỗi giây, số khung trễ.
+
 ## Bản 1.2.49
 
 - **Siêu cảm xúc đông gấp ba:** hơn trăm icon to nhỏ lẫn lộn văng ba đợt ra khắp màn hình, mỗi cái bay loạn một đường. Bấm nhanh nút Thích cũng bung nhiều hơn.

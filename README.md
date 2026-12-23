@@ -19,9 +19,12 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.49
+## Mới nhất: 1.2.50
 
-- **Siêu cảm xúc đông gấp ba:** hơn trăm icon to nhỏ lẫn lộn văng ba đợt ra khắp màn hình, mỗi cái bay loạn một đường. Bấm nhanh nút Thích cũng bung nhiều hơn.
+- **Bớt lag khi lướt bảng tin và xem tin:** hiệu ứng ở chữ "facebook" đứng yên lúc lướt và chạy nhẹ hơn nhiều, bộ Kim cương ở tin bớt lớp lấp lánh.
+- **Tám icon app mới:** Liquid Glass, Vàng đen, Neon, Cực quang, Hoàng hôn, Kim cương, Tết và Noel. Chọn ở mục Icon app.
+- **Hai bộ cảm xúc Tết và Noel** do Long vẽ, là mẫu 12 và 13, có cánh hoa và tuyết rơi.
+- **Siêu cảm xúc:** mấy chục icon to nhỏ lẫn lộn văng ra khắp màn hình.
 - **Like trả phí của người khác** ở hàng đếm bỏ vòng vàng, chỉ còn ngôi sao nhỏ ở góc.
 - **Chữ "facebook" trên đầu:** thêm kiểu "Đổi màu liên tục" và công tắc "Hiệu ứng lấp lánh" (viền phát sáng, vệt sáng quét qua, sao nháy). Kiểu "Màu chạy lan dần" chạy nhanh hơn. Ở trang hình nền và màu sắc.
 - **Siêu tim thành Siêu cảm xúc:** cả bảy cảm xúc đều bung bay khắp màn hình, mỗi cái một kiểu. Tim văng tứ phía, like phun lên như pháo, haha lăn lộn, wow lao vào mặt, buồn đổ mưa, phẫn nộ nổ tung, thương thương bay lên. Bấm nhanh nút Thích thì bung nhỏ hơn.
@@ -79,7 +82,7 @@ Các bản trước: xem [CHANGELOG.md](CHANGELOG.md).
 - Hình nền ảnh hoặc video động, Liquid Glass cho nút, thẻ, menu, thanh trên và thanh dưới (kính cần iOS 26 trở lên).
 - Màu nhấn tự hợp với hình nền hoặc tự chọn.
 - Đổi chữ "facebook" trên đầu thành tên riêng: một màu, nhiều màu, màu chạy lan, mỗi chữ một màu.
-- 11 bộ biểu tượng cảm xúc có chuyển động, hoặc dùng hình riêng (cả GIF). Chỉ hiện trên máy bạn.
+- 13 bộ biểu tượng cảm xúc có chuyển động, hoặc dùng hình riêng (cả GIF). Chỉ hiện trên máy bạn.
 - Nền đen tuyền, đổi icon app, đổi phông chữ, tắt sáng chói HDR.
 
 **Bảng tin**
