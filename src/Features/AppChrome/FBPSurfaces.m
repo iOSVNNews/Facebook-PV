@@ -8,6 +8,7 @@
 static BOOL glass, wallpaper, cards, readable;
 static NSUInteger generation;
 static BOOL started;
+static char forcedKey, borderKey;
 static char ownKey, fillKey, pillKey, seenKey, markKey, bandKey, headKey, coverKey, underKey, bareKey, metalKey, pinKey;
 static const NSInteger kCard = 3, kStrip = 4;
 // Every view of every row passes through here while a feed scrolls. Comparing its
@@ -707,7 +708,8 @@ static BOOL pageCorner(CGImageRef image, UIView *v) {
 
 // "Lối tắt của bạn": each picture lies with a plate drawn in the page's colour, for
 // its shadow and round corners. Over a wallpaper that plate is a grey square.
-static NSHashTable<UIView *> *plates, *rules, *hushed;
+static NSHashTable<UIView *> *plates, *rules, *hushed, *rims;
+static BOOL walledList(UIView *list);
 static NSHashTable<CALayer *> *hushedLayers;
 static void roundUnder(UIView *root, UIView *plate, int depth) {
     if (depth > 7) return;
@@ -973,6 +975,14 @@ static BOOL card(UIView *v, CGFloat width, FBPPlace at) {
     CGSize size0 = v.bounds.size;
     if (!(at.walled || at.head) || !realGlass()) return NO;
     UIView *pane = objc_getAssociatedObject(v,&pillKey);
+    if (objc_getAssociatedObject(v,&forcedKey)) {        // found by the hunt below: it stays as it is
+        UIColor *now = fillOf(v);
+        CGFloat p[4];
+        if (pane.tag == kCard && pane.superview == v && (!now || (rgba(now,v,p) && p[3] < .05))) { giveCard(v,v.bounds,pane.layer.cornerRadius); return YES; }
+        objc_setAssociatedObject(v,&forcedKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        removePill(v);
+        pane = nil;
+    }
     FBPCover *cover = objc_getAssociatedObject(v,&coverKey);
     if (cover) {
         UIImageView *plate = cover.view;
@@ -1445,7 +1455,255 @@ static void openBand(CALayer *layer, UIWindow *w, BOOL barred, int *left) {
     for (CALayer *sub in layer.sublayers.copy) openBand(sub,w,barred,left);
 }
 static __weak UIScrollView *latestList;
+
+// ---- What the passes above left as it was ------------------------------------
+// The buttons of a profile, the search and "..." over a cover photo, the ring round the plus of
+// "Tạo tin" and round one's own picture. Known by what is seen: a small rounded plate that is
+// grey, a dark scrim or the accent colour, however deep it lies and whatever it is made of.
+static BOOL underGlass(UIView *v) {
+    CGSize size = v.bounds.size;
+    if (FBPHasPane(v) || ([v isKindOfClass:UIButton.class] && FBPButtonStyled((UIButton *)v))) return YES;
+    int level = 0;
+    for (UIView *up = v.superview; up && level < 24 && up.bounds.size.width <= size.width + 14 && up.bounds.size.height <= size.height + 14; up = up.superview, level++) {
+        if (FBPHasPane(up) || [up isKindOfClass:UIVisualEffectView.class]) return YES;
+        if ([up isKindOfClass:UIButton.class] && FBPButtonStyled((UIButton *)up)) return YES;
+    }
+    return NO;
+}
+// Something nearly as large lies in the middle: then this is only the rim round it.
+static BOOL rimOf(UIView *v, UIView *root, int depth) {
+    if (depth > 10) return NO;
+    CGSize b = v.bounds.size;
+    CGFloat most = b.width > 90 ? 18 : 11;
+    for (UIView *sub in root.subviews) {
+        if (sub.hidden || sub.alpha < .02 || objc_getAssociatedObject(sub,&ownKey)) continue;
+        CGSize a = sub.bounds.size;
+        if (a.width <= b.width - 1.5 && a.width >= b.width - most && fabs(a.width - a.height) < 4) {
+            CGFloat c[4];
+            BOOL picture = [sub isKindOfClass:UIImageView.class] ? ((UIImageView *)sub).image != nil : sub.layer.contents != nil;
+            if (picture || (kindOf(sub) & FBPKindPicture) || (rgba(fillOf(sub),sub,c) && c[3] > .9)) return YES;
+        }
+        if (rimOf(v,sub,depth + 1)) return YES;
+    }
+    return NO;
+}
+static CGFloat outerRadius(UIView *v) {
+    CGFloat radius = plateRadius(v);
+    CGSize size = v.bounds.size;
+    int level = 0;
+    for (UIView *up = v.superview; up && radius < 4 && level < 6 && fabs(up.bounds.size.width - size.width) < 3 && fabs(up.bounds.size.height - size.height) < 3; up = up.superview, level++)
+        radius = viewRadius(up);
+    return radius;
+}
+static void huntTold(NSString *what, UIView *v) {
+    static int told;
+    if (told++ < 40) FBPTraceLine(@"glass: hunt %@ %@ %.0fx%.0f %@ in %@ < %@",what,NSStringFromClass(v.class),v.bounds.size.width,v.bounds.size.height,FBPSurfaceWhy(v),
+                                  NSStringFromClass(v.superview.class),NSStringFromClass(v.superview.superview.class));
+}
+static void hunt(UIView *v, CGFloat width, BOOL profile, int depth, int *left) {
+    if (--*left < 0 || depth > 120 || v.hidden || v.alpha < .02 || objc_getAssociatedObject(v,&ownKey) || [v isKindOfClass:FBPWallpaper.class] ||
+        [v isKindOfClass:UIVisualEffectView.class] || [v isKindOfClass:UILabel.class]) return;
+    if ((kindOf(v) & FBPKindSkip) && ![v isKindOfClass:UIImageView.class]) return;
+    UIResponder *owner = v.nextResponder;
+    if (owner != v.superview && [owner isKindOfClass:UIViewController.class] && (kindOf(owner) & FBPKindExcluded)) return;
+    CGSize size = v.bounds.size;
+    BOOL round = fabs(size.width - size.height) < 4;
+    // A rim drawn as the outline of a round picture, in the colour of the page.
+    if (round && size.width >= 24 && v.layer.borderWidth >= 1.5 && v.layer.borderColor && !objc_getAssociatedObject(v,&borderKey)) {
+        UIColor *edge = [UIColor colorWithCGColor:v.layer.borderColor];
+        if (pagePaint(edge,v)) {
+            objc_setAssociatedObject(v,&borderKey,edge,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            v.layer.borderColor = [UIColor colorWithWhite:1 alpha:.3].CGColor;
+            if (!rims) rims = NSHashTable.weakObjectsHashTable;
+            [rims addObject:v];
+            huntTold(@"outline",v);
+        }
+    }
+    BOOL button = size.height >= 24 && size.height <= 74 && size.width >= 24 && size.width <= .97 * width && (profile || size.width >= 56 || round);
+    BOOL rim = round && size.width >= 24 && size.width <= 240;
+    if (button || rim) {
+        CGFloat c[4];
+        if (button && size.height >= 26 && size.width >= 26 && ((kindOf(v) & FBPKindMetal) || [NSStringFromClass(v.layer.class) containsString:@"Metal"])) {
+            if (!underGlass(v)) { huntTold(@"chip",v); metalPlate(v,width); }
+            else hush(v);
+            return;
+        }
+        UIColor *color = fillOf(v);
+        BOOL seen = rgba(color,v,c) && c[3] >= .05;
+        BOOL grey = seen && (pagePaint(color,v) || greyFill(color,v)), accent = seen && button && !round && size.width >= 60 && accentFill(color,v);
+        CGFloat radius = (grey || accent) ? outerRadius(v) : 0;
+        if ((grey || accent) && radius >= 4) {
+            if (rim && grey && rimOf(v,v,0)) {
+                huntTold(@"rim",v);
+                paint(v,size.width > 90 ? [UIColor colorWithWhite:1 alpha:.24] : UIColor.clearColor);
+            } else if (button && !underGlass(v) && !drawsItself(v) && !v.layer.contents) {
+                huntTold(accent ? @"accent" : @"plate",v);
+                // White signs and words lie on it, over a photo that may be white itself.
+                UIColor *veil = accent ? [color colorWithAlphaComponent:kAccentVeil] : (c[3] > .25 && MAX(c[0],MAX(c[1],c[2])) < .45) ? [UIColor colorWithWhite:0 alpha:.26] : nil;
+                paint(v,UIColor.clearColor);
+                ((FBPFill *)objc_getAssociatedObject(v,&fillKey)).veil = veil;
+                giveCard(v,v.bounds,MIN(radius,size.height / 2));
+                objc_setAssociatedObject(v,&forcedKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                clearFace(v,size,0);
+                return;
+            }
+        } else if (button && !seen && size.height >= 26 && !underGlass(v)) {
+            // The plate is a layer without a view, or a small picture stretched to size.
+            for (CALayer *layer in v.layer.sublayers) {
+                if ([layer.delegate isKindOfClass:UIView.class] || layer.hidden || fabs(layer.bounds.size.width - size.width) > 3 || fabs(layer.bounds.size.height - size.height) > 3) continue;
+                CGColorRef raw = [layer isKindOfClass:CAShapeLayer.class] && ((CAShapeLayer *)layer).path ? ((CAShapeLayer *)layer).fillColor : layer.backgroundColor;
+                UIColor *paintOf = raw ? [UIColor colorWithCGColor:raw] : nil;
+                if (!rgba(paintOf,v,c) || c[3] < .05) continue;
+                BOOL blue = !round && accentFill(paintOf,v);
+                if (!blue && !pagePaint(paintOf,v) && !greyFill(paintOf,v)) continue;
+                CGFloat corner = MAX(layer.cornerRadius,outerRadius(v));
+                if (corner < 4) corner = round ? size.height / 2 : 9;
+                huntTold(blue ? @"accent layer" : @"layer",v);
+                if (!hushedLayers) hushedLayers = NSHashTable.weakObjectsHashTable;
+                [hushedLayers addObject:layer];
+                layer.hidden = YES;
+                if (blue || (c[3] > .25 && MAX(c[0],MAX(c[1],c[2])) < .45)) {
+                    paint(v,UIColor.clearColor);
+                    ((FBPFill *)objc_getAssociatedObject(v,&fillKey)).veil = blue ? [paintOf colorWithAlphaComponent:kAccentVeil] : [UIColor colorWithWhite:0 alpha:.26];
+                }
+                giveCard(v,v.bounds,MIN(corner,size.height / 2));
+                objc_setAssociatedObject(v,&forcedKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                clearFace(v,size,0);
+                return;
+            }
+            if (v.superview && platePicture(v)) {
+                UIView *host = v.superview;
+                huntTold(@"picture",v);
+                hush(v);
+                giveCard(host,v.frame,round ? size.height / 2 : MAX(9,MIN(outerRadius(v),size.height / 2)));
+                return;
+            }
+        }
+    } else if (size.width >= 90 && size.width <= 190 && size.height >= 170 && size.height <= 290) {
+        // "Tạo tin": the card its picture stands on.
+        CGFloat c[4];
+        UIColor *color = fillOf(v);
+        if (rgba(color,v,c) && c[3] >= .05 && c[3] < .25 && MIN(c[0],MIN(c[1],c[2])) > .9 && !underGlass(v) && !drawsItself(v) && !v.layer.contents) {
+            huntTold(@"tile",v);
+            paint(v,UIColor.clearColor);
+            giveCard(v,v.bounds,MAX(12,outerRadius(v)));
+            objc_setAssociatedObject(v,&forcedKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    }
+    UIView *own = objc_getAssociatedObject(v,&pillKey);
+    for (UIView *sub in v.subviews.copy) if (sub != own) hunt(sub,width,profile,depth + 1,left);
+}
+// Only while nothing moves, and no more than a few times over the same view of a page.
+static void huntPlates(void) {
+    static CFTimeInterval last, full;
+    static CGFloat stood = -1e9;
+    static int same;
+    static __weak UIScrollView *of;
+    UIScrollView *list = latestList;
+    CFTimeInterval now = CACurrentMediaTime();
+    if (!list.window || !wallpaper || !realGlass() || FBPViewerActive() || list.isDragging || list.isDecelerating || now - last < .35 ||
+        inMenu(list) || FBPIsSettingsTable(list) || !walledList(list)) return;
+    if (of == list && fabs(stood - list.contentOffset.y) < 2) { if (++same > 4 && now - full < 4) return; }
+    else same = 0;
+    of = list; stood = list.contentOffset.y; last = full = now;
+    BOOL profile = profileScreen(list);
+    CGFloat width = list.window.bounds.size.width;
+    int left = profile ? 7000 : 3500;
+    [UIView performWithoutAnimation:^{
+        int budget = left;
+        for (UIView *cell in list.subviews.copy) {
+            if ([cell isKindOfClass:FBPWallpaper.class] || !CGRectIntersectsRect(cell.frame,list.bounds)) continue;
+            hunt(cell,width,profile,0,&budget);
+        }
+        // The buttons that lie over the cover photo are in the header, not in the list.
+        if (profile) for (UIView *bar in headBars.allObjects) if (bar.window == list.window) hunt(bar,width,YES,0,&budget);
+    }];
+}
+
+// "Dạo này hay nghe bài hát nào…" over one's own picture: a white box with grey words.
+void FBPNoteBubble(UIView *bubble) {
+    if (!sweptFills || !bubble.window || !realGlass() || FBPViewerActive()) return;
+    static char wordKey;
+    UIView *(^part)(const char *) = ^UIView *(const char *name) {
+        Ivar ivar = class_getInstanceVariable(bubble.class,name);
+        id found = ivar ? object_getIvar(bubble,ivar) : nil;
+        return [found isKindOfClass:UIView.class] ? found : nil;
+    };
+    UIView *plate = part("_contentBackgroundView");
+    if (plate.bounds.size.height < 16) return;
+    [UIView performWithoutAnimation:^{
+        CGFloat c[4], radius = MAX(viewRadius(plate),12);
+        if (rgba(plate.backgroundColor,plate,c) && c[3] > .05) paint(plate,UIColor.clearColor);
+        FBPFill *entry = objc_getAssociatedObject(plate,&fillKey);
+        entry.veil = [UIColor colorWithWhite:0 alpha:.34];
+        giveCard(plate,plate.bounds,MIN(radius,plate.bounds.size.height / 2));
+        for (UIView *dot in @[part("_bigThoughtBubble") ?: UIView.new,part("_smallThoughtBubble") ?: UIView.new])
+            if (dot.superview && rgba(dot.backgroundColor,dot,c) && c[3] > .5) paint(dot,[UIColor colorWithWhite:.12 alpha:.45]);
+        UILabel *words = (UILabel *)part("_notesLabel");
+        if ([words isKindOfClass:UILabel.class]) {
+            UIColor *light = [UIColor colorWithWhite:1 alpha:.92];
+            if (![words.textColor isEqual:light]) {
+                objc_setAssociatedObject(words,&wordKey,words.textColor,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                words.textColor = light;
+            }
+        }
+    }];
+}
+
+// The bar that stands at the foot of the screen, with a word under each sign: what a phone gets
+// that Facebook has not given the floating one. Its slab goes, and one strip of glass reaches
+// from its upper edge down to the edge of the screen.
+void FBPDockedBar(UIView *bar) {
+    static char dockKey;
+    static NSMapTable<UIVisualEffectView *,UIVisualEffect *> *blurs;
+    if (!sweptFills || !bar.window) return;
+    UIView *pane = objc_getAssociatedObject(bar,&dockKey);
+    CGSize screen = bar.window.bounds.size;
+    CGRect at = [bar convertRect:bar.bounds toView:bar.window];
+    SEL floats = NSSelectorFromString(@"isFloating");
+    BOOL docked = at.size.width >= .9 * screen.width && at.size.height >= 30 && at.size.height <= 140 && CGRectGetMidY(at) > .75 * screen.height &&
+                  !([bar respondsToSelector:floats] && ((BOOL (*)(id,SEL))objc_msgSend)(bar,floats));
+    if (!wallpaper || !realGlass() || !docked) {
+        if (pane) { [pane removeFromSuperview]; objc_setAssociatedObject(bar,&dockKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+        for (UIVisualEffectView *blur in blurs.keyEnumerator.allObjects) blur.effect = [blurs objectForKey:blur];
+        [blurs removeAllObjects];
+        return;
+    }
+    [UIView performWithoutAnimation:^{
+        UIView *top = bar;
+        for (UIView *up = bar; up && up.bounds.size.height <= 190; up = up.superview) {
+            top = up;
+            if (pagePaint(up.backgroundColor,up)) paint(up,UIColor.clearColor);
+            for (UIView *sub in up.subviews) {
+                if (sub == pane || sub.bounds.size.width < .9 * screen.width || objc_getAssociatedObject(sub,&ownKey)) continue;
+                // Only its blur: the signs themselves may lie in it.
+                if ([sub isKindOfClass:UIVisualEffectView.class]) {
+                    UIVisualEffectView *blur = (UIVisualEffectView *)sub;
+                    if (!blur.effect) continue;
+                    if (!blurs) blurs = [NSMapTable weakToStrongObjectsMapTable];
+                    [blurs setObject:blur.effect forKey:blur];
+                    blur.effect = nil;
+                }
+                else if (!sub.subviews.count && sub.bounds.size.height > 2 && pagePaint(sub.backgroundColor,sub)) paint(sub,UIColor.clearColor);
+            }
+        }
+        for (UIView *sub in top.superview.subviews)      // the piece under it, by the home indicator
+            if (sub != top && [NSStringFromClass(sub.class) containsString:@"SafeAreaProtection"] && pagePaint(sub.backgroundColor,sub)) paint(sub,UIColor.clearColor);
+        UIView *strip = pane;
+        if (!strip) {
+            strip = readablePane();
+            strip.layer.zPosition = -1;
+            objc_setAssociatedObject(bar,&dockKey,strip,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [screenWalls addObject:strip];
+            FBPTraceLine(@"glass: docked bar %@ %.0fx%.0f",NSStringFromClass(bar.class),at.size.width,at.size.height);
+        }
+        if (strip.superview != bar) { [bar insertSubview:strip atIndex:0]; [screenWalls addObject:strip]; }
+        CGRect whole = CGRectMake(0,0,bar.bounds.size.width,bar.bounds.size.height + MAX(0,screen.height - CGRectGetMaxY(at)));
+        if (!CGRectEqualToRect(strip.frame,whole)) strip.frame = whole;
+    }];
+}
 static void openBands(void) {
+    huntPlates();
     static CFTimeInterval last;
     CFTimeInterval now = CACurrentMediaTime();
     UIView *list = latestList;
@@ -1693,7 +1951,8 @@ static void sweepCell(UIView *cell, CGFloat width, BOOL menu) {
     UIView *owner = nil;
     for (UIView *up = cell.superview; up && ![up isKindOfClass:UIWindow.class]; up = up.superview) {
         UIView *pane = objc_getAssociatedObject(up,&pillKey);
-        if (pane && pane.tag == kCard) { covered = YES; if (!owner) owner = up; }
+        // A sheet of glass as large as the page is nobody's card: it kept every plate in it bare.
+        if (pane && pane.tag == kCard && up.bounds.size.height <= 480) { covered = YES; if (!owner) owner = up; }
         UIResponder *owner = up.nextResponder;
         if ((owner != up.superview && (kindOf(owner) & FBPKindComposer)) || (kindOf(up) & FBPKindComposer)) composer = YES;
         if (owner != up.superview && (kindOf(owner) & FBPKindProfile)) profile = YES;
@@ -1959,6 +2218,12 @@ static void restoreSweep(void) {
     [rules removeAllObjects];
     for (CALayer *layer in hushedLayers.allObjects) layer.hidden = NO;
     [hushed removeAllObjects]; [plates removeAllObjects]; [hushedLayers removeAllObjects];
+    for (UIView *v in rims.allObjects) {
+        UIColor *edge = objc_getAssociatedObject(v,&borderKey);
+        if (edge) v.layer.borderColor = edge.CGColor;
+        objc_setAssociatedObject(v,&borderKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    [rims removeAllObjects];
     for (UIView *wall in screenWalls.allObjects) {
         if (wall.superview && objc_getAssociatedObject(wall.superview,&headKey) == wall)
             objc_setAssociatedObject(wall.superview,&headKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);

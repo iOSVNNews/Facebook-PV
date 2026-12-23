@@ -105,6 +105,51 @@ static const NSInteger kFBPTabBarGlassTag = 0x46424C47;
 static const void *kFBPSavedBarFill   = &kFBPSavedBarFill;
 static const void *kFBPSavedBarBorder = &kFBPSavedBarBorder;
 
+// Clear glass over a white post left the white signs unreadable. The regular kind blurs what
+// is under it, and a shade of the theme's own keeps the signs apart from it.
+static const void *kFBPBarEffect = &kFBPBarEffect;
+static void FBPShadeBar(UIVisualEffectView *glass, BOOL on) {
+    if (!glass) return;
+    NSArray *mine = objc_getAssociatedObject(glass, kFBPBarEffect);     // ours, and what was there
+    if (!on) {
+        if (!mine) return;
+        if (glass.effect == mine[0]) glass.effect = mine[1] == NSNull.null ? nil : mine[1];
+        glass.contentView.backgroundColor = nil;
+        objc_setAssociatedObject(glass, kFBPBarEffect, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    UIColor *(^shade)(CGFloat, CGFloat) = ^UIColor *(CGFloat dark, CGFloat light) {
+        return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+            BOOL night = traits.userInterfaceStyle == UIUserInterfaceStyleDark;
+            return [UIColor colorWithWhite:night ? 0.04 : 1 alpha:night ? dark : light];
+        }];
+    };
+    if (!mine || glass.effect != mine[0]) {
+        Class cls = NSClassFromString(@"UIGlassEffect");
+        if (![cls respondsToSelector:@selector(effectWithStyle:)]) return;
+        id effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(cls, @selector(effectWithStyle:), 0);
+        if (![effect isKindOfClass:UIVisualEffect.class]) return;
+        if ([effect respondsToSelector:@selector(setTintColor:)])
+            ((void (*)(id, SEL, id))objc_msgSend)(effect, @selector(setTintColor:), shade(.45, .45));
+        objc_setAssociatedObject(glass, kFBPBarEffect, @[effect, mine ? mine[1] : (glass.effect ?: (id)NSNull.null)],
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        glass.effect = effect;
+        glass.contentView.backgroundColor = shade(.30, .30);
+    }
+    // The shade is no part of the glass and would show its square corners.
+    CGFloat radius = glass.bounds.size.height / 2;
+    if (glass.contentView.layer.cornerRadius != radius) {
+        glass.contentView.layer.cornerRadius = radius;
+        glass.contentView.layer.cornerCurve = kCACornerCurveContinuous;
+    }
+}
+static void FBPShadeCapsule(UIView *capsule, BOOL on) {
+    for (UIView *child in capsule.subviews)
+        if ([child isKindOfClass:UIVisualEffectView.class] && !child.hidden &&
+            child.bounds.size.width >= capsule.bounds.size.width * .85 &&
+            child.bounds.size.height >= capsule.bounds.size.height * .8) FBPShadeBar((UIVisualEffectView *)child, on);
+}
+
 static void FBPApplyTabBarGlass(UIView *bar) {
     UIView *capsule = bar.superview;
     if (!capsule) return;
@@ -112,6 +157,7 @@ static void FBPApplyTabBarGlass(UIView *bar) {
         (UIVisualEffectView *)[capsule viewWithTag:kFBPTabBarGlassTag];
 
     if ((!FBPEnabled(FBPKeyGlassTabBar) && !FBPSurfaceGlass()) || UIAccessibilityIsReduceTransparencyEnabled()) {
+        FBPShadeCapsule(capsule, NO);
         if (!glass) return;
         [glass removeFromSuperview];
         id fill = objc_getAssociatedObject(capsule, kFBPSavedBarFill);
@@ -140,7 +186,10 @@ static void FBPApplyTabBarGlass(UIView *bar) {
         for (UIView *child in capsule.subviews)
             if ([child isKindOfClass:UIVisualEffectView.class] && !child.hidden &&
                 ((UIVisualEffectView *)child).effect &&
-                child.bounds.size.width >= capsule.bounds.size.width * .85) return;
+                child.bounds.size.width >= capsule.bounds.size.width * .85) {
+                FBPShadeCapsule(capsule, YES);
+                return;
+            }
         UIVisualEffect *effect = FBPGlassMaterial();
         if (![effect isKindOfClass:UIVisualEffect.class]) return;
         objc_setAssociatedObject(capsule, kFBPSavedBarFill,
@@ -159,6 +208,7 @@ static void FBPApplyTabBarGlass(UIView *bar) {
     glass.frame = capsule.bounds;
     capsule.backgroundColor = UIColor.clearColor;
     capsule.layer.borderWidth = 0.0;
+    FBPShadeCapsule(capsule, YES);
 }
 
 // iOS 26+ liquid-glass tab bars. The classic FBTabBarContainerView /
@@ -185,6 +235,7 @@ static void FBPApplyTabBarGlass(UIView *bar) {
     %orig;
     FBPAttachSettingsGesture(self);
     FBPBarLayout(self);
+    FBPDockedBar((UIView *)self);
 }
 
 %end
@@ -669,6 +720,23 @@ static void FBPWatchTitle(void) {
 %end
 %end
 
+%group FBPNotes
+%hook FBNotesThoughtBubbleComponentView
+- (void)layoutSubviews {
+    %orig;
+    FBPNoteBubble((UIView *)self);
+}
+%end
+%end
+%group FBPDocked
+%hook FBTabBar
+- (void)layoutSubviews {
+    %orig;
+    FBPDockedBar((UIView *)self);
+}
+%end
+%end
+
 // The tray of reactions, of both kinds.
 %group FBPTrayByKey
 %hook FBFeedbackReactionsInputPresenter
@@ -692,6 +760,8 @@ static void FBPWatchTitle(void) {
 %end
 
 void FBPInitChromeHooks(void) {
+    if (objc_getClass("FBNotesThoughtBubbleComponentView")) { FBP_ONCE(gNotes) { %init(FBPNotes); } }
+    if (objc_getClass("FBTabBar")) { FBP_ONCE(gDocked) { %init(FBPDocked); } }
     if (objc_getClass("FBLineComponentInternalView")) { FBP_ONCE(gRowLine) { %init(FBPRowLine); } }
     if (objc_getClass("FBFeedbackReactionsInputPresenter")) { FBP_ONCE(gTrayByKey) { %init(FBPTrayByKey); } }
     if (objc_getClass("FBDynamicReactionsInputPresenter")) { FBP_ONCE(gTrayByIdent) { %init(FBPTrayByIdent); } }

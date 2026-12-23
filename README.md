@@ -8,6 +8,13 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.25
+
+- **Thanh dưới dễ nhìn:** kính làm mờ nội dung phía sau và có lớp tối nhẹ, biểu tượng rõ cả khi nằm trên bài viết nền trắng.
+- **Thanh dưới kiểu cũ** (gắn đáy, có chữ dưới mỗi biểu tượng) cũng có Liquid Glass.
+- **Trang cá nhân:** kính cho "Bảng điều khiển", "Tạo", nút bút, "Dành cho bạn", tìm kiếm, "...", nút máy ảnh và ô ghi chú trên ảnh đại diện; viền đen quanh ảnh đại diện thành viền trong.
+- **Thẻ "Tạo tin":** nền kính, bỏ vòng mờ thừa quanh dấu cộng.
+
 ## Bản 1.2.24
 
 - **Bớt lag rõ:** phông chữ riêng chỉ dựng một lần cho mỗi cỡ và độ đậm; bộ lọc bảng tin không còn hỏi đi hỏi lại những trường mà bài viết không có. Hai việc này từng chiếm hơn nửa thời gian app bận.
