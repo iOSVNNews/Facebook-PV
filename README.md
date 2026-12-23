@@ -47,7 +47,7 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 ## Bản 1.2.27
 
 - **Ô viết bình luận** có nền kính mờ riêng, chữ bình luận trôi phía sau không còn lẫn vào chữ trong ô.
-- **Chặn màn ép cập nhật iPhone** của Facebook, tắt được trong mục Chung. Lần đầu chặn có nhắc một lần: lỗ hổng iOS mà Facebook cảnh báo là có thật, chặn màn này không vá được nó.
+- **Chặn màn ép cập nhật iPhone** của Facebook, tắt được trong mục Hệ thống. Lần đầu chặn có nhắc một lần: lỗ hổng iOS mà Facebook cảnh báo là có thật, chặn màn này không vá được nó.
 
 ## Bản 1.2.26
 
