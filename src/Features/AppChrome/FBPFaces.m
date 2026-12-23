@@ -132,6 +132,7 @@ static FBPOwnFace *readFace(CGImageSourceRef source) {
     return face;
 }
 static FBPOwnFace *ownFace(NSString *name) {
+    @synchronized (FBPOwnFace.class) {            // the small ones are drawn on Facebook's threads
     if (!ownKept) ownKept = [NSMutableDictionary dictionary];
     id known = ownKept[name];
     if (!known) {
@@ -141,6 +142,7 @@ static FBPOwnFace *ownFace(NSString *name) {
         ownKept[name] = known;
     }
     return known == NSNull.null ? nil : known;
+    }
 }
 static BOOL keepOwn(NSData *data, NSString *name) {
     if (!data.length || data.length > 12 << 20) return NO;
@@ -316,6 +318,93 @@ void FBPFacesShow(id presenter) {
     [watch tick];
     watch.link = [CADisplayLink displayLinkWithTarget:watch selector:@selector(tick)];
     [watch.link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+}
+
+#pragma mark - Under a post
+
+static NSCache<NSString *,id> *smallKept(void) {
+    static NSCache *kept; static dispatch_once_t once;
+    dispatch_once(&once,^{
+        kept = [NSCache new];
+        [NSNotificationCenter.defaultCenter addObserverForName:FBPSettingsDidChangeNotification object:nil queue:nil usingBlock:^(__unused NSNotification *note) { [kept removeAllObjects]; }];
+    });
+    return kept;
+}
+static void drawFace(NSString *set, NSString *face, CGRect box);
+static UIImage *smallFace(NSString *face, CGFloat side) {
+    NSString *set = chosen();
+    if (!set) return nil;
+    NSString *name = [NSString stringWithFormat:@"%@_%@_%.0f",set,face,side];
+    UIImage *image = [smallKept() objectForKey:name];
+    if (image) return image;
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat new];
+    format.scale = 3; format.opaque = NO;
+    image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side,side) format:format] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+        drawFace(set,face,CGRectMake(-side * .05,-side * .05,side * 1.1,side * 1.1));     // the drawing leaves room round the disc
+    }];
+    image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    if (image) [smallKept() setObject:image forKey:name];
+    return image;
+}
+id FBPFacesWrapped(NSInteger key, CGFloat side) {
+    NSString *set = chosen();
+    if (!set) return nil;
+    NSString *face = nil;
+    for (int i = 0; i < kFaces; i++) if (faces[i].key == key) face = faces[i].name;
+    if (!face) return nil;                            // a paid one stays as Facebook drew it
+    NSString *name = [NSString stringWithFormat:@"w_%@_%@_%.0f",set,face,side];
+    id wrapped = [smallKept() objectForKey:name];
+    if (wrapped) return wrapped;
+    Class cls = objc_getClass("FBLocalFeedbackReactionImageWrapper");
+    UIImage *image = [cls instancesRespondToSelector:@selector(initWithImage:)] ? smallFace(face,side) : nil;
+    if (!image) return nil;
+    wrapped = ((id (*)(id,SEL,id))objc_msgSend)([cls alloc],@selector(initWithImage:),image);
+    if (wrapped) [smallKept() setObject:wrapped forKey:name];
+    return wrapped;
+}
+
+static char wasKey, putKey;
+static BOOL likeNamed(UIView *v, int depth) {
+    if ([v.accessibilityIdentifier hasSuffix:@"ufi-like-button"]) return YES;
+    if (depth < 3) for (UIView *sub in v.subviews) if (likeNamed(sub,depth + 1)) return YES;
+    return NO;
+}
+static UIImageView *signIn(UIView *v, int depth) {
+    for (UIView *sub in v.subviews) {
+        CGSize size = sub.bounds.size;
+        if ([sub isKindOfClass:UIImageView.class] && ((UIImageView *)sub).image && size.width >= 14 && size.width <= 28 && fabs(size.width - size.height) < 2) return (UIImageView *)sub;
+        if (depth < 5) { UIImageView *found = signIn(sub,depth + 1); if (found) return found; }
+    }
+    return nil;
+}
+void FBPFacesLikeButton(UIView *control) {
+    CGSize size = control.bounds.size;
+    if (size.height < 24 || size.height > 60 || size.width < 28) return;
+    BOOL named = likeNamed(control,0);
+    int level = 0;
+    for (UIView *up = control.superview; !named && up && level < 4 && up.bounds.size.width <= size.width + 24 && up.bounds.size.height <= size.height + 24; up = up.superview, level++)
+        named = [up.accessibilityIdentifier hasSuffix:@"ufi-like-button"];
+    if (!named) return;
+    UIImageView *sign = signIn(control,0);
+    if (!sign) return;
+    UIImage *put = objc_getAssociatedObject(sign,&putKey), *was = objc_getAssociatedObject(sign,&wasKey);
+    BOOL ours = put && sign.image == put;
+    UIImage *theirs = ours ? was : sign.image;
+    BOOL liked = theirs.renderingMode == UIImageRenderingModeAlwaysTemplate && FBPAccentPainted(sign.tintColor,sign);
+    UIImage *face = liked ? smallFace(@"like",round(sign.bounds.size.width)) : nil;
+    if (face && sign.image != face) {
+        objc_setAssociatedObject(sign,&wasKey,theirs,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(sign,&putKey,face,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        sign.image = face;
+    } else if (!face && ours) {
+        sign.image = was;
+        objc_setAssociatedObject(sign,&putKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    static BOOL told;
+    if (!told) {
+        told = YES;
+        FBPTraceLine(@"nút Thích: ảnh %.0fx%.0f %@ %@",sign.bounds.size.width,sign.bounds.size.height,theirs.renderingMode == UIImageRenderingModeAlwaysTemplate ? @"nhuộm" : @"thường",liked ? @"đã thích" : @"chưa thích");
+    }
 }
 
 #pragma mark - Choosing

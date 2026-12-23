@@ -19,10 +19,13 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.29
+## Mới nhất: 1.2.30
 
-- **Thẻ "Tạo tin"** và dấu + là kính thật, nhìn xuyên thấy hình nền. Trước đó kính nằm trong một khung bị cắt góc nên hiện thành mảng đen.
-- **Ảnh đại diện tròn** trên bảng tin không còn góc vuông xám.
+- **Bộ biểu tượng cảm xúc hiện cả dưới bài viết:** ở hàng "Bạn và 9 người khác" và ở nút Thích đã bấm, không chỉ trong khay. Chỉ hiện trên máy bạn.
+- **Kính không còn đè lên chữ:** ô "Cài đặt", "30 ngày" trong Bảng điều khiển từng bị bẻ cong chữ.
+- **Vuốt quay lại:** thanh trên có hình nền riêng, không còn lộ trang phía dưới.
+- **Trang cá nhân:** kính cho "Bảng điều khiển", "Tạo", nút bút và bong bóng "điểm nhấn trong ngày".
+- **Tiêu đề dài** thu nhỏ cho vừa thanh trên, không bị cắt.
 
 Các bản trước: xem [CHANGELOG.md](CHANGELOG.md).
 

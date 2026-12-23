@@ -742,7 +742,30 @@ static void FBPWatchTitle(void) {
 - (void)layoutSubviews {
     %orig;
     FBPPlateButton((UIView *)self);
+    FBPFacesLikeButton((UIView *)self);
 }
+- (void)setHighlighted:(BOOL)highlighted {
+    BOOL let = !highlighted && ((UIControl *)self).isHighlighted;
+    %orig;
+    if (!let) return;
+    // A tap on "Thích" changes the picture alone, without laying the button out again.
+    __weak UIView *control = (UIView *)self;
+    for (NSNumber *wait in @[@.05,@.35,@1.1])
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(wait.doubleValue * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ if (control.window) FBPFacesLikeButton(control); });
+}
+%end
+%end
+
+static NSInteger FBPReactionKey(id reaction) { return ((NSInteger (*)(id,SEL))objc_msgSend)(reaction,NSSelectorFromString(@"key")); }
+// Where every count under a post and a comment takes its faces from, one picture for each size.
+%group FBPFacePictures
+%hook FBLocalFeedbackReaction
+- (id)faceImage16 { return FBPFacesWrapped(FBPReactionKey(self),16) ?: %orig; }
+- (id)stackedFaceImage16 { return FBPFacesWrapped(FBPReactionKey(self),16) ?: %orig; }
+- (id)faceImage20 { return FBPFacesWrapped(FBPReactionKey(self),20) ?: %orig; }
+- (id)stackedFaceImage20 { return FBPFacesWrapped(FBPReactionKey(self),20) ?: %orig; }
+- (id)faceImage24 { return FBPFacesWrapped(FBPReactionKey(self),24) ?: %orig; }
+- (id)faceImage28 { return FBPFacesWrapped(FBPReactionKey(self),28) ?: %orig; }
 %end
 %end
 
@@ -798,6 +821,7 @@ void FBPInitChromeHooks(void) {
     Class reply = objc_getClass("_TtC22FBCommentComposerSwift41FBCommentComposerWithDrawersComponentView");
     if (reply) { FBP_ONCE(gReply) { %init(FBPReplyParts, FBPReplyView = reply); } }
     if (objc_getClass("FDSTouchStateAnnouncingControl")) { FBP_ONCE(gPlateButtons) { %init(FBPPlateButtons); } }
+    if ([objc_getClass("FBLocalFeedbackReaction") instancesRespondToSelector:@selector(stackedFaceImage20)]) { FBP_ONCE(gFacePictures) { %init(FBPFacePictures); } }
     if (objc_getClass("FBCommentComposerView")) { FBP_ONCE(gReplyOlder) { %init(FBPReplyOlder); } }
     if (objc_getClass("FBTabBar")) { FBP_ONCE(gDocked) { %init(FBPDocked); } }
     if (objc_getClass("FBLineComponentInternalView")) { FBP_ONCE(gRowLine) { %init(FBPRowLine); } }

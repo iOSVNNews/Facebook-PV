@@ -2,6 +2,14 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.30
+
+- **Bộ biểu tượng cảm xúc hiện cả dưới bài viết:** ở hàng "Bạn và 9 người khác" và ở nút Thích đã bấm, không chỉ trong khay. Chỉ hiện trên máy bạn.
+- **Kính không còn đè lên chữ:** ô "Cài đặt", "30 ngày" trong Bảng điều khiển từng bị bẻ cong chữ.
+- **Vuốt quay lại:** thanh trên có hình nền riêng, không còn lộ trang phía dưới.
+- **Trang cá nhân:** kính cho "Bảng điều khiển", "Tạo", nút bút và bong bóng "điểm nhấn trong ngày".
+- **Tiêu đề dài** thu nhỏ cho vừa thanh trên, không bị cắt.
+
 ## Bản 1.2.29
 
 - **Thẻ "Tạo tin"** và dấu + là kính thật, nhìn xuyên thấy hình nền. Trước đó kính nằm trong một khung bị cắt góc nên hiện thành mảng đen.
