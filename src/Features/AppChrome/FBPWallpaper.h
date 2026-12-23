@@ -64,6 +64,7 @@ void FBPNoteBubble(UIView *bubble);
 void FBPDockedBar(UIView *bar);
 BOOL FBPReplyBar(UIView *bar);
 void FBPPlateButton(UIView *control);
+BOOL FBPFloatsFree(UIView *v);                         // hangs over a list that scrolls beneath it
 BOOL FBPAccentPainted(UIColor *color, UIView *v);      // Facebook's blue, or the colour put in its place
 UIColor *FBPLineFill(UIView *line, UIColor *requested);
 NSString *FBPSurfaceWhy(UIView *view);       // for the log

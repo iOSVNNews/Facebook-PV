@@ -19,8 +19,9 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.30
+## Mới nhất: 1.2.31
 
+- **Nút nổi trên bảng tin** ("Xem bài viết mới") có nền tối phía sau, đọc được cả khi nằm trên ảnh trắng.
 - **Bộ biểu tượng cảm xúc hiện cả dưới bài viết:** ở hàng "Bạn và 9 người khác" và ở nút Thích đã bấm, không chỉ trong khay. Chỉ hiện trên máy bạn.
 - **Kính không còn đè lên chữ:** ô "Cài đặt", "30 ngày" trong Bảng điều khiển từng bị bẻ cong chữ.
 - **Vuốt quay lại:** thanh trên có hình nền riêng, không còn lộ trang phía dưới.

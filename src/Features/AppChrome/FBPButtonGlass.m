@@ -9,6 +9,7 @@
 @interface FBPGlassFace : UIView
 @property(nonatomic) CGFloat radius;
 @property(nonatomic) UIEdgeInsets margin;
+@property(nonatomic,readonly) UIVisualEffectView *glass;
 @end
 @implementation FBPGlassFace {
     UIVisualEffectView *_glass;
@@ -214,6 +215,7 @@ static UIButtonConfiguration *material(UIButton *b, UIButtonConfiguration *sourc
     UIBackgroundConfiguration *bg = [UIBackgroundConfiguration clearConfiguration];
     FBPButtonStyle *style = styleFor(b);
     if (!style.face) style.face = [[FBPGlassFace alloc] initWithShade:0];
+    style.face.glass.contentView.backgroundColor = FBPFloatsFree(b) ? [UIColor colorWithWhite:.04 alpha:.6] : nil;
     bg.customView = style.face;
     bg.backgroundColor = UIColor.clearColor;
     CGSize size = b.bounds.size;

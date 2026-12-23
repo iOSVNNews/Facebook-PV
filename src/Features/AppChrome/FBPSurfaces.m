@@ -499,6 +499,37 @@ static BOOL bareAgain(UIView *v) {
     return YES;
 }
 
+// A button that hangs over a feed and does not move with it ("Xem bài viết mới"): whatever comes
+// by beneath may be white, and its words are white too.
+static BOOL holdsTallList(UIView *v, CGPoint at, int depth) {
+    if (v.hidden || v.alpha < .02 || v.bounds.size.height < 300) return NO;
+    if ([v isKindOfClass:UIScrollView.class]) return CGRectContainsPoint([v convertRect:v.bounds toView:nil],at);
+    if (depth < 7) for (UIView *sub in v.subviews) if (holdsTallList(sub,at,depth + 1)) return YES;
+    return NO;
+}
+BOOL FBPFloatsFree(UIView *v) {
+    if (!v.window || v.bounds.size.height > 64 || v.bounds.size.height < 24) return NO;
+    CGPoint at = [v convertPoint:CGPointMake(CGRectGetMidX(v.bounds),CGRectGetMidY(v.bounds)) toView:nil];
+    UIView *child = v;
+    for (int level = 0; level < 18; level++) {
+        UIView *up = child.superview;
+        if (!up || [up isKindOfClass:UIWindow.class] || [up isKindOfClass:UIScrollView.class] || FBPHasPane(up)) return NO;
+        if (kindOf(up) & (FBPKindBar | FBPKindHead | FBPKindReply | FBPKindMenu | FBPKindPanel | FBPKindTray)) return NO;
+        for (UIView *other in up.subviews) {
+            if (other == child) break;
+            if (holdsTallList(other,at,0)) return YES;
+        }
+        child = up;
+    }
+    return NO;
+}
+static UIColor *readableVeil(UIView *v, UIColor *veil) {
+    if (!FBPFloatsFree(v)) return veil;
+    CGFloat c[4];
+    if (veil && rgba(veil,v,c) && MAX(c[0],MAX(c[1],c[2])) - MIN(c[0],MIN(c[1],c[2])) > .3) return [veil colorWithAlphaComponent:.86];
+    return [UIColor colorWithWhite:.04 alpha:.6];
+}
+
 // One system glass per card, behind everything the view holds. It follows the
 // view by itself, so nothing has to chase it while the list scrolls.
 static void giveCard(UIView *v, CGRect frame, CGFloat radius) {
@@ -519,7 +550,7 @@ static void giveCard(UIView *v, CGRect frame, CGFloat radius) {
         glassPane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         glassPane.layer.cornerRadius = radius;
         if ([glassPane isKindOfClass:UIVisualEffectView.class])
-            ((UIVisualEffectView *)glassPane).contentView.backgroundColor = ((FBPFill *)objc_getAssociatedObject(v,&fillKey)).veil ?:
+            ((UIVisualEffectView *)glassPane).contentView.backgroundColor = readableVeil(v,((FBPFill *)objc_getAssociatedObject(v,&fillKey)).veil) ?:
                 (readable ? [UIColor.systemBackgroundColor colorWithAlphaComponent:.22] : UIColor.clearColor);
     }];
 }

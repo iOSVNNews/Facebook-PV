@@ -2,6 +2,10 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.31
+
+- **Nút nổi trên bảng tin** ("Xem bài viết mới") có nền tối phía sau, đọc được cả khi nằm trên ảnh trắng.
+
 ## Bản 1.2.30
 
 - **Bộ biểu tượng cảm xúc hiện cả dưới bài viết:** ở hàng "Bạn và 9 người khác" và ở nút Thích đã bấm, không chỉ trong khay. Chỉ hiện trên máy bạn.
