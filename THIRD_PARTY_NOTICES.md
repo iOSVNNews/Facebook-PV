@@ -14,4 +14,4 @@ This project is distributed under the **[GNU General Public License v3.0](LICENS
 
 ## Upstream attribution
 
-Facebook VN is a modified version of [the upstream source at version 1.1.3](https://github.com/iOSVNNews/Facebook-PV/tree/1c98963e81b7ad44c340acd0b15310ee590111aa) by S. SHAJON, licensed under GPL-3.0 (see LICENSE). Changes by iOSVN, December 2026, include Vietnamese localization, branding, packaging and user interface changes.
+Facebook VN is a modified version of [the upstream source at version 1.1.3](https://github.com/iOSVNNews/Facebook-VN/tree/1c98963e81b7ad44c340acd0b15310ee590111aa) by S. SHAJON, licensed under GPL-3.0 (see LICENSE). Changes by iOSVN, December 2026, include Vietnamese localization, branding, packaging and user interface changes.

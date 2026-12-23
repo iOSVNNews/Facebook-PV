@@ -19,9 +19,10 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.48
+## Mới nhất: 1.2.49
 
-- **Siêu tim rực rỡ hơn:** màn hình tối nhẹ, sáng bừng sau trái tim với tia xoay và vòng sáng lan ra, tim nhiều màu, năm chùm pháo nhỏ và bụi lấp lánh rơi. Các cảm xúc khác cũng có, theo màu riêng.
+- **Siêu cảm xúc đông gấp ba:** hơn trăm icon to nhỏ lẫn lộn văng ba đợt ra khắp màn hình, mỗi cái bay loạn một đường. Bấm nhanh nút Thích cũng bung nhiều hơn.
+- **Like trả phí của người khác** ở hàng đếm bỏ vòng vàng, chỉ còn ngôi sao nhỏ ở góc.
 - **Chữ "facebook" trên đầu:** thêm kiểu "Đổi màu liên tục" và công tắc "Hiệu ứng lấp lánh" (viền phát sáng, vệt sáng quét qua, sao nháy). Kiểu "Màu chạy lan dần" chạy nhanh hơn. Ở trang hình nền và màu sắc.
 - **Siêu tim thành Siêu cảm xúc:** cả bảy cảm xúc đều bung bay khắp màn hình, mỗi cái một kiểu. Tim văng tứ phía, like phun lên như pháo, haha lăn lộn, wow lao vào mặt, buồn đổ mưa, phẫn nộ nổ tung, thương thương bay lên. Bấm nhanh nút Thích thì bung nhỏ hơn.
 - **Haha của bộ Kim cương hất kính râm** lên trán, cười híp mắt rồi thả kính xuống.
@@ -37,7 +38,7 @@ Tải gói ở mục [Releases](../../releases):
 - **Thông báo khi Facebook ở nền không cần chờ thông báo đẩy.** Mỗi lần iOS cho Facebook chạy nền, mod tải danh sách thông báo và hiện những cái mới kể từ lúc bạn rời app. Nhiều quá thì hiện 5 cái mới nhất và một dòng đếm số còn lại. iOS chọn thời điểm nên có thể trễ, và vuốt tắt app thì ngừng.
 - **Trang Thông báo có mục "Làm mới trong nền":** báo iOS có đang tắt nó không và lần kiểm tra gần nhất.
 - **Bảng "ai đã thả cảm xúc" và bảng bình luận** có kính ở cả các dòng. Trước đây các dòng nạp sau vẫn xám đặc.
-- **Hết cảnh hai nút like giống nhau ở hàng đếm.** Hình thứ nhất là "thích đặc biệt" (trả phí) của người khác, trước đây mod để nguyên nên trông trùng với nút like của bạn. Giờ nó có viền vàng và ngôi sao.
+- **Hết cảnh hai nút like giống nhau ở hàng đếm.** Hình thứ nhất là "thích đặc biệt" (trả phí) của người khác, trước đây mod để nguyên nên trông trùng với nút like của bạn. Giờ nó có ngôi sao vàng nhỏ ở góc.
 - **Nút Thích đổi sang biểu tượng của bạn ngay lúc bấm.** Trước đây Facebook chạy hiệu ứng của nó khoảng một giây rồi hình của mod mới hiện. Giờ hình của mod đứng ở đó từ đầu, hình cũ bị giấu cho tới khi Facebook đổi xong.
 - **Phân tích tài khoản** (mục Tài khoản): ai không theo dõi lại, ai theo dõi bạn, ai không còn là bạn bè từ lần quét thứ hai. Mod chỉ cuộn danh sách của chính Facebook, kết quả nằm trong máy.
 - **Trang trí trang cá nhân:** dấu tích sau tên, tên nhiều màu, số người theo dõi tự gõ. Chỉ máy bạn thấy.

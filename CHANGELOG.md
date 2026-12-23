@@ -2,6 +2,12 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.49
+
+- **Siêu cảm xúc đông gấp ba:** hơn trăm icon to nhỏ lẫn lộn văng ba đợt ra khắp màn hình, mỗi cái bay loạn một đường. Bấm nhanh nút Thích cũng bung nhiều hơn.
+- **Like trả phí của người khác** ở hàng đếm bỏ vòng vàng, chỉ còn ngôi sao nhỏ ở góc.
+- Bỏ lớp đèn, tia và vòng sáng của bản 1.2.48.
+
 ## Bản 1.2.48
 
 - **Siêu tim rực rỡ hơn:** màn hình tối nhẹ, sáng bừng sau trái tim với tia xoay và vòng sáng lan ra, tim nhiều màu, năm chùm pháo nhỏ và bụi lấp lánh rơi. Các cảm xúc khác cũng có, theo màu riêng.
