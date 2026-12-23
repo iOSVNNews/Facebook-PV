@@ -44,6 +44,11 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 **Khác**
 - Xem toàn bộ thông báo, mới nhất lên đầu; chỉ đổ chuông ở Messenger; không cắt nhạc đang nghe; mở link bằng Safari; dọn bộ nhớ đệm.
 
+## Bản 1.2.29
+
+- **Thẻ "Tạo tin"** và dấu + là kính thật, nhìn xuyên thấy hình nền. Trước đó kính nằm trong một khung bị cắt góc nên hiện thành mảng đen.
+- **Ảnh đại diện tròn** trên bảng tin không còn góc vuông xám.
+
 ## Bản 1.2.28
 
 - **Nhật ký không còn thông tin cá nhân.** Bản trước ghi mã thông báo đẩy, trong đó có UID của chủ máy. Giờ mọi dãy số dài, mã, link và email đều bị che trước khi ghi, và nhật ký cũ trên máy bị xoá một lần. Nhật ký chưa bao giờ ghi lịch sử xem hay tìm kiếm.

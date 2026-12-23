@@ -1652,6 +1652,149 @@ static void huntTold(NSString *what, UIView *v) {
     if (told++ < 40) FBPTraceLine(@"glass: hunt %@ %@ %.0fx%.0f %@ in %@ < %@",what,NSStringFromClass(v.class),v.bounds.size.width,v.bounds.size.height,FBPSurfaceWhy(v),
                                   NSStringFromClass(v.superview.class),NSStringFromClass(v.superview.superview.class));
 }
+// A round picture is a square one with its corners painted over, by a picture of its own with a
+// hole in it. Over a wallpaper those corners are what is seen.
+static BOOL cornerCover(UIImageView *v) {
+    CGSize size = v.bounds.size;
+    CGImageRef image = v.image.CGImage;
+    if (!image || size.width < 24 || size.width > 90 || fabs(size.width - size.height) > 2 || v.subviews.count) return NO;
+    static char lookedKey;
+    NSArray *seen = objc_getAssociatedObject(v,&lookedKey);
+    if (seen && [seen[0] pointerValue] == image) return [seen[1] boolValue];
+    size_t w = CGImageGetWidth(image), h = CGImageGetHeight(image);
+    BOOL cover = NO;
+    if (w >= 8 && h >= 8) {
+        uint8_t px[3][4] = {{0}};
+        CGRect spots[3] = { CGRectMake(0,0,2,2), CGRectMake(w - 2,h - 2,2,2), CGRectMake(w / 2 - 1,h / 2 - 1,2,2) };
+        CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+        for (int i = 0; i < 3; i++) {
+            CGImageRef bit = CGImageCreateWithImageInRect(image,spots[i]);
+            CGContextRef c = CGBitmapContextCreate(px[i],1,1,8,4,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+            if (c && bit) CGContextDrawImage(c,CGRectMake(0,0,1,1),bit);
+            CGContextRelease(c); CGImageRelease(bit);
+        }
+        CGColorSpaceRelease(space);
+        if (px[0][3] > 200 && px[1][3] > 200 && px[2][3] < 12) {
+            CGFloat a = px[0][3] / 255.;
+            UIColor *tone = v.image.renderingMode == UIImageRenderingModeAlwaysTemplate ? v.tintColor
+                : [UIColor colorWithRed:MIN(1,px[0][0] / 255. / a) green:MIN(1,px[0][1] / 255. / a) blue:MIN(1,px[0][2] / 255. / a) alpha:1];
+            cover = pagePaint(tone,v);
+        }
+    }
+    objc_setAssociatedObject(v,&lookedKey,@[[NSValue valueWithPointer:image],@(cover)],OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return cover;
+}
+static void roundBelow(UIView *root, UIView *cover, int depth) {
+    CGPoint centre = [cover convertPoint:CGPointMake(CGRectGetMidX(cover.bounds),CGRectGetMidY(cover.bounds)) toView:root.window];
+    for (UIView *sub in root.subviews) {
+        if (sub == cover) continue;
+        CGSize a = sub.bounds.size, b = cover.bounds.size;
+        CGPoint at = [sub convertPoint:CGPointMake(CGRectGetMidX(sub.bounds),CGRectGetMidY(sub.bounds)) toView:root.window];
+        if ([sub isKindOfClass:UIImageView.class] && ((UIImageView *)sub).image && fabs(a.width - b.width) < 3 && fabs(a.height - b.height) < 3 && fabs(at.x - centre.x) < 2 && fabs(at.y - centre.y) < 2) {
+            sub.layer.cornerRadius = a.width / 2;
+            sub.layer.masksToBounds = YES;
+        }
+        if (depth < 4) roundBelow(sub,cover,depth + 1);
+    }
+}
+
+// "Tạo tin". The tile cuts its own corners, and glass inside something that is cut has nothing
+// behind it to show: it came out as a flat black slab. It lies outside the tile now, and so does
+// the round "+", over the picture's edge.
+@interface FBPTile : NSObject
+@property(nonatomic,weak) UIView *face, *host, *row;
+@property(nonatomic,strong) UIView *pane, *plus;
+@property(nonatomic,strong) NSArray<UIView *> *hidden;
+@end
+@implementation FBPTile
+// The row of the feed is darkened for its words. This one holds pictures only, but the same row
+// carries a post later on, and has its veil back by then.
+- (void)leaveRow {
+    UIView *row = self.row;
+    self.row = nil;
+    FBPFill *entry = row ? objc_getAssociatedObject(row,&fillKey) : nil;
+    if (entry.after && entry.before && readable) paint(row,[entry.before colorWithAlphaComponent:.60]);
+}
+- (void)takeRow {
+    UIView *host = self.host, *row = host.superview;
+    while (row && !(isCell(row) && row.bounds.size.width >= .9 * host.window.bounds.size.width)) row = row.superview;
+    if (row == self.row) return;
+    [self leaveRow];
+    CGFloat c[4];
+    if (row && objc_getAssociatedObject(row,&fillKey) && rgba(fillOf(row),row,c) && c[3] > .4 && c[3] < .8) { self.row = row; paint(row,UIColor.clearColor); }
+}
+- (void)undo {
+    [self.pane removeFromSuperview]; [self.plus removeFromSuperview];
+    for (UIView *v in self.hidden) { [plates removeObject:v]; v.alpha = 1; }
+    [self leaveRow];
+}
+@end
+static NSMutableArray<FBPTile *> *tiles;
+static BOOL whiteDisc(UIView *v) {
+    CGFloat c[4];
+    CGSize size = v.bounds.size;
+    return size.width >= 24 && size.width <= 40 && fabs(size.width - size.height) < 2 && rgba(fillOf(v),v,c) && c[3] > .9 && MIN(c[0],MIN(c[1],c[2])) > .95;
+}
+static UIView *findDisc(UIView *v, int depth, UIImageView **sign) {
+    NSArray<UIView *> *all = v.subviews;
+    for (NSUInteger i = 0; i < all.count; i++) {
+        if (whiteDisc(all[i]))
+            for (NSUInteger k = i + 1; k < all.count; k++)
+                if ([all[k] isKindOfClass:UIImageView.class] && fabs(CGRectGetMidX(all[k].frame) - CGRectGetMidX(all[i].frame)) < 2 && fabs(CGRectGetMidY(all[k].frame) - CGRectGetMidY(all[i].frame)) < 2 && all[k].bounds.size.width <= 42) { *sign = (UIImageView *)all[k]; return all[i]; }
+        if (depth < 6) { UIView *found = findDisc(all[i],depth + 1,sign); if (found) return found; }
+    }
+    return nil;
+}
+static void checkTiles(void) {
+    for (FBPTile *tile in tiles.copy) {
+        UIView *face = tile.face, *host = tile.host;
+        if (host && !host.window) { [tile leaveRow]; continue; }    // scrolled away for now
+        if (face && host && [face isDescendantOfView:host] && !face.hidden) { [tile takeRow]; continue; }
+        [tile undo];
+        [tiles removeObject:tile];
+    }
+}
+static void dressTile(UIView *v) {
+    for (FBPTile *tile in tiles) if (tile.face == v) return;
+    UIView *host = v;
+    CGSize size = v.bounds.size;
+    for (UIView *up = v.superview; up && ![up isKindOfClass:UIScrollView.class] && fabs(up.bounds.size.width - size.width) < 3 && fabs(up.bounds.size.height - size.height) < 3; up = up.superview) host = up;
+    if (host == v) { giveCard(v,v.bounds,12); objc_setAssociatedObject(v,&forcedKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC); return; }
+    FBPTile *tile = [FBPTile new];
+    tile.face = v; tile.host = host;
+    UIView *pane = newPane();
+    pane.frame = [host convertRect:v.bounds fromView:v];
+    pane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    pane.layer.cornerRadius = 12;
+    pane.layer.zPosition = -1;
+    if ([pane isKindOfClass:UIVisualEffectView.class]) ((UIVisualEffectView *)pane).contentView.backgroundColor = [UIColor colorWithWhite:1 alpha:.08];
+    [host insertSubview:pane atIndex:0];
+    [screenWalls addObject:pane];
+    tile.pane = pane;
+    UIImageView *sign = nil;
+    UIView *disc = findDisc(v,0,&sign) ?: findDisc(host,0,&sign);
+    if (disc && sign) {
+        UIColor *accent = sign.image.renderingMode == UIImageRenderingModeAlwaysTemplate && accentFill(sign.tintColor,sign) ? sign.tintColor : (FBPInkAccent() ?: UIColor.systemBlueColor);
+        UIView *plus = newPane();
+        plus.frame = CGRectInset([host convertRect:sign.bounds fromView:sign],-1,-1);
+        plus.layer.cornerRadius = plus.bounds.size.height / 2;
+        plus.layer.zPosition = 5;
+        UIView *inside = [plus isKindOfClass:UIVisualEffectView.class] ? ((UIVisualEffectView *)plus).contentView : plus;
+        inside.backgroundColor = [accent colorWithAlphaComponent:.46];
+        UIImageView *mark = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"plus" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]]];
+        mark.tintColor = UIColor.whiteColor;
+        mark.center = CGPointMake(plus.bounds.size.width / 2,plus.bounds.size.height / 2);
+        [inside addSubview:mark];
+        [host addSubview:plus];
+        [screenWalls addObject:plus];
+        tile.plus = plus;
+        tile.hidden = @[disc,sign];
+        hush(disc); hush(sign);
+    }
+    [tile takeRow];
+    if (!tiles) tiles = [NSMutableArray array];
+    [tiles addObject:tile];
+}
 static void hunt(UIView *v, CGFloat width, BOOL profile, int depth, int *left) {
     // One that was switched off as a plate and has been given a picture since.
     if (v.alpha < .02 && [v isKindOfClass:UIImageView.class] && objc_getAssociatedObject(v,&dyedKey) &&
@@ -1743,9 +1886,18 @@ static void hunt(UIView *v, CGFloat width, BOOL profile, int depth, int *left) {
         if (rgba(color,v,c) && c[3] >= .05 && c[3] < .25 && MIN(c[0],MIN(c[1],c[2])) > .9 && !underGlass(v) && !drawsItself(v) && !v.layer.contents) {
             huntTold(@"tile",v);
             paint(v,UIColor.clearColor);
-            giveCard(v,v.bounds,MAX(12,outerRadius(v)));
-            objc_setAssociatedObject(v,&forcedKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            dressTile(v);
         }
+    }
+    if ([v isKindOfClass:UIImageView.class]) {
+        if (cornerCover((UIImageView *)v)) {
+            huntTold(@"corners",v);
+            UIView *root = v.superview;
+            for (int i = 0; i < 2 && root.superview && root.superview.bounds.size.width <= size.width + 30; i++) root = root.superview;
+            roundBelow(root,v,0);
+            hush(v);
+        }
+        return;
     }
     if ([v isKindOfClass:UIControl.class] && [NSStringFromClass(v.class) hasPrefix:@"FDSTouchState"]) FBPPlateButton(v);
     UIView *own = objc_getAssociatedObject(v,&pillKey);
@@ -1775,6 +1927,7 @@ static void huntPlates(void) {
     while (page.superview && ![page.superview isKindOfClass:UIWindow.class] && ![NSStringFromClass(page.class) containsString:@"NavigationContainer"]) page = page.superview;
     if (![NSStringFromClass(page.class) containsString:@"NavigationContainer"]) page = list;
     [UIView performWithoutAnimation:^{
+        checkTiles();
         int budget = 7000;
         hunt(page,width,profile,0,&budget);
         if (page == list && profile) for (UIView *bar in headBars.allObjects) if (bar.window == list.window) hunt(bar,width,YES,0,&budget);
@@ -2148,6 +2301,7 @@ void FBPCardGlass(UIView *view) {
 }
 
 static void sweepCell(UIView *cell, CGFloat width, BOOL menu) {
+    for (FBPTile *tile in tiles) if (tile.row == cell && ![tile.host isDescendantOfView:cell]) [tile leaveRow];
     FBPCellMark *mark = objc_getAssociatedObject(cell,&markKey);
     if (!mark) {
         mark = [FBPCellMark new];
@@ -2415,6 +2569,7 @@ static void statusBand(UIScrollView *list) {
 }
 
 static void restoreSweep(void) {
+    [tiles removeAllObjects];
     for (UIView *v in pills.allObjects) removePill(v);
     [pills removeAllObjects];
     for (FBPFill *entry in sweptFills.reverseObjectEnumerator) {
