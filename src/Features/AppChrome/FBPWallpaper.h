@@ -9,6 +9,7 @@
 + (void)installURL:(NSURL *)URL video:(BOOL)video completion:(void (^)(BOOL))completion;
 + (void)removeMedia;
 + (void)refresh;
++ (void)scrolling;   // a list moves: the film stands still for that long
 @end
 
 #ifdef __cplusplus
@@ -17,6 +18,10 @@ extern "C" {
 void FBPStartSurfaces(void);
 BOOL FBPSettingsGlassEnabled(void);
 BOOL FBPIsSettingsTable(UIView *view);
+void FBPStyleSettingsBar(UINavigationBar *bar);
+// The mod's own rounded pane; the shade makes words on it easier to read.
+UIView *FBPGlassPlate(CGFloat radius, UIEdgeInsets margin, CGFloat shade);
+UIVisualEffect *FBPReadableMaterial(void);   // blurs what is behind it
 void FBPStyleSettingsTable(UITableView *table);
 void FBPStyleSettingsRow(UITableViewCell *cell);
 void FBPStyleSettingsTile(UIButton *tile, CGFloat radius, UIColor *base);

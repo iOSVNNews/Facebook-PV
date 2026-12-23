@@ -26,6 +26,7 @@
 #import "FBPSearchBar.h"
 #import "FBPCacheCleaner.h"
 #import "FBPTrace.h"
+#import "FBPScreens.h"
 
 #import <objc/runtime.h>
 #import <Security/Security.h>
@@ -481,6 +482,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
     self.navigationController.navigationBar.scrollEdgeAppearance = appearance;
     self.navigationController.navigationBar.compactAppearance = appearance;
     self.navigationController.navigationBar.tintColor = FBPTintColor();
+    FBPStyleSettingsBar(self.navigationController.navigationBar);
 
     // Facebook PV: brand header on the top-level page only.
     if (self.navigationController.viewControllers.firstObject == self ||
@@ -1404,6 +1406,10 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         return;
     }
     NSURL *file = FBPLogWriteExportFile();
+    // What the screens are made of goes into the same file.
+    NSFileHandle *more = file ? [NSFileHandle fileHandleForWritingToURL:file error:nil] : nil;
+    if ([more seekToEndReturningOffset:nil error:nil]) [more writeData:[FBPScreensText() dataUsingEncoding:NSUTF8StringEncoding] error:nil];
+    [more closeAndReturnError:nil];
     if (!file) {
         [FBPToastManager.shared showMessage:FBPL(@"toast.logEmpty") success:NO];
         return;

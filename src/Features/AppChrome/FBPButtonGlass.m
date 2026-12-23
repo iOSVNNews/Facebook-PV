@@ -2,6 +2,7 @@
 // owner of the label, image, gesture recognizers and state transitions.
 #import "FBPWallpaper.h"
 #import <objc/runtime.h>
+#import <objc/message.h>
 
 // The face of a glass button. A configuration does not round system glass that is
 // handed to it as its visual effect: the corners stay square. This one clips itself.
@@ -32,6 +33,20 @@
     _glass.layer.cornerRadius = MIN(_radius,MIN(face.size.width,face.size.height)/2);
 }
 @end
+
+UIVisualEffect *FBPReadableMaterial(void) {
+    Class cls = NSClassFromString(@"UIGlassEffect");
+    if (!FBPGlassMaterial()) return nil;
+    if (![cls respondsToSelector:@selector(effectWithStyle:)]) return FBPGlassMaterial();
+    id regular = ((id (*)(id,SEL,NSInteger))objc_msgSend)(cls,@selector(effectWithStyle:),0);
+    return [regular isKindOfClass:UIVisualEffect.class] ? regular : FBPGlassMaterial();
+}
+UIView *FBPGlassPlate(CGFloat radius, UIEdgeInsets margin, CGFloat shade) {
+    FBPGlassFace *face = [[FBPGlassFace alloc] initWithShade:shade];
+    face.radius = radius;
+    face.margin = margin;
+    return face;
+}
 
 @interface FBPButtonStyle : NSObject
 @property(nonatomic,strong) FBPGlassFace *face;

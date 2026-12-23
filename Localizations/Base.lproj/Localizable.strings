@@ -477,3 +477,16 @@
 "ink.teal" = "Teal";
 "title.title" = "Title on top";
 "title.ask" = "Shown in place of facebook at the top of the feed.";
+"title.style" = "Word colouring";
+"title.colour" = "Word colour";
+"title.plain" = "White, as it was";
+"title.solid" = "One colour";
+"title.blend" = "Colours blending";
+"title.flow" = "Colours flowing";
+"title.letters" = "A colour per letter";
+"title.auto" = "Match accent";
+"title.rainbow" = "Rainbow";
+"title.one" = "Pick one colour";
+"title.two" = "Pick two colours";
+"title.first" = "First colour";
+"title.second" = "Second colour";

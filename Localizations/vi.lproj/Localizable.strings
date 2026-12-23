@@ -443,3 +443,16 @@
 "ink.teal" = "Xanh ngọc";
 "title.title" = "Chữ trên đầu";
 "title.ask" = "Thay chữ facebook ở đầu bảng tin.";
+"title.style" = "Kiểu màu chữ";
+"title.colour" = "Màu chữ";
+"title.plain" = "Trắng như gốc";
+"title.solid" = "Một màu";
+"title.blend" = "Nhiều màu chuyển dần";
+"title.flow" = "Màu chạy lan dần";
+"title.letters" = "Mỗi chữ một màu";
+"title.auto" = "Theo màu nhấn";
+"title.rainbow" = "Cầu vồng";
+"title.one" = "Tự chọn một màu";
+"title.two" = "Tự chọn hai màu";
+"title.first" = "Màu thứ nhất";
+"title.second" = "Màu thứ hai";

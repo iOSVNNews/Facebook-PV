@@ -40,7 +40,7 @@ static const CGFloat kBarGap = 10.0;
     self.layer.cornerCurve = kCACornerCurveContinuous;
     self.clipsToBounds = YES;
 
-    UIVisualEffect *glass = FBPSettingsGlassEnabled() ? FBPGlassMaterial() : nil;
+    UIVisualEffect *glass = FBPSettingsGlassEnabled() ? FBPReadableMaterial() : nil;
     UIView *content = self;
     if (glass) {
         UIVisualEffectView *effectView = [[UIVisualEffectView alloc] initWithEffect:glass];
@@ -53,6 +53,7 @@ static const CGFloat kBarGap = 10.0;
             [effectView.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
         ]];
         content = effectView.contentView;
+        content.backgroundColor = [UIColor colorWithWhite:0 alpha:.3];   // rows pass under it
     } else {
         self.backgroundColor = FBPCardColor();
         self.layer.borderWidth = 1.0;

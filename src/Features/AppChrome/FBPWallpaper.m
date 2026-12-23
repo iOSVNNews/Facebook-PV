@@ -1,6 +1,7 @@
 #import "FBPWallpaper.h"
 #import "FBPPrefs.h"
 #import "FBPInk.h"
+#import "FBPWallVideo.h"
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
 #import <QuartzCore/QuartzCore.h>
@@ -92,6 +93,7 @@ static FBPWallMedia *prepare(NSURL *url) {
     return media;
 }
 
+static NSString *const kLight = @"chrome.wall.light";    // the file that has been made small, or was so already
 static NSHashTable<FBPWallpaper *> *walls;
 static NSString *loaded;
 static FBPWallMedia *current;
@@ -194,6 +196,8 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
         [fm createDirectoryAtURL:directory() withIntermediateDirectories:YES attributes:nil error:nil] &&
         [fm copyItemAtURL:URL toURL:dest error:nil];
     dispatch_async(mediaQueue(), ^{
+        // As the phone recorded it, 4K perhaps, the film alone kept the graphics chip busy.
+        if (copied && video) { FBPWallVideoLighten(dest); dispatch_async(dispatch_get_main_queue(),^{ [FBPPrefs.shared setString:name forKey:kLight]; }); }
         FBPWallMedia *next = copied ? prepare(dest) : nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             if (next) {
@@ -239,6 +243,38 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
     [self updatePlayback];
 }
 
+// A wallpaper chosen in an earlier version: made small once, a while after the start.
++ (void)lighten:(NSString *)name {
+    if ([name.pathExtension isEqual:@"img"] || [[FBPPrefs.shared stringForKey:kLight] isEqualToString:name]) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(12 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+        if (![name isEqual:loaded] || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+        dispatch_async(mediaQueue(),^{
+            NSURL *url = file(name);
+            FBPWallMedia *media = url && FBPWallVideoLighten(url) ? prepare(url) : nil;
+            dispatch_async(dispatch_get_main_queue(),^{
+                // Leaving the app stops the work: then it is tried again at the next start.
+                if (media || UIApplication.sharedApplication.applicationState == UIApplicationStateActive) [FBPPrefs.shared setString:name forKey:kLight];
+                if (media && [name isEqual:loaded]) [self display:media name:name];
+            });
+        });
+    });
+}
+static CFTimeInterval lastScroll;
+static BOOL held;
++ (void)letGo {
+    double left = .35 - (CACurrentMediaTime() - lastScroll);
+    if (left > 0) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(left * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ [self letGo]; }); return; }
+    held = NO;
+    [self updatePlayback];
+}
++ (void)scrolling {
+    lastScroll = CACurrentMediaTime();
+    if (held || !player) return;
+    held = YES;
+    [player pause];
+    [self letGo];
+}
+
 + (void)refresh {
     NSString *name = [FBPPrefs.shared stringForKey:FBPWallFile];
     if (![name isEqual:loaded] && (name || loaded)) {
@@ -254,7 +290,9 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
         dispatch_async(mediaQueue(), ^{
             FBPWallMedia *media = prepare(url);
             dispatch_async(dispatch_get_main_queue(), ^{
-                if (ticket == revision) [self display:media name:name];
+                if (ticket != revision) return;
+                [self display:media name:name];
+                [self lighten:name];
             });
         });
     }
@@ -304,7 +342,7 @@ void FBPViewerVisibility(UIViewController *vc, BOOL visible) {
         wall->_movie.frame = wall.bounds;
     }
     [CATransaction commit];
-    if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive && player.rate == 0) [player play];
+    if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive && player.rate == 0 && !held) [player play];
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {

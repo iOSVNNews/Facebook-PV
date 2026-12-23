@@ -8,6 +8,14 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.21
+
+- **Nền xám của nút, ô và nhãn** được đổi ngay trong bảng màu gốc của Facebook, nên hết ở mọi màn hình: các ô ở màn viết bài, "Tiếp", "Tạo", nút mũi tên trong menu.
+- **Bớt lag:** video nền được nén nhẹ một lần (tối đa 720p, 30 hình/giây), dừng lại trong lúc cuộn; màu chỉ tính một lần; hàng mới hiện ra được làm kính dần, không dồn vào một khung hình.
+- **Cài đặt Facebook PV** có hình nền động và Liquid Glass bo góc đúng.
+- **Chữ trên đầu:** chọn một màu, nhiều màu chuyển dần, màu chạy lan dần, mỗi chữ một màu, cầu vồng, hoặc tự chọn màu. Tên đã đổi hiện ngay khi mở app.
+- **Xuất nhật ký** có thêm cấu trúc từng màn hình (tên khung, cỡ, màu, có kính hay chưa) và những lúc app bị khựng. Không ghi chữ hay ảnh.
+
 ## Bản 1.2.20
 
 - **Liquid Glass ở trang cá nhân:** "Bảng điều khiển" (kính xanh), "Tạo", nút bút, "Thước phim", "Phát trực tiếp", "Quản lý bài viết", các nút trên ảnh bìa, thanh tên trên đầu và hàng "Tất cả · Reels · Ảnh" khi cuộn. Bỏ vệt kính thừa nằm ngang chân ảnh bìa.

@@ -1,17 +1,20 @@
 #import "FBPWallpaper.h"
 #import "FBPPrefs.h"
 #import "FBPInk.h"
+#import "FBPTitle.h"
 #import "FBPResources.h"
 #import <PhotosUI/PhotosUI.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
-@interface FBPWallpaperController () <PHPickerViewControllerDelegate>
+@interface FBPWallpaperController () <PHPickerViewControllerDelegate, UIColorPickerViewControllerDelegate>
 @end
 
 @implementation FBPWallpaperController {
     FBPWallpaper *_preview;
     UIView *_header, *_glass;
-    UILabel *_title;
+    FBPTitleView *_title;
+    NSMutableArray<NSString *> *_picked;         // colours picked so far, and how many are asked for
+    NSUInteger _wanted;
     BOOL _busy;
 }
 - (instancetype)init {
@@ -43,12 +46,9 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
     _preview.layer.cornerCurve = kCACornerCurveContinuous;
     _preview.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [_header addSubview:_preview];
-    _title = [UILabel new];
-    _title.text = @"Facebook PV";
-    _title.font = [UIFont systemFontOfSize:21 weight:UIFontWeightBold];
-    _title.textColor = UIColor.labelColor;
-    _title.textAlignment = NSTextAlignmentCenter;
-    _title.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    _title = [FBPTitleView new];
+    _title.size = 25;
+    _title.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
     [_preview addSubview:_title];
     self.tableView.tableHeaderView = _header;
     [self updatePreview];
@@ -69,13 +69,18 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
     _glass.clipsToBounds = YES;
     _glass.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [_preview insertSubview:_glass belowSubview:_title];
-    _title.frame = _glass.frame;
+    // The word on top of the feed as it will look.
+    NSString *words = [FBPPrefs.shared stringForKey:FBPTitleText];
+    _title.words = words.length ? words : @"facebook";
+    [_title redraw];
+    CGFloat wide = MIN(_title.wide,_glass.frame.size.width - 24);
+    _title.frame = CGRectMake(CGRectGetMidX(_glass.frame) - wide / 2,_glass.frame.origin.y,wide,_glass.frame.size.height);
     [_preview activate];
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 3; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 2 ? 2 : section ? 3 : 4;
+    return section == 2 ? 4 : section ? 3 : 4;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     return FBPL(section == 2 ? @"ink.note" : section ? @"wall.glass.note" : @"wall.note");
@@ -117,19 +122,90 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
         NSString *text = [weak.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (text.length > 24) text = [text substringWithRange:[text rangeOfComposedCharacterSequencesForRange:NSMakeRange(0,24)]];
         [FBPPrefs.shared setString:text.length ? text : nil forKey:FBPTitleText];
-        [FBPPrefs.shared commit];
-        [self.tableView reloadData];
+        [self keep];
     }]];
     [self presentViewController:ask animated:YES completion:nil];
+}
+- (void)keep {
+    [FBPPrefs.shared commit];
+    [self.tableView reloadData];
+    [self updatePreview];
+}
++ (NSArray<NSArray<NSString *> *> *)styles {
+    return @[@[@"title.plain",@"plain"],@[@"title.solid",@"solid"],@[@"title.blend",@"blend"],@[@"title.flow",@"flow"],@[@"title.letters",@"letters"]];
+}
+- (void)choose:(NSString *)title from:(UIView *)from items:(NSArray<NSArray<NSString *> *> *)items now:(NSString *)now then:(void (^)(NSString *value))then {
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    for (NSArray<NSString *> *item in items) {
+        UIAlertAction *action = [UIAlertAction actionWithTitle:FBPL(item[0]) style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x) { then(item[1]); }];
+        if ([item[1] isEqualToString:now] && [action respondsToSelector:NSSelectorFromString(@"setChecked:")]) [action setValue:@YES forKey:@"checked"];
+        [sheet addAction:action];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:FBPL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+    sheet.popoverPresentationController.sourceView = from;
+    sheet.popoverPresentationController.sourceRect = from.bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+- (void)chooseStyle:(UIView *)from {
+    [self choose:FBPL(@"title.style") from:from items:self.class.styles now:[FBPPrefs.shared stringForKey:FBPTitleStyle] ?: @"plain" then:^(NSString *value) {
+        [FBPPrefs.shared setString:value forKey:FBPTitleStyle];
+        [self keep];
+    }];
+}
+- (void)chooseColours:(UIView *)from {
+    NSString *now = [FBPPrefs.shared stringForKey:FBPTitleColour] ?: @"auto";
+    if (![@[@"auto",@"rainbow"] containsObject:now]) now = [now containsString:@","] ? @"2" : @"1";
+    [self choose:FBPL(@"title.colour") from:from items:@[@[@"title.auto",@"auto"],@[@"title.rainbow",@"rainbow"],@[@"title.one",@"1"],@[@"title.two",@"2"]] now:now then:^(NSString *value) {
+        if (value.length > 1) { [self useColour:value]; return; }
+        self->_picked = [NSMutableArray array];
+        self->_wanted = value.integerValue;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.35 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ [self pickNext]; });
+    }];
+}
+- (void)useColour:(NSString *)value {
+    [FBPPrefs.shared setString:value forKey:FBPTitleColour];
+    // A colour is there to be seen: the white word gives way to it.
+    if ([([FBPPrefs.shared stringForKey:FBPTitleStyle] ?: @"plain") isEqualToString:@"plain"])
+        [FBPPrefs.shared setString:value.length == 6 ? @"solid" : @"blend" forKey:FBPTitleStyle];
+    [self keep];
+}
+- (void)pickNext {
+    UIColorPickerViewController *picker = [UIColorPickerViewController new];
+    picker.delegate = self;
+    picker.supportsAlpha = NO;
+    picker.title = FBPL(_wanted < 2 ? @"title.one" : _picked.count ? @"title.second" : @"title.first");
+    NSArray<UIColor *> *now = FBPTitleColours(YES);
+    picker.selectedColor = now[MIN(_picked.count,now.count - 1)];
+    [self presentViewController:picker animated:YES completion:nil];
+}
+- (void)colorPickerViewControllerDidFinish:(UIColorPickerViewController *)picker {
+    CGFloat r = 0, g = 0, b = 0, a = 0;
+    if (![picker.selectedColor getRed:&r green:&g blue:&b alpha:&a]) return;
+    [_picked addObject:[NSString stringWithFormat:@"%02X%02X%02X",(int)lround(MIN(1,MAX(0,r)) * 255),(int)lround(MIN(1,MAX(0,g)) * 255),(int)lround(MIN(1,MAX(0,b)) * 255)]];
+    if (_picked.count < _wanted) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.55 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ [self pickNext]; });
+        return;
+    }
+    [self useColour:[_picked componentsJoinedByString:@","]];
 }
 - (UITableViewCell *)lookCell:(NSInteger)row {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
     UIListContentConfiguration *content = UIListContentConfiguration.valueCellConfiguration;
-    content.text = FBPL(row ? @"title.title" : @"ink.title");
-    content.image = [UIImage systemImageNamed:row ? @"textformat" : @"paintpalette"];
+    NSString *name = @[@"ink.title",@"title.title",@"title.style",@"title.colour"][row];
+    content.text = FBPL(name);
+    content.image = [UIImage systemImageNamed:@[@"paintpalette",@"textformat",@"paintbrush",@"eyedropper"][row]];
     content.imageProperties.preferredSymbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightMedium];
     content.imageProperties.reservedLayoutSize = CGSizeMake(25,25);
-    if (row) content.secondaryText = [FBPPrefs.shared stringForKey:FBPTitleText] ?: @"facebook";
+    if (row == 1) content.secondaryText = [FBPPrefs.shared stringForKey:FBPTitleText] ?: @"facebook";
+    else if (row == 2) {
+        NSString *now = [FBPPrefs.shared stringForKey:FBPTitleStyle] ?: @"plain";
+        for (NSArray<NSString *> *style in self.class.styles) if ([style[1] isEqualToString:now]) content.secondaryText = FBPL(style[0]);
+        content.imageProperties.tintColor = FBPTitleColours(YES).firstObject;
+    } else if (row == 3) {
+        NSString *now = [FBPPrefs.shared stringForKey:FBPTitleColour] ?: @"auto";
+        content.secondaryText = FBPL([now isEqualToString:@"auto"] ? @"title.auto" : [now isEqualToString:@"rainbow"] ? @"title.rainbow" : [now containsString:@","] ? @"title.two" : @"title.one");
+        content.imageProperties.tintColor = FBPTitleColours(YES).lastObject;
+    }
     else {
         NSString *now = [FBPPrefs.shared stringForKey:FBPInkMode] ?: @"auto";
         for (NSArray<NSString *> *ink in self.class.inks) if ([ink[1] isEqualToString:now]) content.secondaryText = FBPL(ink[0]);
@@ -203,8 +279,11 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path {
     [tableView deselectRowAtIndexPath:path animated:YES];
     if (path.section == 2) {
-        if (path.row) [self chooseTitle];
-        else [self chooseInk:[tableView cellForRowAtIndexPath:path] ?: self.view];
+        UIView *from = [tableView cellForRowAtIndexPath:path] ?: self.view;
+        if (path.row == 0) [self chooseInk:from];
+        else if (path.row == 1) [self chooseTitle];
+        else if (path.row == 2) [self chooseStyle:from];
+        else [self chooseColours:from];
         return;
     }
     if (path.section || _busy) return;

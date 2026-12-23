@@ -104,6 +104,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
         bar.standardAppearance = appearance;
         bar.scrollEdgeAppearance = appearance;
         bar.compactAppearance = appearance;
+        FBPStyleSettingsBar(bar);
     }
 }
 

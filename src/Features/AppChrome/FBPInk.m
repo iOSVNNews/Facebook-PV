@@ -9,6 +9,11 @@
 
 // Colours are asked for on every thread: one number, read at once. Below zero: leave them.
 static _Atomic int inkHue = -1;
+// With a wallpaper the grey plates of buttons let it through. Changed where Facebook keeps its
+// colours: whatever draws the plate, a view, a shape or the graphics chip, gets it that way.
+// Going from view to view missed the tiles under a new post three times over.
+static _Atomic bool openPlates;
+static const unsigned char kPlate = 0x21;      // white, 13 of 100
 
 static int wantedHue(void) {
     NSString *mode = [FBPPrefs.shared stringForKey:FBPInkMode] ?: @"auto";
@@ -20,7 +25,10 @@ static int wantedHue(void) {
     int hue = mode.intValue;
     return hue > 0 && hue <= 360 ? hue : -1;
 }
-void FBPInkRefresh(void) { atomic_store(&inkHue,wantedHue()); }
+void FBPInkRefresh(void) {
+    atomic_store(&inkHue,wantedHue());
+    atomic_store(&openPlates,FBPEnabled(FBPWallEnabled) && FBPEnabled(FBPWallGlass) && [FBPPrefs.shared stringForKey:FBPWallFile].length > 0);
+}
 void FBPInkStart(void) {
     FBPInkRefresh();
     [NSNotificationCenter.defaultCenter addObserverForName:FBPSettingsDidChangeNotification object:nil queue:nil
@@ -39,14 +47,24 @@ static BOOL inkTurn(PVRGB *color, BOOL greys) {
     int hue = atomic_load_explicit(&inkHue,memory_order_relaxed);
     return hue >= 0 && pvTurnBlue(color,(float)hue,greys);
 }
-UIColor *FBPInkMap(UIColor *color) {
+static BOOL plateGrey(int r, int g, int b) {
+    int hi = MAX(r,MAX(g,b)), lo = MIN(r,MIN(g,b));
+    return hi >= 0x31 && hi <= 0x40 && hi - lo <= 5;   // darker is the page, lighter a menu that floats
+}
+UIColor *FBPInkMap(UIColor *color, BOOL dark) {
     CGFloat r = 0, g = 0, b = 0, a = 0;
-    if (atomic_load_explicit(&inkHue,memory_order_relaxed) < 0 || ![color getRed:&r green:&g blue:&b alpha:&a] || a < .02) return color;
+    BOOL plates = dark && atomic_load_explicit(&openPlates,memory_order_relaxed);
+    if ((atomic_load_explicit(&inkHue,memory_order_relaxed) < 0 && !plates) || ![color getRed:&r green:&g blue:&b alpha:&a] || a < .02) return color;
+    if (plates && a > .99 && plateGrey((int)lround(r * 255),(int)lround(g * 255),(int)lround(b * 255))) return [UIColor colorWithWhite:1 alpha:kPlate / 255.];
     PVRGB c = {(float)r,(float)g,(float)b};
     return inkTurn(&c,NO) ? [UIColor colorWithRed:c.r green:c.g blue:c.b alpha:a] : color;
 }
 // An entry of Facebook's palette: 0xRRGGBBAA.
-unsigned long long FBPInkHex(unsigned long long hex) {
+unsigned long long FBPInkHex(unsigned long long hex, BOOL dark) {
+    if (dark && atomic_load_explicit(&openPlates,memory_order_relaxed)) {
+        if (hex <= 0xffffffffULL && (hex & 0xff) == 0xff && plateGrey((int)(hex >> 24) & 255,(int)(hex >> 16) & 255,(int)(hex >> 8) & 255)) return 0xffffff00ULL | kPlate;
+        if (hex == 0x10101199ULL) return 0x10101100ULL;   // the gaps between the parts of a feed
+    }
     if (hex > 0xffffffffULL || (hex & 0xff) < 6) return hex;
     PVRGB c = {((hex >> 24) & 255) / 255.f,((hex >> 16) & 255) / 255.f,((hex >> 8) & 255) / 255.f};
     if (!inkTurn(&c,(hex & 0xff) > 150)) return hex;
@@ -54,7 +72,7 @@ unsigned long long FBPInkHex(unsigned long long hex) {
     return r << 24 | g << 16 | b << 8 | (hex & 0xff);
 }
 UIColor *FBPInkAccent(void) {
-    return atomic_load(&inkHue) < 0 ? nil : FBPInkMap([UIColor colorWithRed:.27 green:.60 blue:1 alpha:1]);
+    return atomic_load(&inkHue) < 0 ? nil : FBPInkMap([UIColor colorWithRed:.27 green:.60 blue:1 alpha:1],NO);
 }
 
 void FBPInkLearn(UIImage *poster) {
@@ -76,49 +94,4 @@ void FBPInkLearn(UIImage *poster) {
     }
     CGContextRelease(c); CGColorSpaceRelease(space); free(px);
     FBPInkRefresh();
-}
-
-#pragma mark - The name on top
-
-static char titleKey;
-void FBPTitleApply(UIView *logo) {
-    UIView *host = logo.superview;
-    if (!logo || !host) return;
-    NSString *text = [[FBPPrefs.shared stringForKey:FBPTitleText] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-    UILabel *label = objc_getAssociatedObject(logo,&titleKey);
-    if (!text.length) {
-        if (!label) return;
-        [label removeFromSuperview];
-        objc_setAssociatedObject(logo,&titleKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        logo.alpha = 1;
-        return;
-    }
-    if (!label) {
-        label = [UILabel new];
-        label.userInteractionEnabled = NO;
-        label.adjustsFontSizeToFitWidth = YES;
-        label.minimumScaleFactor = .6;
-        label.lineBreakMode = NSLineBreakByTruncatingTail;
-        label.accessibilityTraits = UIAccessibilityTraitHeader;
-        objc_setAssociatedObject(logo,&titleKey,label,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    if (logo.alpha > .01) logo.alpha = 0;
-    if (label.superview != host) [host addSubview:label];
-    CGFloat high = MAX(24,logo.bounds.size.height);
-    if (![label.text isEqualToString:text] || fabs(label.tag - high) > 1) {
-        label.text = text;
-        label.tag = (NSInteger)high;
-        label.font = [UIFont systemFontOfSize:MIN(28,high * .96) weight:UIFontWeightHeavy];
-    }
-    BOOL dark = logo.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    UIColor *color = dark ? UIColor.whiteColor : (FBPInkMap([UIColor colorWithRed:.03 green:.4 blue:1 alpha:1]));
-    if (![label.textColor isEqual:color]) label.textColor = color;
-    // Room up to the first button at the right, whatever its wrappers.
-    UIWindow *w = logo.window;
-    CGFloat left = [logo convertPoint:CGPointZero toView:w].x, room = w ? w.bounds.size.width * .56 - left : 160;
-    CGSize fit = [label sizeThatFits:CGSizeMake(CGFLOAT_MAX,high)];
-    CGRect at = CGRectMake(logo.frame.origin.x,CGRectGetMidY(logo.frame) - (high + 8) / 2,MIN(MAX(60,room),ceil(fit.width) + 2),high + 8);
-    if (!CGRectEqualToRect(label.frame,at)) label.frame = at;
-    for (UIView *up = host; up && up.bounds.size.height < 90 && up.bounds.size.width < at.size.width + at.origin.x; up = up.superview)
-        if (up.clipsToBounds) up.clipsToBounds = NO;
 }

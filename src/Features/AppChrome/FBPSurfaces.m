@@ -1,6 +1,7 @@
 #import "FBPWallpaper.h"
 #import "FBPPrefs.h"
 #import "FBPInk.h"
+#import "FBPScreens.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 
@@ -21,6 +22,7 @@ typedef NS_OPTIONS(NSUInteger, FBPKind) {
     FBPKindRound = 65536,                      // rounded by Facebook's own mask, not by its layer
     FBPKindTray = 131072,                      // the strip of buttons on top of the keyboard, writing a post
     FBPKindDraws = 262144,                     // puts something on the screen by itself
+    FBPKindProfile = 1048576,                  // the controller of a profile
     FBPKindMetal = 524288,                     // a button's plate painted by the graphics chip, for HDR screens
 };
 static BOOL excluded(NSString *name);
@@ -71,6 +73,7 @@ static FBPKind kindOf(id object) {
             [name hasSuffix:@"FBMovableNavigationBarView"]) kind |= FBPKindHead;
     } else {
         if ([name containsString:@"Bookmarks"]) kind |= FBPKindMenu;
+        if ([name containsString:@"Profile"] || [name containsString:@"Timeline"]) kind |= FBPKindProfile;
         if (excluded(name)) kind |= FBPKindExcluded;
         else if ([name containsString:@"Composer"]) kind |= FBPKindComposer;
     }
@@ -272,8 +275,25 @@ static BOOL skipView(UIView *v) {
            v.bounds.size.height > .7 * v.window.bounds.size.height;
 }
 
+// Asked several times for every view of every pass, and working out a colour that has a light
+// and a dark side is slow. Facebook keeps its colours, so the answers can be kept too.
 static BOOL rgba(UIColor *color, UIView *v, CGFloat *out) {
-    return color && [[color resolvedColorWithTraitCollection:v.traitCollection] getRed:&out[0] green:&out[1] blue:&out[2] alpha:&out[3]];
+    if (!color) return NO;
+    if (!NSThread.isMainThread) return [[color resolvedColorWithTraitCollection:v.traitCollection] getRed:&out[0] green:&out[1] blue:&out[2] alpha:&out[3]];
+    enum { slots = 512 };
+    static UIColor *keys[slots];
+    static CGFloat known[slots][4];
+    static unsigned char sides[slots];
+    BOOL dark = v.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    NSUInteger at = ((((uintptr_t)(__bridge void *)color) >> 4) * 2654435761u >> 7) % slots;
+    if (keys[at] != color || sides[at] != 1 + dark) {
+        CGFloat c[4];
+        if (![[color resolvedColorWithTraitCollection:v.traitCollection] getRed:&c[0] green:&c[1] blue:&c[2] alpha:&c[3]]) return NO;
+        keys[at] = color; sides[at] = 1 + dark;
+        memcpy(known[at],c,sizeof c);
+    }
+    memcpy(out,known[at],sizeof known[at]);
+    return YES;
 }
 
 // Paint that is only the page behind the content. A dark fill in light mode (or
@@ -573,6 +593,7 @@ static BOOL holdsWall(UIView *v) {
 
 typedef struct {
     BOOL walled, inBar, inGlass, menu, composer;
+    BOOL profile;
     BOOL head, field, button, bare;           // under a glass header, in a search field, in a button
     __unsafe_unretained UIView *cell, *owner;
 } FBPPlace;
@@ -674,6 +695,22 @@ static void roundUnder(UIView *root, UIView *plate, int depth) {
         roundUnder(sub,plate,depth+1);
     }
 }
+// A smaller picture lies in the middle of it: then it is that picture's plate.
+static BOOL pictureOver(UIView *root, UIView *plate, int depth) {
+    if (depth > 9) return NO;
+    CGSize b = plate.bounds.size;
+    for (UIView *sub in root.subviews) {
+        if (sub == plate || sub.hidden) continue;
+        CGSize a = sub.bounds.size;
+        BOOL picture = [sub isKindOfClass:UIImageView.class] ? ((UIImageView *)sub).image != nil : sub.layer.contents != nil;
+        if (picture && a.width >= b.width * .7 && a.width <= b.width - 3 && fabs(a.width - a.height) < 8) {
+            CGPoint one = [sub convertPoint:CGPointMake(a.width / 2,a.height / 2) toView:root.window], two = [plate convertPoint:CGPointMake(b.width / 2,b.height / 2) toView:root.window];
+            if (fabs(one.x - two.x) < 4 && fabs(one.y - two.y) < 4) return YES;
+        }
+        if (pictureOver(sub,plate,depth + 1)) return YES;
+    }
+    return NO;
+}
 static BOOL hidePlate(UIView *v, UIView *cell) {
     CGSize size = v.bounds.size;
     if (!cell || v.subviews.count || size.width < 40 || size.width > 120 || fabs(size.width - size.height) > 14) return NO;
@@ -693,7 +730,7 @@ static BOOL hidePlate(UIView *v, UIView *cell) {
         if ([objc_getAssociatedObject(v,&lookedKey) isEqual:mark]) return NO;
         objc_setAssociatedObject(v,&lookedKey,mark,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    if (!(image && pageCorner(image,v)) && !(drawn && [NSStringFromClass(v.class) containsString:@"Shadow"])) return NO;
+    if (!(image && pageCorner(image,v)) && !(drawn && ([NSStringFromClass(v.class) containsString:@"Shadow"] || pictureOver(cell,v,0)))) return NO;
     if (!plates) plates = NSHashTable.weakObjectsHashTable;
     [plates addObject:v];
     v.alpha = 0;
@@ -862,6 +899,8 @@ static BOOL underPlate(UIView *v, CGFloat width, FBPPlace at) {
     CGSize size = v.bounds.size;
     if (!(at.walled || at.head) || (at.inBar && !at.head) || at.inGlass || ![v isKindOfClass:UIControl.class] ||
         size.height < 26 || size.height > 110 || size.width < 40 || size.width > width || !realGlass()) return NO;
+    // Taking every control of a feed apart cost more than all the rest of a pass.
+    if (!(at.menu || at.composer || at.head || at.profile)) return NO;
     // On an ordinary page only a control with words in it: a face or a picture is one too.
     if (!(at.menu || at.composer || at.head) && !objc_getAssociatedObject(v,&underKey) && !shortWord(v,0)) return NO;
     CGFloat radius = drawnPlate(v,size,0);
@@ -1025,6 +1064,7 @@ static BOOL glassField(UIView *v, CGFloat width, FBPPlace at, int depth) {
 
 static void glassHead(UIView *bar);
 static BOOL profileScreen(UIView *v);
+static BOOL pageLayer(CALayer *layer, UIView *v);
 // The strip on top of the keyboard while writing: one floating capsule of glass in place
 // of its grey slab, as iOS 26 does it.
 static void clearTray(UIView *v, CGFloat width, int depth) {
@@ -1048,7 +1088,7 @@ static void glassTray(UIView *v, CGFloat width) {
 }
 static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
     // Facebook nests the buttons of a profile more than thirty views deep.
-    if (depth > 52) return;
+    if (depth > 84) return;
     if (at.walled && !v.hidden && !objc_getAssociatedObject(v,&ownKey)) {
         if (at.menu && hidePlate(v,at.cell)) return;
         // The rules between rows, now that each row has its own edge. Their colour is
@@ -1101,13 +1141,23 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
     if ([v.nextResponder isKindOfClass:UIViewController.class]) {
         if (!at.menu) at.menu = inMenu(v);
         if (kindOf(v.nextResponder) & FBPKindComposer) at.composer = YES;
+        if (kindOf(v.nextResponder) & FBPKindProfile) at.profile = YES;
     }
+    // Paint on a layer of its own, that no view knows of.
+    if (at.walled && !at.inBar && !at.inGlass && v.bounds.size.width >= .9 * width)
+        for (CALayer *layer in v.layer.sublayers) {
+            if ([layer.delegate isKindOfClass:UIView.class] || layer.hidden || layer.bounds.size.width < .9 * width ||
+                layer.bounds.size.height < 3 || !pageLayer(layer,v)) continue;
+            if (!hushedLayers) hushedLayers = NSHashTable.weakObjectsHashTable;
+            [hushedLayers addObject:layer];
+            layer.hidden = YES;
+        }
     if (kindOf(v) & FBPKindComposer) at.composer = YES;
     if (at.walled && (kindOf(v) & FBPKindTray) && realGlass()) { glassTray(v,width); return; }
     if (at.walled && (kindOf(v) & FBPKindHead)) glassHead(v);
     if (objc_getAssociatedObject(v,&headKey)) at.head = YES;
     // Over a cover photo the header is clear and has no glass of its own; its buttons do.
-    if ((kindOf(v) & FBPKindHead) && realGlass() && profileScreen(v)) at.head = YES;
+    if ((kindOf(v) & FBPKindHead) && realGlass()) at.head = YES;
     CGSize size = v.bounds.size;
     CGFloat radius = viewRadius(v);
     UIColor *color = fillOf(v);
@@ -1144,7 +1194,7 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
         if (child == own) continue;
         if (list) {
             FBPCellMark *mark = objc_getAssociatedObject(child,&markKey);
-            if (mark && mark.generation == generation && now - mark.at < 1 && CGRectEqualToRect(mark.frame,child.frame)) continue;
+            if (mark && mark.generation == generation && now - mark.at < (mark.looks < 3 ? 1 : 6) && CGRectEqualToRect(mark.frame,child.frame)) continue;
         }
         sweepView(child,width,at,depth+1);
     }
@@ -1248,7 +1298,7 @@ static void glassHead(UIView *bar) {
         if (!CGRectEqualToRect(pane.frame,strip)) pane.frame = strip;
         // Back at the top of a profile Facebook makes the header clear, over the cover photo.
         int parts = 0, open = 0;
-        if (profileScreen(bar)) openParts(bar,0,&parts,&open);
+        openParts(bar,0,&parts,&open);
         pane.hidden = parts && open == parts;
     }];
     headPane = pane;
@@ -1259,7 +1309,7 @@ static void headsAgain(void) {
     CFTimeInterval now = CACurrentMediaTime();
     if (!headBars.count || now - last < .12) return;
     last = now;
-    for (UIView *bar in headBars.allObjects) if (bar.window && profileScreen(bar)) glassHead(bar);
+    for (UIView *bar in headBars.allObjects) if (bar.window) glassHead(bar);
 }
 
 static void installWall(UIViewController *vc) {
@@ -1309,11 +1359,52 @@ static void walkControllers(UIViewController *vc, BOOL root) {
 static CFTimeInterval opened, lastScroll, lastSlide, asked, sweepCost;
 static BOOL freshScreen;
 
+// The strip under "Bảng điều khiển · Tạo" on a profile stayed solid: too deep, or painted where
+// the pass above does not look. Here only layers are gone through, down to the last one.
+static void openBand(CALayer *layer, UIWindow *w, BOOL barred, int *left) {
+    if (--*left < 0 || layer.hidden || layer.opacity < .02) return;
+    CGSize size = layer.bounds.size, screen = w.bounds.size;
+    if (size.width < .9 * screen.width) return;       // nothing in it can be as wide as the page
+    UIView *v = [layer.delegate isKindOfClass:UIView.class] ? (UIView *)layer.delegate : nil;
+    if (v) {
+        if (objc_getAssociatedObject(v,&ownKey) || [v isKindOfClass:FBPWallpaper.class] || isPanel(v) || skipView(v)) return;
+        if (isBar(v)) barred = YES;
+    }
+    if (!barred && size.height >= 3 && size.height <= 220 && layer.backgroundColor) {
+        CGFloat c[4];
+        UIView *near = v ?: w;
+        UIColor *color = [UIColor colorWithCGColor:layer.backgroundColor];
+        if (rgba(color,near,c) && pagePaint(color,near)) {
+            static int told;
+            if (told++ < 6) FBPTraceLine(@"glass: opened a band %@ %.0fx%.0f",NSStringFromClass(v ? v.class : layer.class),size.width,size.height);
+            if (v && !floatsOverList(v)) paint(v,UIColor.clearColor);
+            else if (!v) {
+                if (!hushedLayers) hushedLayers = NSHashTable.weakObjectsHashTable;
+                [hushedLayers addObject:layer];
+                layer.hidden = YES;
+            }
+        }
+    }
+    for (CALayer *sub in layer.sublayers.copy) openBand(sub,w,barred,left);
+}
+static __weak UIScrollView *latestList;
+static void openBands(void) {
+    static CFTimeInterval last;
+    CFTimeInterval now = CACurrentMediaTime();
+    UIView *list = latestList;
+    UIWindow *w = list.window;
+    if (!w || !wallpaper || !realGlass() || now - last < .5 || FBPViewerActive() || !profileScreen(list)) return;
+    last = now;
+    int left = 9000;
+    openBand(w.layer,w,NO,&left);
+}
+
 static void sweep(void) {
     if (!sweepPending) return;
     sweepPending = freshScreen = NO;
     lastSweep = CACurrentMediaTime();
     if (!wallpaper || FBPViewerActive()) return;
+    double cost = FBPCostBegin();
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:UIWindowScene.class]) continue;
         for (UIWindow *window in ((UIWindowScene *)scene).windows) {
@@ -1327,6 +1418,8 @@ static void sweep(void) {
     }
     for (NSInteger i = (NSInteger)sweptFills.count-1; i >= 0; i--)
         if (!sweptFills[i].view) [sweptFills removeObjectAtIndex:i];
+    openBands();
+    FBPCostEnd(cost);
     sweepCost = CACurrentMediaTime() - lastSweep;
     static int slow, passes;
     static CFTimeInterval most;
@@ -1478,6 +1571,27 @@ static UIView *wideControl(UIView *v, CGFloat width, int depth) {
     }
     return nil;
 }
+// Its plate can be lower than the button is: left alone it lay in the glass as a grey slab.
+static void clearSlab(UIView *v, CGSize whole, int depth) {
+    if (depth > 24) return;
+    for (UIView *sub in v.subviews) {
+        CGSize size = sub.bounds.size;
+        if (objc_getAssociatedObject(sub,&ownKey) || [sub isKindOfClass:UILabel.class] || size.width < .85 * whole.width || size.height < .5 * whole.height) continue;
+        if ((kindOf(sub) & FBPKindMetal) || platePicture(sub)) { hush(sub); continue; }
+        UIColor *color = fillOf(sub);
+        CGFloat c[4];
+        if (rgba(color,sub,c) && c[3] > .02 && (pagePaint(color,sub) || greyFill(color,sub))) paint(sub,UIColor.clearColor);
+        for (CALayer *layer in sub.layer.sublayers) {
+            if ([layer.delegate isKindOfClass:UIView.class] || layer.hidden || layer.bounds.size.width < .85 * whole.width || layer.bounds.size.height < .5 * whole.height || !layer.backgroundColor) continue;
+            UIColor *fill = [UIColor colorWithCGColor:layer.backgroundColor];
+            if (!pagePaint(fill,sub) && !greyFill(fill,sub)) continue;
+            if (!hushedLayers) hushedLayers = NSHashTable.weakObjectsHashTable;
+            [hushedLayers addObject:layer];
+            layer.hidden = YES;
+        }
+        clearSlab(sub,whole,depth + 1);
+    }
+}
 static void wideButton(UIView *cell, CGFloat width) {
     if (!realGlass() || cell.bounds.size.height > 120) return;
     // Its own pane is asked about first: it has to keep up with the control's size.
@@ -1491,6 +1605,7 @@ static void wideButton(UIView *cell, CGFloat width) {
     if (radius < 0) return;   // a coloured button keeps its colour
     objc_setAssociatedObject(control,&underKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     giveCard(control,control.bounds,radius >= 4 ? MIN(radius,16) : 12);
+    clearSlab(control,control.bounds.size,0);
 }
 static void bareRow(UIView *cell, CGFloat width) {
     CGSize size = cell.bounds.size;
@@ -1517,15 +1632,16 @@ static void sweepCell(UIView *cell, CGFloat width, BOOL menu) {
     mark.generation = generation;
     mark.at = CACurrentMediaTime();
     mark.frame = cell.frame;
-    BOOL covered = NO, composer = NO;
+    BOOL covered = NO, composer = NO, profile = NO;
     UIView *owner = nil;
     for (UIView *up = cell.superview; up && ![up isKindOfClass:UIWindow.class]; up = up.superview) {
         UIView *pane = objc_getAssociatedObject(up,&pillKey);
         if (pane && pane.tag == kCard) { covered = YES; if (!owner) owner = up; }
         UIResponder *owner = up.nextResponder;
         if ((owner != up.superview && (kindOf(owner) & FBPKindComposer)) || (kindOf(up) & FBPKindComposer)) composer = YES;
+        if (owner != up.superview && (kindOf(owner) & FBPKindProfile)) profile = YES;
     }
-    sweepView(cell,width,(FBPPlace){ .walled = YES, .menu = menu, .inGlass = covered, .composer = composer, .owner = owner },8);
+    sweepView(cell,width,(FBPPlace){ .walled = YES, .menu = menu, .inGlass = covered, .composer = composer, .profile = profile, .owner = owner },8);
     if (menu && !covered) { wideButton(cell,width); bareRow(cell,width); }
 }
 
@@ -1642,7 +1758,7 @@ static void lookAgain(UIScrollView *list) {
         if (!now) return;
         objc_setAssociatedObject(now,&pendingKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (now.window && !now.isDragging && !now.isDecelerating && !FBPViewerActive())
-            [UIView performWithoutAnimation:^{ sweepNewCells(now); }];
+            [UIView performWithoutAnimation:^{ sweepNewCells(now); openBands(); }];
     });
 }
 
@@ -1664,6 +1780,7 @@ static void sweepNewCells(UIScrollView *list) {
     }
     BOOL calm = !list.isDragging && !list.isDecelerating, swept = NO, young = NO;
     if (calm) again = 40;   // nothing is moving: finish the job in one go
+    CFTimeInterval began = now;
     NSArray *cells = [(UITableView *)list visibleCells];
     // In the menu, section headers and the mod's own row are not cells.
     if (menu) cells = list.subviews;
@@ -1675,7 +1792,11 @@ static void sweepNewCells(UIScrollView *list) {
             if (again == 0 || now - mark.at < (mark.looks < 3 ? .3 : 2.5)) continue;
             again--;
         }
-        else young = YES;
+        else {
+            young = YES;
+            // Several rows arriving at once are not all dressed within one frame.
+            if (!calm && swept && CACurrentMediaTime() - began > .004) break;
+        }
         sweepCell(cell,list.bounds.size.width,menu);
         swept = YES;
     }
@@ -1879,7 +2000,13 @@ void FBPListDetached(UIScrollView *list) {
 
 void FBPListLayout(UIScrollView *list) {
     if (!wallpaper || !list.window || FBPViewerActive() || FBPIsSettingsTable(list)) return;
-    if (list.isDragging || list.isDecelerating) lastScroll = CACurrentMediaTime();
+    if (list.isDragging || list.isDecelerating) {
+        lastScroll = CACurrentMediaTime();
+        [FBPWallpaper scrolling];
+        FBPScreensScrolled(list);
+    }
+    double cost = FBPCostBegin();
+    if (list.bounds.size.height > .6 * list.window.bounds.size.height) latestList = list;
     if ([objc_getAssociatedObject(list,&seenKey) unsignedIntegerValue] != generation) {
         objc_setAssociatedObject(list,&seenKey,@(generation),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         scheduleSweep();
@@ -1888,6 +2015,7 @@ void FBPListLayout(UIScrollView *list) {
     pinnedHeads(list);
     headsAgain();
     statusBand(list);
+    FBPCostEnd(cost);
 }
 
 // Header controls and the floating tab bar own their own materials.

@@ -13,6 +13,8 @@
 #import "FBPToast.h"
 #import "FBPWallpaper.h"
 #import "FBPInk.h"
+#import "FBPTitle.h"
+#import "FBPScreens.h"
 
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -329,7 +331,10 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
     if (attached && attached.window && gFBPWordmark.window) { FBPTitleApply(gFBPWordmark); return; }
 
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
-    if (now - gFBPWordmarkSearchedAt < 1.0) return;
+    // Just after the start, and with a word of one's own, the old one must not be seen first.
+    static CFAbsoluteTime first = 0;
+    if (first == 0) first = now;
+    if (now - gFBPWordmarkSearchedAt < (FBPTitleOwn() && now - first < 20 ? .1 : 1.0)) return;
     gFBPWordmarkSearchedAt = now;
 
     BOOL (^test)(UIView *) = ^BOOL(UIView *candidate) {
@@ -365,6 +370,21 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
                      inBar ? @"in bar" : @"elsewhere in window");
     }
 }
+
+// The word is known by its name the moment Facebook makes it. Looking for it later, once a
+// second, showed "facebook" for a while after each start before the chosen name came.
+%group FBPWordmarkMade
+%hook UIView
+- (void)setAccessibilityIdentifier:(NSString *)name {
+    %orig;
+    if (name.length < 8 || name.length > 40 || ![name containsString:@"wordmark"] || !FBPTitleOwn() || !NSThread.isMainThread) return;
+    self.alpha = 0;
+    gFBPWordmark = self;
+    __weak UIView *weak = self;
+    dispatch_async(dispatch_get_main_queue(), ^{ if (weak.superview) FBPTitleApply(weak); });
+}
+%end
+%end
 
 %group FBPNavLogo
 
@@ -406,14 +426,14 @@ static void FBPAttachWordmarkGesture(UIView *bar) {
 // A new name is there as soon as the settings close.
 static void FBPWatchTitle(void) {
     [NSNotificationCenter.defaultCenter addObserverForName:FBPSettingsDidChangeNotification object:nil queue:NSOperationQueue.mainQueue
-                                                usingBlock:^(NSNotification *note) { if (gFBPWordmark) FBPTitleApply(gFBPWordmark); }];
+                                                usingBlock:^(NSNotification *note) { if (gFBPWordmark) FBPTitleRefresh(gFBPWordmark); }];
 }
 
 // Every colour of Facebook's palette is an entry made here, one value for light and one for dark.
 %group FBPInkPalette
 %hook DSPColorData
 - (id)initWithLightColorRGBAHex:(unsigned long long)light darkColorRGBAHex:(unsigned long long)dark {
-    return %orig(FBPInkHex(light),FBPInkHex(dark));
+    return %orig(FBPInkHex(light,NO),FBPInkHex(dark,YES));
 }
 %end
 %end
@@ -423,7 +443,18 @@ static void FBPWatchTitle(void) {
 + (UIColor *)colorWithDynamicProvider:(UIColor *(^)(UITraitCollection *))provider {
     if (!provider) return %orig;
     UIColor *(^asked)(UITraitCollection *) = [provider copy];
-    return %orig(^UIColor *(UITraitCollection *traits) { return FBPInkMap(asked(traits)); });
+    // Asked anew each time a colour is used. One found to need no change is never looked at
+    // again: 1.2.20 did, for every colour on the screen, and that was felt.
+    __block unsigned char plain = 0;
+    return %orig(^UIColor *(UITraitCollection *traits) {
+        BOOL dark = traits.userInterfaceStyle == UIUserInterfaceStyleDark;
+        unsigned char side = dark ? 2 : 1;
+        UIColor *was = asked(traits);
+        if (plain & side) return was;
+        UIColor *now = FBPInkMap(was,dark);
+        if (now == was) plain |= side;
+        return now;
+    });
 }
 %end
 %end
@@ -447,6 +478,7 @@ static void FBPWatchTitle(void) {
 
     // Ahead of Facebook's first screen, so that one is already built with its glass.
     FBPStartSurfaces();
+    FBPScreensStart();
 
     BOOL result = %orig;
 
@@ -521,6 +553,7 @@ static void FBPWatchTitle(void) {
     %orig;
     FBPViewerVisibility(self,YES);
     FBPScreenChanged(self);
+    FBPScreensAppeared(self);
 }
 - (void)viewDidDisappear:(BOOL)animated {
     %orig;
@@ -625,7 +658,7 @@ static void FBPWatchTitle(void) {
 %end
 
 void FBPInitChromeHooks(void) {
-    FBP_ONCE(gInkSource) { FBPInkStart(); %init(FBPInkSource); FBPWatchTitle(); }
+    FBP_ONCE(gInkSource) { FBPInkStart(); %init(FBPInkSource); %init(FBPWordmarkMade); FBPWatchTitle(); }
     if (objc_getClass("DSPColorData")) { FBP_ONCE(gInkPalette) { %init(FBPInkPalette); } }
     if (objc_getClass("FBComposerView")) { FBP_ONCE(gComposerParts) { %init(FBPComposerParts); } }
     if (objc_getClass("CKCustomShapeView")) { FBP_ONCE(gShapeCustom) { %init(FBPShapeCustom); } }

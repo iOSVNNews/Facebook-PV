@@ -15,12 +15,31 @@ BOOL FBPIsSettingsTable(UIView *view) {
 
 @interface FBPSettingsBackdrop : UIView
 @end
-@implementation FBPSettingsBackdrop
+@implementation FBPSettingsBackdrop {
+    FBPWallpaper *_wall;                         // the same moving one as in the app
+    UIView *_shade;
+}
+- (void)show {
+    BOOL on = FBPEnabled(FBPWallEnabled) && [FBPPrefs.shared stringForKey:FBPWallFile].length > 0 && !UIAccessibilityIsReduceTransparencyEnabled();
+    if (on && !_wall) {
+        _wall = [[FBPWallpaper alloc] initWithFrame:self.bounds];
+        _shade = [[UIView alloc] initWithFrame:self.bounds];
+        _shade.backgroundColor = [UIColor colorWithWhite:0 alpha:.28];
+        for (UIView *v in @[_wall,_shade]) {
+            v.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+            [self addSubview:v];
+        }
+    }
+    _wall.hidden = _shade.hidden = !on;
+}
+- (void)didMoveToWindow { [super didMoveToWindow]; if (self.window) [self show]; }
+- (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 + (Class)layerClass { return CAGradientLayer.class; }
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         self.userInteractionEnabled = NO;
         self.accessibilityElementsHidden = YES;
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(show) name:FBPSettingsDidChangeNotification object:nil];
         CAGradientLayer *g = (CAGradientLayer *)self.layer;
         g.startPoint = CGPointMake(.06,0);
         g.endPoint = CGPointMake(.94,1);
@@ -33,18 +52,31 @@ BOOL FBPIsSettingsTable(UIView *view) {
 }
 @end
 
+// System glass given to a background as its effect keeps square corners, whatever radius is
+// asked for: every row had its corners cut. The pane used here rounds itself.
 static UIBackgroundConfiguration *settingsMaterial(CGFloat radius, CGFloat gap) {
     UIBackgroundConfiguration *bg = [UIBackgroundConfiguration clearConfiguration];
-    bg.visualEffect = FBPGlassMaterial();
+    bg.customView = FBPGlassPlate(radius,UIEdgeInsetsMake(gap,0,gap,0),.12);
     bg.backgroundColor = UIColor.clearColor;
-    bg.backgroundInsets = NSDirectionalEdgeInsetsMake(gap,0,gap,0);
-    bg.cornerRadius = radius;
     return bg;
+}
+// The page runs on under the bar, blurred once something passes beneath.
+void FBPStyleSettingsBar(UINavigationBar *bar) {
+    if (!bar || !FBPSettingsGlassEnabled()) return;
+    UINavigationBarAppearance *clear = [bar.standardAppearance copy];
+    NSDictionary *title = clear.titleTextAttributes;
+    [clear configureWithTransparentBackground];
+    clear.titleTextAttributes = title;
+    UINavigationBarAppearance *under = [clear copy];
+    under.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark];
+    bar.scrollEdgeAppearance = clear;
+    bar.standardAppearance = bar.compactAppearance = under;
 }
 
 void FBPStyleSettingsTile(UIButton *tile, CGFloat radius, UIColor *base) {
     BOOL on = FBPSettingsGlassEnabled();
     tile.backgroundColor = on ? UIColor.clearColor : base;
+    radius = on ? MAX(radius,24) : radius;   // like the rows, and like the edge iOS cuts the first and last along
     tile.layer.cornerRadius = radius;
     tile.layer.cornerCurve = kCACornerCurveContinuous;
     tile.layer.borderWidth = on ? 0 : 1;
@@ -72,8 +104,8 @@ void FBPStyleSettingsRow(UITableViewCell *cell) {
         cell.selectedBackgroundView = nil;
         cell.backgroundView = nil;
     }
-    if (!cell.backgroundConfiguration.visualEffect)
-        cell.backgroundConfiguration = settingsMaterial(14,2.5);
+    if (!cell.backgroundConfiguration.customView)
+        cell.backgroundConfiguration = settingsMaterial(24,2.5);
 }
 
 void FBPStyleSettingsTable(UITableView *table) {
