@@ -19,8 +19,17 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.32
+## Mới nhất: 1.2.33
 
+- **Nút "Bảng điều khiển", "Bạn bè" và các nút cùng loại có kính.** Khung bọc nút của Facebook là một lớp ảnh rỗng, mod tưởng là ảnh nên không bao giờ nhìn vào bên trong.
+- **Tìm kiếm nhạc và thư viện "Tạo tin"** có hình nền và kính như trang khác.
+- **Bảng chuyển tài khoản:** thẻ thành kính, bỏ đường viền sáng.
+- **Vòng xanh quanh ảnh đại diện** mảnh lại, theo màu nhấn, giữa vòng và ảnh thấy hình nền.
+- **Ô "Nhạc" ở dãy tin** thành kính, giữ màu xanh nhạt.
+- **Liquid LS thấy khác rõ:** viền sáng mảnh, bớt lớp phủ tối, thanh dưới cũng đổi theo.
+- **Nút Thích** đổi sang bộ biểu tượng ngay lúc bấm, không còn hiện hình cũ một nhịp.
+- **Bớt khựng khi mở bảng tin và viết bài:** mod hỏi những dữ liệu mà bài viết không có, iOS ném lỗi, mỗi lần khựng 0,1 đến 0,9 giây. Giờ kiểm tra trước nên không còn lỗi nào bị ném.
+- **Nhật ký xuất ra ít thông tin hơn:** bỏ đường dẫn thư mục, mã ảnh, giờ bấm nút và mọi ngày cũ hơn hôm qua. Tên người, tin nhắn, UID vốn đã không có.
 - **Kính cho nút, đúng gốc lỗi:** nền nút của Facebook có hai bản sáng và tối, mod từng đọc nhầm bản sáng nên bỏ qua. Giờ "Bảng điều khiển", "Tạo", nút bút, "Ẩn bớt", "Xem thêm" đều có kính.
 - **Menu:** mọi hàng có đúng một lớp kính, có ngay khi hàng hiện ra; hết ô vuông xám ở "Lối tắt của bạn".
 - **Nút Thích đã bấm** hiện hình theo bộ biểu tượng.

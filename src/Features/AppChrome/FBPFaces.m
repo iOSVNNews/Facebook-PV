@@ -430,6 +430,53 @@ void FBPFacesLikeButton(UIView *control) {
     }
 }
 
+// Facebook changes the picture some time after the tap, or puts a new button in its place. Looked
+// for at three set moments, the mod's own thumb came in late, after Facebook's was seen.
+@interface FBPLikeWatch : NSObject
+@property(nonatomic,weak) UIView *control, *row;
+@property(nonatomic) CGPoint at;
+@property(nonatomic) CFTimeInterval until;
+@property(nonatomic,strong) CADisplayLink *link;
+@end
+static FBPLikeWatch *likeWatch;
+static UIView *likeAt(UIView *v, CGPoint at, int depth) {
+    if (v.hidden || depth > 40) return nil;
+    for (UIView *sub in v.subviews.reverseObjectEnumerator) {
+        CGPoint in = [v convertPoint:at toView:sub];
+        if (sub.hidden || !CGRectContainsPoint(CGRectInset(sub.bounds,-2,-2),in)) continue;
+        UIView *found = likeAt(sub,in,depth + 1);
+        if (found) return found;
+        if ([sub isKindOfClass:UIControl.class] && sub.bounds.size.height <= 60 && sub.bounds.size.height >= 24) return sub;
+    }
+    return nil;
+}
+@implementation FBPLikeWatch
+- (void)step {
+    UIView *row = self.row, *control = self.control;
+    if (CACurrentMediaTime() > self.until || !row.window) { [self.link invalidate]; self.link = nil; if (likeWatch == self) likeWatch = nil; return; }
+    if (!control.window) self.control = control = likeAt(row,self.at,0);
+    if (control) FBPFacesLikeButton(control);
+}
+@end
+void FBPFacesLikeTapped(UIView *control) {
+    CGSize size = control.bounds.size;
+    if (!control.window || size.height < 24 || size.height > 60 || size.width < 28 || !chosen()) return;
+    BOOL named = likeNamed(control,0);
+    UIView *row = control;
+    for (int level = 0; row.superview && level < 40 && row.bounds.size.width < .9 * control.window.bounds.size.width; level++) {
+        if (!named && level < 5) named = [row.accessibilityIdentifier hasSuffix:@"ufi-like-button"];
+        row = row.superview;
+    }
+    if (!named) return;
+    [likeWatch.link invalidate];
+    likeWatch = [FBPLikeWatch new];
+    likeWatch.control = control; likeWatch.row = row;
+    likeWatch.at = [control convertPoint:CGPointMake(size.width / 2,size.height / 2) toView:row];
+    likeWatch.until = CACurrentMediaTime() + 1.6;
+    likeWatch.link = [CADisplayLink displayLinkWithTarget:likeWatch selector:@selector(step)];
+    [likeWatch.link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+}
+
 #pragma mark - Choosing
 
 static NSArray<NSString *> *order(void) { return @[@"like",@"love",@"care",@"haha",@"wow",@"sad",@"angry"]; }

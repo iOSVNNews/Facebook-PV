@@ -70,6 +70,7 @@ UIColor *FBPLineFill(UIView *line, UIColor *requested);
 NSString *FBPPlateWhy(UIView *control);        // for the log: what a button is made of
 NSString *FBPButtonWhy(UIButton *button);      // for the log: why it is, or is not, glass
 BOOL FBPLiquidLS(void);
+void FBPLSRim(UIView *pane);         // its thin bright edge, or none when it is off
 CGFloat FBPLSRadius(CGFloat radius, CGFloat height);
 NSString *FBPSurfaceWhy(UIView *view);       // for the log
 UIVisualEffect *FBPGlassMaterial(void);

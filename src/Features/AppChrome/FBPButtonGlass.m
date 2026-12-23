@@ -32,6 +32,7 @@
     if (face.size.width < 1 || face.size.height < 1) return;
     _glass.frame = face;
     _glass.layer.cornerRadius = MIN(FBPLSRadius(_radius,face.size.height),MIN(face.size.width,face.size.height)/2);
+    FBPLSRim(_glass);
 }
 @end
 

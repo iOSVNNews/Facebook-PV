@@ -781,10 +781,7 @@ static NSString *FBPLogHeader(NSUInteger lineCount) {
         @[ @"ios_version",   [NSString stringWithFormat:@"%ld.%ld.%ld",
                               (long)os.majorVersion, (long)os.minorVersion, (long)os.patchVersion] ],
         @[ @"log_lines",     [NSString stringWithFormat:@"%lu", (unsigned long)lineCount] ],
-        // Which file this came from and whether the extension could reach it.
-        // Built outside both locks, so asking is safe here and nowhere inside
-        // the funnel.
-        @[ @"trace_file",    FBPTraceFilePath() ],
+        // Whether the extension could reach the file. Where it lies is nobody's business.
         @[ @"trace_shared",  FBPTraceFileIsShared() ? @"yes (app and extension share it)"
                                                     : @"NO (private Caches — extension lines cannot arrive)" ],
     ];
@@ -804,7 +801,19 @@ NSString *FBPLogExportText(void) {
     os_unfair_lock_unlock(&gFBPLogLock);
 
     NSMutableString *text = [NSMutableString stringWithString:FBPLogHeader(snapshot.count)];
+    // Today and yesterday are enough to find a fault; older days only tell when somebody was here.
+    NSMutableArray<NSString *> *days = [NSMutableArray array];
+    for (int back = 0; back < 2; back++) {
+        time_t at = time(NULL) - back * 86400;
+        struct tm parts;
+        localtime_r(&at,&parts);
+        [days addObject:[NSString stringWithFormat:@"| %02d/%02d/%02d]",parts.tm_mday,parts.tm_mon + 1,(parts.tm_year + 1900) % 100]];
+    }
     for (NSString *line in snapshot) {
+        if (line.length > 19 && [line hasPrefix:@"["]) {
+            NSString *stamp = [line substringToIndex:20];
+            if ([stamp containsString:@"| "] && ![stamp containsString:days[0]] && ![stamp containsString:days[1]]) continue;
+        }
         [text appendString:FBPLogScrub(line)];
         [text appendString:@"\n"];
     }

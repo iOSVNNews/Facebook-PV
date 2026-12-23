@@ -124,18 +124,22 @@ static void FBPShadeBar(UIVisualEffectView *glass, BOOL on) {
             return [UIColor colorWithWhite:night ? 0.04 : 1 alpha:night ? dark : light];
         }];
     };
-    if (!mine || glass.effect != mine[0]) {
+    // Liquid LS changes what the bar is made of too.
+    BOOL ls = FBPLiquidLS();
+    if (!mine || glass.effect != mine[0] || [mine[2] boolValue] != ls) {
         Class cls = NSClassFromString(@"UIGlassEffect");
         if (![cls respondsToSelector:@selector(effectWithStyle:)]) return;
-        id effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(cls, @selector(effectWithStyle:), 0);
+        id effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(cls, @selector(effectWithStyle:), ls ? 1 : 0);
         if (![effect isKindOfClass:UIVisualEffect.class]) return;
         if ([effect respondsToSelector:@selector(setTintColor:)])
-            ((void (*)(id, SEL, id))objc_msgSend)(effect, @selector(setTintColor:), shade(.45, .45));
-        objc_setAssociatedObject(glass, kFBPBarEffect, @[effect, mine ? mine[1] : (glass.effect ?: (id)NSNull.null)],
+            ((void (*)(id, SEL, id))objc_msgSend)(effect, @selector(setTintColor:), ls ? shade(.30, .30) : shade(.45, .45));
+        objc_setAssociatedObject(glass, kFBPBarEffect, @[effect, mine ? mine[1] : (glass.effect ?: (id)NSNull.null), @(ls)],
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         glass.effect = effect;
-        glass.contentView.backgroundColor = shade(.30, .30);
+        glass.contentView.backgroundColor = ls ? shade(.20, .20) : shade(.30, .30);
     }
+    FBPLSRim(glass);
+    if (ls) { glass.layer.cornerRadius = glass.bounds.size.height / 2; glass.layer.cornerCurve = kCACornerCurveContinuous; }
     // The shade is no part of the glass and would show its square corners.
     CGFloat radius = glass.bounds.size.height / 2;
     if (glass.contentView.layer.cornerRadius != radius) {
@@ -757,9 +761,7 @@ static void FBPWatchTitle(void) {
     %orig;
     if (!let) return;
     // A tap on "Thích" changes the picture alone, without laying the button out again.
-    __weak UIView *control = (UIView *)self;
-    for (NSNumber *wait in @[@.05,@.35,@1.1])
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(wait.doubleValue * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ if (control.window) FBPFacesLikeButton(control); });
+    FBPFacesLikeTapped((UIView *)self);
 }
 %end
 %end

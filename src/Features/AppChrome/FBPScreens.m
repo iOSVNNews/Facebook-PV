@@ -171,12 +171,18 @@ static NSString *codeName(NSString *name) {
     if (![name isKindOfClass:NSString.class] || !name.length || name.length > 64 || [name rangeOfCharacterFromSet:odd].location != NSNotFound) return nil;
     return [number firstMatchInString:name options:0 range:NSMakeRange(0,name.length)] ? nil : name;
 }
+// Only what is plainly a part's name ("ufi-like-button"): somebody's user name has no dash.
+static NSString *partName(NSString *name) {
+    return codeName(name) && [name rangeOfString:@"^[a-z]+([-_][a-z]+)+$" options:NSRegularExpressionSearch].location != NSNotFound && [name containsString:@"-"] ? name : nil;
+}
 static NSString *pictureOf(UIView *v, int depth) {
     UIImage *image = [v isKindOfClass:UIImageView.class] ? ((UIImageView *)v).image : [v isKindOfClass:UIButton.class] ? ((UIButton *)v).currentImage : nil;
     if (image && image.capInsets.left < 1) {
         id asset = image.imageAsset;
         SEL ask = NSSelectorFromString(@"assetName");
-        return ([asset respondsToSelector:ask] ? codeName(((id (*)(id,SEL))objc_msgSend)(asset,ask)) : nil) ?: [NSString stringWithFormat:@"có(%.0fx%.0f)",image.size.width,image.size.height];
+        NSString *name = [asset respondsToSelector:ask] ? codeName(((id (*)(id,SEL))objc_msgSend)(asset,ask)) : nil;
+        if ([name rangeOfString:@"^[0-9A-Fa-f]{8}-" options:NSRegularExpressionSearch].location != NSNotFound && name) name = nil;
+        return name ?: [NSString stringWithFormat:@"có(%.0fx%.0f)",image.size.width,image.size.height];
     }
     if (depth > 0) for (UIView *sub in v.subviews) { NSString *name = sub.hidden ? nil : pictureOf(sub,depth - 1); if (name) return name; }
     return nil;
@@ -210,13 +216,13 @@ static NSString *callOf(UIControl *c) {
     return nil;
 }
 static void listButtons(UIView *v, UIWindow *w, int depth, int *left, int *count, int *bare, Shot shot, NSMutableString *out) {
-    if (depth > 120 || --*left < 0 || *count >= 170 || v.hidden || v.alpha < .02 || [v isKindOfClass:UIVisualEffectView.class] || [v isKindOfClass:FBPWallpaper.class]) return;
+    if (depth > 120 || --*left < 0 || *count >= 170 || v.hidden || v.alpha < .02 || [v isKindOfClass:UIVisualEffectView.class] || [v isKindOfClass:FBPWallpaper.class] || [v isKindOfClass:UITabBar.class]) return;
     BOOL control = [v isKindOfClass:UIControl.class], tap = NO;
     if (!control && v.userInteractionEnabled && v.gestureRecognizers.count && v.bounds.size.height <= 90)
         for (UIGestureRecognizer *g in v.gestureRecognizers) if (g.enabled && ![g isKindOfClass:UIPanGestureRecognizer.class] && ![g isKindOfClass:UIPinchGestureRecognizer.class]) tap = YES;
     CGRect r = [v convertRect:v.bounds toView:w];
     if ((control || tap) && r.size.width >= 14 && r.size.height >= 14 && CGRectIntersectsRect(r,w.bounds)) {
-        NSString *behind = glassIn(v,5) ? @"trong nút" : glassBehind(v), *picture = pictureOf(v,5), *call = control ? callOf((UIControl *)v) : nil, *mark = codeName(v.accessibilityIdentifier);
+        NSString *behind = glassIn(v,5) ? @"trong nút" : glassBehind(v), *picture = pictureOf(v,5), *call = control ? callOf((UIControl *)v) : nil, *mark = partName(v.accessibilityIdentifier);
         NSString *why = @"";
         if (!behind) {
             ++*bare;
@@ -232,6 +238,8 @@ static void listButtons(UIView *v, UIWindow *w, int depth, int *left, int *count
 static void takeButtons(void) {
     UIWindow *w = currentVC.viewIfLoaded.window;
     if (!w || FBPViewerActive()) return;
+    // The mod's own pages and the sheets of the system fill the list and say nothing about Facebook.
+    for (NSString *start in @[@"FBP",@"UIActivity",@"UIAlert",@"UIDocument",@"_UI"]) if ([current hasPrefix:start]) return;
     FBPLagTurnEnded();
     lastButtons = CACurrentMediaTime();
     int left = 6000, count = 0, bare = 0;
@@ -270,11 +278,9 @@ void FBPScreensPressed(UIControl *button, SEL action, id target) {
     CFTimeInterval now = CACurrentMediaTime();
     if (latest == button && now - last < .25) return;
     latest = button; last = now;
-    static NSDateFormatter *clock;
-    if (!clock) { clock = [NSDateFormatter new]; clock.dateFormat = @"HH:mm:ss"; }
     CGRect r = [button convertRect:button.bounds toView:nil];
-    [presses addObject:[NSString stringWithFormat:@"  %@ %@ %.0f,%.0f %.0fx%.0f gọi=%@.%@ ở %@\n",[clock stringFromDate:NSDate.date],shortName(button),r.origin.x,r.origin.y,r.size.width,r.size.height,shortName(target),call,current]];
-    if (presses.count > 80) [presses removeObjectAtIndex:0];
+    [presses addObject:[NSString stringWithFormat:@"  %@ %.0f,%.0f %.0fx%.0f gọi=%@.%@ ở %@\n",shortName(button),r.origin.x,r.origin.y,r.size.width,r.size.height,shortName(target),call,current]];
+    if (presses.count > 40) [presses removeObjectAtIndex:0];
     // What opened may have buttons of its own.
     int times = buttonTakes[current].intValue;
     if (times >= 6) buttonTakes[current] = @5;
@@ -284,8 +290,7 @@ static NSString *buttonText(void) {
     NSMutableString *out = [NSMutableString stringWithString:@"\n\n=== Các nút của từng màn hình: tên lớp, chỗ, cỡ, màu, lệnh. Không có chữ hay tên người ===\n"];
     for (NSString *key in [buttonLists.allKeys sortedArrayUsingSelector:@selector(compare:)]) [out appendString:buttonLists[key]];
     if (presses.count) { [out appendString:@"=== Nút vừa bấm ===\n"]; [out appendString:[presses componentsJoinedByString:@""]]; }
-    [buttonLists removeAllObjects]; [buttonTakes removeAllObjects]; [presses removeAllObjects];
-    [NSFileManager.defaultManager removeItemAtURL:buttonFile() error:nil];
+    [presses removeAllObjects];
     return out;
 }
 
@@ -425,6 +430,7 @@ static void watchTurns(void) {
         FBPLagTurnEnded();
         double now = CACurrentMediaTime(), took = woke > 0 && away < woke ? now - woke : 0;     // iOS stopped the app meanwhile
         woke = 0;
+        if (took > 20) took = 0;            // the phone was asleep: iOS closes an app that is busy that long
         busy += took;
         if (took > .016) over16++;
         if (took > .033) over33++;
