@@ -4,6 +4,7 @@
 //   FBSnacksFeedbackComposerAnimatedReactionView  -playTapAnimation  v16@0:8,  -setViewModel:  v24@0:8@16,
 //       -_createAndPlayTapAnimationWithLayer:  v24@0:8@16; ivars _animationBundle, _viewModel, _shouldOmitIconView
 //   FBSnacksFeedbackLightweightReactionAnimationBundle  _reaction,  FBSnacksFeedbackLightweightReaction  _subtype Q
+//   FBLikeButtonTapLogger  -didSelectReactionInDock:  v24@0:8q16,  -didSelectReactionInDockWithReactionID:  v24@0:8@16
 //   FBSnacksFeedbackLightweightReactionDataProvider  -imageForReaction:withSize:  @32@0:8@16Q24
 
 #import <UIKit/UIKit.h>
@@ -29,6 +30,14 @@
 %end
 %end
 
+// What is picked in the tray over a post is told to a log of Facebook's, with its number or its id.
+%group FBPTrayPicked
+%hook FBLikeButtonTapLogger
+- (void)didSelectReactionInDock:(NSInteger)key { %orig; FBPFacesPicked(key,nil); }
+- (void)didSelectReactionInDockWithReactionID:(NSString *)ident { %orig; FBPFacesPicked(0,[ident isKindOfClass:NSString.class] ? ident : nil); }
+%end
+%end
+
 static BOOL has(Class cls, const char *name, const char *types) {
     Method method = cls ? class_getInstanceMethod(cls,sel_registerName(name)) : NULL;
     const char *have = method ? method_getTypeEncoding(method) : NULL;
@@ -40,5 +49,8 @@ static BOOL has(Class cls, const char *name, const char *types) {
     BOOL b = has(pictures,"imageForReaction:withSize:","@32@0:8@16Q24");
     if (a) { %init(FBPStoryRow); }
     if (b) { %init(FBPStoryPictures); }
-    if (!a || !b) FBPTraceLine(@"tin: bộ cảm xúc không gắn được, hàng=%d hình=%d",a,b);
+    Class picked = objc_getClass("FBLikeButtonTapLogger");
+    BOOL c = has(picked,"didSelectReactionInDock:","v24@0:8q16") && has(picked,"didSelectReactionInDockWithReactionID:","v24@0:8@16");
+    if (c) { %init(FBPTrayPicked); }
+    if (!a || !b || !c) FBPTraceLine(@"tin: bộ cảm xúc không gắn được, hàng=%d hình=%d khay=%d",a,b,c);
 }

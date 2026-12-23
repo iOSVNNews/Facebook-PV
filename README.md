@@ -19,8 +19,11 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.43
+## Mới nhất: 1.2.44
 
+- **Bộ cảm xúc số 11, Kim cương:** cả bảy cảm xúc là đá quý, xoay nhẹ và lấp lánh. Chọn ở trang Bộ cảm xúc.
+- **Tim kim cương ở tin chuyển động thật:** viên đá xoay, ánh sáng chạy qua từng mặt cắt. Có 6 mẫu, mẫu cũ là mặc định.
+- **Siêu tim:** thả tim ở tin hoặc bài viết thì tim bung ra bay khắp màn hình. Có công tắc riêng và chạm để xem thử.
 - **Dấu tích và tên nhiều màu trên trang cá nhân hết chập chờn:** Facebook viết lại tên nhiều lần, giờ dấu tích đứng yên và đi theo tên.
 - **Tim kim cương vẽ lại:** dựng 3D có khúc xạ ánh sáng.
 - **Quét bạn bè không còn dừng ở 10 người,** nếu vẫn dừng sớm thì tự đọc lại một lần.
@@ -76,7 +79,7 @@ Các bản trước: xem [CHANGELOG.md](CHANGELOG.md).
 - Hình nền ảnh hoặc video động, Liquid Glass cho nút, thẻ, menu, thanh trên và thanh dưới (kính cần iOS 26 trở lên).
 - Màu nhấn tự hợp với hình nền hoặc tự chọn.
 - Đổi chữ "facebook" trên đầu thành tên riêng: một màu, nhiều màu, màu chạy lan, mỗi chữ một màu.
-- 10 bộ biểu tượng cảm xúc có chuyển động, hoặc dùng hình riêng (cả GIF). Chỉ hiện trên máy bạn.
+- 11 bộ biểu tượng cảm xúc có chuyển động, hoặc dùng hình riêng (cả GIF). Chỉ hiện trên máy bạn.
 - Nền đen tuyền, đổi icon app, đổi phông chữ, tắt sáng chói HDR.
 
 **Bảng tin**

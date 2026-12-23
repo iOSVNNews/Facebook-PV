@@ -2,6 +2,12 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.44
+
+- **Bộ cảm xúc số 11, Kim cương:** cả bảy cảm xúc là đá quý, xoay nhẹ và lấp lánh. Chọn ở trang Bộ cảm xúc.
+- **Tim kim cương ở tin chuyển động thật:** viên đá xoay, ánh sáng chạy qua từng mặt cắt. Có 6 mẫu, mẫu cũ là mặc định.
+- **Siêu tim:** thả tim ở tin hoặc bài viết thì tim bung ra bay khắp màn hình. Có công tắc riêng và chạm để xem thử.
+
 ## Bản 1.2.43
 
 - **Dấu tích và tên nhiều màu trên trang cá nhân hết chập chờn:** Facebook viết lại tên nhiều lần, giờ dấu tích đứng yên và đi theo tên.

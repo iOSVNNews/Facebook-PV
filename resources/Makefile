@@ -6,7 +6,7 @@ FacebookPV_INSTALL_PATH = /Library/Application Support
 
 # Info.plist plus every PNG in bundle/ (logo, feature glyphs, footer icons at
 # @1x/@2x/@3x). A wildcard so a newly rasterised icon ships without editing here.
-FacebookPV_RESOURCE_FILES = bundle/Info.plist $(wildcard bundle/*.png)
+FacebookPV_RESOURCE_FILES = bundle/Info.plist $(wildcard bundle/*.png) $(wildcard bundle/*.webp)
 
 # RESOURCE_DIRS copies each folder's *contents* into the bundle root.
 #   ../Localizations -> Base.lproj/ fr.lproj/ … (loaded by FBPLocalizedString)

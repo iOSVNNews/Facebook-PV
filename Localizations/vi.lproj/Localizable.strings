@@ -444,7 +444,7 @@
 "row.deeplog.title" = "Ghi nhật ký sâu";
 "row.deeplog.desc" = "Ghi mọi màn hình đã mở, chỗ thiếu kính, lúc bị khựng và đoạn mã gây ra. Không ghi chữ hay ảnh. Đổi xong thì mở lại app.";
 "row.faces.title" = "Bộ biểu tượng cảm xúc";
-"row.faces.desc" = "10 mẫu có hình xem trước, hoặc hình của riêng bạn, cho khay khi nhấn giữ nút Thích. Chỉ mình bạn thấy.";
+"row.faces.desc" = "11 mẫu có hình xem trước, hoặc hình của riêng bạn, cho khay khi nhấn giữ nút Thích. Chỉ mình bạn thấy.";
 "faces.off" = "Như Facebook gốc";
 "faces.own" = "Hình của bạn";
 "faces.1" = "Kẹo bóng";
@@ -572,4 +572,15 @@
 "people.many" = "Bạn có quá nhiều người theo dõi và Facebook không cho kiểm tra ai theo dõi lại";
 "people.fans.part" = "Họ theo dõi bạn, bạn chưa theo dõi họ. Bạn có quá nhiều người theo dõi nên chỉ xét %ld người đầu danh sách.";
 "people.unsure" = "%ld người chưa kiểm tra được nên không xếp vào mục nào.";
-"faces.gem" = "Tim kim cương ở tin";
+"faces.gem.off" = "Tim theo bộ cảm xúc";
+"faces.gem.note" = "Thay nút tim dưới tin và các tim bay lên khi bấm. Chỉ máy bạn thấy, người kia vẫn nhận tim thường.";
+"faces.11" = "Kim cương";
+"faces.gem1" = "Pha lê";
+"faces.gem2" = "Cực quang";
+"faces.gem3" = "Hồng ngọc";
+"faces.gem4" = "Băng";
+"faces.gem5" = "Hoàng hôn";
+"faces.gem6" = "Vẽ phẳng";
+"faces.gem" = "Tim kim cương và siêu tim";
+"faces.super" = "Siêu tim";
+"faces.super.note" = "Thả tim ở tin hoặc ở bài viết thì tim bung ra bay khắp màn hình. Chạm vào dòng này để xem thử.";

@@ -18,7 +18,7 @@ static const Face faces[] = {
 };
 enum { kFaces = sizeof faces / sizeof *faces };
 
-static const int kSets = 10;
+static const int kSets = 11;
 // The number of a set, "own" for the person's pictures, nil for Facebook's.
 static NSString *chosen(void) {
     NSString *set = [FBPPrefs.shared stringForKey:FBPFacesSet];
@@ -29,6 +29,12 @@ static NSString *chosen(void) {
 static NSString *filler(void) {
     NSString *set = [FBPPrefs.shared stringForKey:FBPFacesFill];
     return set.integerValue >= 1 && set.integerValue <= kSets ? set : @"1";
+}
+// The stone in place of a story's heart, "gem1" to "gem6", or nil.
+static const int kStones = 6;
+static NSString *stone(void) {
+    NSInteger n = [FBPPrefs.shared stringForKey:FBPFacesGem].integerValue;
+    return n >= 1 && n <= kStones ? [NSString stringWithFormat:@"gem%ld",(long)n] : nil;
 }
 static UIImage *art(NSString *name) {
     static NSCache<NSString *,UIImage *> *kept; static dispatch_once_t once;
@@ -42,6 +48,36 @@ static UIImage *art(NSString *name) {
     if (image) [kept setObject:image forKey:name];
     return image;
 }
+// A cut stone rocks in place, and the light runs from face to face: sixteen pictures of it, traced
+// one by one, in a sheet of four by four. Nil where a face has none and stands still.
+static NSArray *turning(NSString *name) {
+    static NSCache<NSString *,NSArray *> *kept; static dispatch_once_t once;
+    dispatch_once(&once,^{ kept = [NSCache new]; kept.countLimit = 9; });
+    NSArray *frames = [kept objectForKey:name];
+    if (frames) return frames.count ? frames : nil;
+    NSMutableArray *all = [NSMutableArray array];
+    NSString *path = [NSBundle.fbp_resourceBundle pathForResource:[@"turn_" stringByAppendingString:name] ofType:@"webp"];
+    CGImageSourceRef source = path ? CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:path],NULL) : NULL;
+    CGImageRef sheet = source ? CGImageSourceCreateImageAtIndex(source,0,NULL) : NULL;
+    size_t cell = sheet ? CGImageGetWidth(sheet) / 4 : 0;
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    // Drawn out one by one: a crop would keep the sheet, and unpack it again on the main thread.
+    for (int i = 0; cell > 8 && i < 16; i++) {
+        CGContextRef c = CGBitmapContextCreate(NULL,cell,cell,8,0,space,kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+        if (!c) break;
+        CGContextDrawImage(c,CGRectMake(-(CGFloat)(i % 4) * cell,-(CGFloat)(3 - i / 4) * cell,4 * cell,4 * cell),sheet);
+        CGImageRef one = CGBitmapContextCreateImage(c);
+        CGContextRelease(c);
+        if (one) [all addObject:CFBridgingRelease(one)];
+    }
+    CGColorSpaceRelease(space);
+    if (sheet) CGImageRelease(sheet);
+    if (source) CFRelease(source);
+    if (all.count != 16) [all removeAllObjects];
+    [kept setObject:all forKey:name];
+    return all.count ? all : nil;
+}
+static BOOL glittering(NSString *set) { return [set hasPrefix:@"gem"] || [set isEqual:@"11"]; }
 // Read and unpacked before the tray is first opened.
 static void ready(void) {
     NSString *set = chosen();
@@ -49,12 +85,17 @@ static void ready(void) {
     if ([set isEqual:@"own"]) set = filler();
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
         for (int i = 0; i < kFaces; i++) for (NSString *part in @[@"base",@"part"]) art([NSString stringWithFormat:@"%@_%@_%@",set,faces[i].name,part]);
+        if (glittering(set)) for (int i = 0; i < kFaces; i++) turning([NSString stringWithFormat:@"%@_%@",set,faces[i].name]);
     });
 }
 void FBPFacesReady(void) {
     static dispatch_once_t once;
     dispatch_once(&once,^{
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(6 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ ready(); });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(6 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+            ready();
+            NSString *heart = stone();
+            if (heart) dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{ turning([heart stringByAppendingString:@"_love"]); });
+        });
     });
 }
 
@@ -175,7 +216,8 @@ void FBPOwnFacesReplace(NSDictionary<NSString *,NSData *> *faces) {
 #pragma mark - One face
 
 @interface FBPFaceLayer : CALayer
-@property(nonatomic,strong) CALayer *base, *part;
+@property(nonatomic,strong) CALayer *base, *part, *shine;
+@property(nonatomic,strong) NSArray<CALayer *> *sparks;
 @end
 @implementation FBPFaceLayer
 @end
@@ -210,6 +252,62 @@ static void enliven(FBPFaceLayer *f, NSString *name, CGFloat side) {
         [f addAnimation:move(@"transform.translation.x",@[@0,@(-side * .03),@(side * .03),@(-side * .03),@(side * .02),@0,@0,@0],1.1) forKey:@"a"];
         [p addAnimation:move(@"transform.translation.y",@[@0,@(side * .025),@0,@0],1.1) forKey:@"b"];
     }
+}
+
+// Stars that catch the light one after another, and a band of it going over the stone.
+static const CGFloat kSparks[4][3] = {{.24,.24,.34},{.76,.36,.24},{.44,.70,.20},{.66,.58,.17}};      // where, and how large
+static void glitter(FBPFaceLayer *f, CGFloat side) {
+    if (UIAccessibilityIsReduceMotionEnabled()) return;
+    if (!f.sparks) {
+        UIImage *star = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:@"face_spark@3x" ofType:@"png"] ?: @""];
+        CALayer *shine = [CALayer layer], *outline = [CALayer layer];
+        outline.contents = f.base.contents; outline.contentsGravity = kCAGravityResizeAspect;
+        shine.mask = outline;
+        CAGradientLayer *band = [CAGradientLayer layer];
+        band.colors = @[(id)[UIColor colorWithWhite:1 alpha:0].CGColor,(id)[UIColor colorWithWhite:1 alpha:.72].CGColor,(id)[UIColor colorWithWhite:1 alpha:0].CGColor];
+        band.startPoint = CGPointMake(0,.5); band.endPoint = CGPointMake(1,.5);
+        [shine addSublayer:band];
+        [f insertSublayer:shine above:f.base];
+        f.shine = shine;
+        NSMutableArray *all = [NSMutableArray array];
+        for (int i = 0; i < 4; i++) {
+            CALayer *one = [CALayer layer];
+            one.contents = (id)star.CGImage; one.contentsGravity = kCAGravityResizeAspect; one.minificationFilter = kCAFilterTrilinear; one.opacity = 0;
+            [f addSublayer:one];
+            [all addObject:one];
+        }
+        f.sparks = all;
+    }
+    CGRect box = CGRectMake(0,0,side,side);
+    CGPoint middle = CGPointMake(side / 2,side / 2);
+    f.shine.bounds = f.shine.mask.bounds = box; f.shine.position = f.shine.mask.position = middle;
+    CALayer *band = f.shine.sublayers.firstObject;
+    band.bounds = CGRectMake(0,0,side * .34,side * 1.7);
+    band.position = CGPointMake(-side * .6,side / 2);
+    band.transform = CATransform3DMakeRotation(.42,0,0,1);
+    CAKeyframeAnimation *sweep = move(@"position.x",@[@(-side * .6),@(side * 1.6),@(side * 1.6)],3.1);
+    sweep.keyTimes = @[@0,@.30,@1]; sweep.calculationMode = kCAAnimationLinear;
+    [band addAnimation:sweep forKey:@"s"];
+    for (int i = 0; i < 4; i++) {
+        CALayer *one = f.sparks[i];
+        CGFloat wide = side * kSparks[i][2];
+        one.bounds = CGRectMake(0,0,wide,wide);
+        one.position = CGPointMake(side * kSparks[i][0],side * kSparks[i][1]);
+        double beat = 1.5 + .37 * i;
+        NSArray *times = @[@0,@.16,@.34,@1];
+        CAKeyframeAnimation *see = move(@"opacity",@[@0,@1,@0,@0],beat), *size = move(@"transform.scale",@[@.2,@1.15,@.2,@.2],beat), *turn = move(@"transform.rotation.z",@[@0,@.5,@1.0,@1.0],beat);
+        for (CAKeyframeAnimation *a in @[see,size,turn]) { a.keyTimes = times; a.calculationMode = kCAAnimationLinear; a.timeOffset = beat * .31 * i; }
+        [one addAnimation:see forKey:@"a"]; [one addAnimation:size forKey:@"b"]; [one addAnimation:turn forKey:@"c"];
+    }
+}
+static void rock(CALayer *layer, NSString *name) {
+    NSArray *frames = UIAccessibilityIsReduceMotionEnabled() ? nil : turning(name);
+    if (!frames) return;
+    CAKeyframeAnimation *film = [CAKeyframeAnimation animationWithKeyPath:@"contents"];
+    film.values = [frames arrayByAddingObject:frames.firstObject];
+    film.calculationMode = kCAAnimationLinear;                         // one melts into the next
+    film.duration = 2.4; film.repeatCount = HUGE_VALF; film.removedOnCompletion = NO;
+    [layer addAnimation:film forKey:@"turn"];
 }
 
 static char mineKey, blankKey;
@@ -256,11 +354,8 @@ static BOOL dress(CALayer *host, NSString *name) {
         mine.base.contents = own ? own.frames.firstObject : (id)base.CGImage; mine.part.contents = (id)part.CGImage;
         for (CALayer *l in @[mine.base,mine.part]) { l.contentsGravity = kCAGravityResizeAspect; l.minificationFilter = kCAFilterTrilinear; [mine addSublayer:l]; }
         objc_setAssociatedObject(host,&mineKey,mine,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if ([set isEqual:@"gem"]) {
-            if (!UIAccessibilityIsReduceMotionEnabled()) {
-                [mine addAnimation:move(@"transform.scale",@[@1,@1.08,@1,@1.05,@1,@1],1.6) forKey:@"a"];
-                [mine.part addAnimation:move(@"opacity",@[@1,@.15,@1,@.5,@1],1.9) forKey:@"b"];
-            }
+        if ([set hasPrefix:@"gem"]) {
+            if (!UIAccessibilityIsReduceMotionEnabled()) [mine addAnimation:move(@"transform.scale",@[@1,@1.09,@1,@1.06,@1,@1],1.5) forKey:@"a"];
         }
         else if (!own) enliven(mine,face,side);
         else if (own.frames.count > 1 && own.length > 0) {
@@ -270,18 +365,24 @@ static BOOL dress(CALayer *host, NSString *name) {
             [mine.base addAnimation:film forKey:@"a"];
         } else if (!UIAccessibilityIsReduceMotionEnabled()) [mine.base addAnimation:move(@"transform.scale",@[@1,@1.07,@1],1.6) forKey:@"a"];
     }
+    NSString *kind = [name componentsSeparatedByString:@"_"].firstObject;
+    if (glittering(kind) && ![mine.base animationForKey:@"turn"]) rock(mine.base,name);
     if (mine.superlayer != host) [host addSublayer:mine];
     CGRect box = CGRectMake(0,0,side,side);
     CGPoint middle = CGPointMake(CGRectGetMidX(host.bounds),CGRectGetMidY(host.bounds));
     if (!CGRectEqualToRect(mine.bounds,box) || !CGPointEqualToPoint(mine.position,middle)) {
         mine.bounds = box; mine.position = middle;
         for (CALayer *l in @[mine.base,mine.part]) { l.bounds = box; l.position = CGPointMake(side / 2,side / 2); }
+        if (glittering(kind)) glitter(mine,side);
     }
     for (CALayer *sub in host.sublayers.copy) if (sub != mine) blank(sub);
     return YES;
 }
 
 static void drawFace(NSString *set, NSString *face, CGRect box);
+
+static __weak UIWindow *trayWindow;
+static CGPoint trayHeart;
 
 #pragma mark - The tray
 
@@ -299,6 +400,7 @@ static CALayer *faceOf(id presenter, const Face *face) {
     if ([found isKindOfClass:UIView.class]) found = ((UIView *)found).layer;
     return [found isKindOfClass:CALayer.class] ? found : nil;
 }
+static void noteHeart(CALayer *host);
 @implementation FBPFaceWatch
 - (void)tick {
     CFTimeInterval now = CACurrentMediaTime();
@@ -312,6 +414,7 @@ static CALayer *faceOf(id presenter, const Face *face) {
         CALayer *host = faceOf(presenter,&faces[i]);
         if (!host || !host.superlayer) continue;
         any = YES;
+        if (faces[i].key == 2) noteHeart(host);
         BOOL done = dress(host,[NSString stringWithFormat:@"%@_%@",set,faces[i].name]);
         [line appendFormat:@" %@=%@ %.0fx%.0f%@",faces[i].name,NSStringFromClass(host.class),host.bounds.size.width,host.bounds.size.height,done ? @"" : @" chưa vẽ"];
     }
@@ -327,10 +430,24 @@ static CALayer *faceOf(id presenter, const Face *face) {
 }
 @end
 
+static void noteHeart(CALayer *host) {
+    CALayer *top = host;
+    while (top.superlayer) top = top.superlayer;
+    for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) if ([scene isKindOfClass:UIWindowScene.class])
+        for (UIWindow *w in scene.windows) if (w.layer == top) {
+            trayHeart = [w.layer convertPoint:CGPointMake(CGRectGetMidX(host.bounds),CGRectGetMidY(host.bounds)) fromLayer:host];
+            trayWindow = w;
+            return;
+        }
+}
 void FBPFacesShow(id presenter) {
     if (!presenter || !NSThread.isMainThread) return;
     FBPScreensNote(@"khay cảm xúc");
     if (!chosen()) {
+        __weak id open = presenter;                                    // its places are known once it has unfolded
+        for (int n = 1; n < 4; n++) dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.25 * n * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+            for (int i = 0; i < kFaces; i++) if (faces[i].key == 2) { CALayer *host = faceOf(open,&faces[i]); if (host) noteHeart(host); }
+        });
         for (int i = 0; i < kFaces; i++) { CALayer *host = faceOf(presenter,&faces[i]); if (host) undress(host); }
         return;
     }
@@ -374,7 +491,7 @@ static NSString *faceOfStory(id reaction) {
 }
 static NSString *storyArt(NSString *face) {                            // "set_face", or nil for Facebook's
     if (!face) return nil;
-    if ([face isEqual:@"love"] && FBPEnabled(FBPFacesGem)) return @"gem_love";
+    if ([face isEqual:@"love"] && stone()) return [stone() stringByAppendingString:@"_love"];
     NSString *set = chosen();
     return set ? [NSString stringWithFormat:@"%@_%@",set,face] : nil;
 }
@@ -414,33 +531,133 @@ static UIImage *flyer(NSString *name) {
     NSArray<NSString *> *half = [name componentsSeparatedByString:@"_"];
     UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat new];
     format.scale = 3; format.opaque = NO;
-    image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(72,72) format:format] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) { drawFace(half.firstObject,half.lastObject,CGRectMake(0,0,72,72)); }];
+    image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(88,88) format:format] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+        if ([half.firstObject isEqual:@"plain"]) [[[UIImage systemImageNamed:@"heart.fill"] imageWithTintColor:UIColor.systemPinkColor] drawInRect:CGRectMake(8,12,72,64)];
+        else drawFace(half.firstObject,half.lastObject,CGRectMake(0,0,88,88));
+    }];
     if (!own) [kept setObject:image forKey:name];
     return image;
 }
 static double between(double low, double high) { return low + (high - low) * arc4random_uniform(10001) / 10000.; }
-void FBPStoryTapped(UIView *view) {
-    static int flying;
-    UIWindow *window = view.window;
-    NSString *name = window && flying < 8 ? storyArtOf(view) : nil;
-    if (!name) return;
-    // Seen again on somebody's story, the answers are many small views, each with a flight of its own.
-    BOOL many = NO;
-    for (UIView *up = view.superview; up; up = up.superview) if ([NSStringFromClass(up.class) hasSuffix:@"ReactionsAnimationView"]) { many = YES; break; }
-    BOOL calm = UIAccessibilityIsReduceMotionEnabled();
-    int count = calm ? 1 : many ? 2 : 14;
-    CGSize screen = window.bounds.size;
-    CGPoint from = [view convertPoint:CGPointMake(CGRectGetMidX(view.bounds),CGRectGetMidY(view.bounds)) toView:window];
+static int flying;
+static UIView *skyOver(UIWindow *window) {
     UIView *sky = [[UIView alloc] initWithFrame:window.bounds];
     sky.userInteractionEnabled = NO; sky.isAccessibilityElement = NO; sky.accessibilityElementsHidden = YES;
     [window addSubview:sky];
-    id picture = (id)flyer(name).CGImage;
+    return sky;
+}
+static void clearAfter(UIView *sky, double seconds) {
+    flying++;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)((seconds + .1) * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ flying--; [sky removeFromSuperview]; });
+}
+static CALayer *flyingOne(UIView *sky, UIImage *picture, UIImage *star, CGFloat side, int i) {
+    CALayer *one = [CALayer layer];
+    one.contents = (id)picture.CGImage; one.contentsGravity = kCAGravityResizeAspect; one.minificationFilter = kCAFilterTrilinear;
+    one.bounds = CGRectMake(0,0,side,side); one.opacity = 0;
+    [sky.layer addSublayer:one];
+    if (star && side > 30) {                                           // it glints on the way
+        CALayer *spark = [CALayer layer];
+        CGFloat wide = side * .42;
+        spark.contents = (id)star.CGImage; spark.bounds = CGRectMake(0,0,wide,wide); spark.opacity = 0;
+        spark.position = CGPointMake(side * (i % 2 ? .28 : .70),side * (i % 3 ? .30 : .55));
+        CAKeyframeAnimation *see = move(@"opacity",@[@0,@1,@0,@0],.62 + .11 * (i % 4)), *size = move(@"transform.scale",@[@.2,@1.2,@.2,@.2],.62 + .11 * (i % 4));
+        see.timeOffset = size.timeOffset = .13 * (i % 5);
+        [spark addAnimation:see forKey:@"a"]; [spark addAnimation:size forKey:@"b"];
+        [one addSublayer:spark];
+    }
+    return one;
+}
+static UIImage *starPicture(void) { return [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:@"face_spark@3x" ofType:@"png"] ?: @""]; }
+// The great one: it swells where the heart was given, breaks into a crowd that is thrown to every
+// side, and the crowd drifts up and away, turning as it goes.
+static void superHeart(UIWindow *window, CGPoint from, NSString *name) {
+    if (!window || flying > 4) return;
+    BOOL calm = UIAccessibilityIsReduceMotionEnabled();
+    CGSize screen = window.bounds.size;
+    UIView *sky = skyOver(window);
+    UIImage *picture = flyer(name), *star = glittering([name componentsSeparatedByString:@"_"].firstObject) ? starPicture() : nil;
+    CFTimeInterval now = [sky.layer convertTime:CACurrentMediaTime() fromLayer:nil], last = 1.1;
+    CATransform3D deep = CATransform3DIdentity; deep.m34 = -1 / 420.;
+    sky.layer.sublayerTransform = deep;
+    CGFloat large = MIN(210,screen.width * .46);
+    CALayer *first = flyingOne(sky,picture,star,large,0);
+    CGPoint centre = CGPointMake(screen.width / 2,MIN(from.y,screen.height * .52));
+    CAKeyframeAnimation *way = [CAKeyframeAnimation animationWithKeyPath:@"position"], *size = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"], *see = [CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+    way.values = @[[NSValue valueWithCGPoint:from],[NSValue valueWithCGPoint:centre],[NSValue valueWithCGPoint:centre]]; way.keyTimes = @[@0,@.30,@1];
+    size.values = @[@.15,@1.12,@.94,@1.04,@1.5]; size.keyTimes = @[@0,@.30,@.45,@.62,@1];
+    see.values = @[@0,@1,@1,@0]; see.keyTimes = @[@0,@.10,@.66,@1];
+    CAAnimationGroup *pop = [CAAnimationGroup animation];
+    pop.animations = @[way,size,see]; pop.duration = 1.05; pop.beginTime = now;
+    [first addAnimation:pop forKey:@"fly"];
+    int count = calm ? 0 : 40;
+    for (int i = 0; i < count; i++) {
+        CGFloat side = i % 6 == 0 ? between(70,104) : between(24,60);
+        CALayer *one = flyingOne(sky,picture,star,side,i);
+        // Thrown evenly round the middle, each a little off its line, and most of them past half the screen.
+        double angle = i * 2.39996 + between(-.25,.25), reach = between(.30,1.0);
+        CGPoint thrown = CGPointMake(centre.x + cos(angle) * reach * screen.width * .62,centre.y + sin(angle) * reach * screen.height * .46);
+        CGFloat sway = between(16,46) * (i % 2 ? 1 : -1), rise = between(90,300);
+        UIBezierPath *path = [UIBezierPath bezierPath];
+        [path moveToPoint:centre];
+        [path addQuadCurveToPoint:thrown controlPoint:CGPointMake((centre.x + thrown.x) / 2 + sway,(centre.y + thrown.y) / 2 - 40)];
+        CGPoint gone = CGPointMake(thrown.x - sway * .5,thrown.y - rise);
+        [path addCurveToPoint:gone controlPoint1:CGPointMake(thrown.x + sway,thrown.y - rise * .35) controlPoint2:CGPointMake(thrown.x - sway,thrown.y - rise * .7)];
+        CAKeyframeAnimation *go = [CAKeyframeAnimation animationWithKeyPath:@"position"];
+        go.path = path.CGPath; go.keyTimes = @[@0,@.24,@1];
+        go.timingFunctions = @[[CAMediaTimingFunction functionWithControlPoints:.10:.80:.30:1],[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear]];
+        CAKeyframeAnimation *grow = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"], *spin = [CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.z"], *flip = [CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.y"], *show = [CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+        grow.values = @[@.2,@1.15,@1,@.85]; grow.keyTimes = @[@0,@.20,@.36,@1];
+        double lean = between(.25,.9) * (i % 2 ? 1 : -1), over = between(.6,1.1) * (i % 3 ? 1 : -1);
+        spin.values = @[@0,@(lean),@(-lean * .5),@(lean * .4)];
+        flip.values = @[@0,@(over),@(-over),@(over * .6),@0];
+        show.values = @[@0,@1,@1,@0]; show.keyTimes = @[@0,@.06,@.70,@1];
+        CAAnimationGroup *all = [CAAnimationGroup animation];
+        all.animations = @[go,grow,spin,flip,show];
+        all.duration = between(2.2,3.6);
+        double wait = .30 + between(0,.22) + (i % 4 == 3 ? .35 : 0);
+        all.beginTime = now + wait;
+        [one addAnimation:all forKey:@"fly"];
+        last = MAX(last,wait + all.duration);
+    }
+    static UIImpactFeedbackGenerator *tap;
+    if (!tap) tap = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
+    [tap impactOccurred];
+    clearAfter(sky,last);
+}
+// A heart given from the tray over a post.
+void FBPFacesPicked(NSInteger key, NSString *ident) {
+    BOOL love = key == 2 || [ident isEqual:@"1678524932434102"];
+    if (!love || !FBPEnabled(FBPFacesSuper) || !NSThread.isMainThread) return;
+    static CFTimeInterval before;
+    if (CACurrentMediaTime() - before < .6) return;                    // both kinds of notice may come for one tap
+    before = CACurrentMediaTime();
+    // The tray may have a window of its own, which goes with it. The crowd flies in the app's.
+    UIWindow *window = nil;
+    for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) if ([scene isKindOfClass:UIWindowScene.class] && scene.activationState == UISceneActivationStateForegroundActive)
+        for (UIWindow *w in scene.windows) if (!w.hidden && w.alpha > .5 && w.windowLevel == UIWindowLevelNormal && w.rootViewController && (!window || w.isKeyWindow)) window = w;
+    if (!window) window = trayWindow;
+    if (!window) return;
+    CGPoint from = CGRectContainsPoint(window.bounds,trayHeart) ? trayHeart : CGPointMake(CGRectGetMidX(window.bounds),window.bounds.size.height * .6);
+    superHeart(window,from,storyArt(@"love") ?: @"plain_love");
+}
+void FBPStoryTapped(UIView *view) {
+    UIWindow *window = view.window;
+    // Seen again on somebody's story, the answers are many small views, each with a flight of its own.
+    BOOL many = NO;
+    for (UIView *up = view.superview; up; up = up.superview) if ([NSStringFromClass(up.class) hasSuffix:@"ReactionsAnimationView"]) { many = YES; break; }
+    NSString *name = window && flying < 8 ? storyArtOf(view) : nil;
+    if (!name) return;
+    CGPoint from = [view convertPoint:CGPointMake(CGRectGetMidX(view.bounds),CGRectGetMidY(view.bounds)) toView:window];
+    if (!many && [name hasSuffix:@"_love"] && FBPEnabled(FBPFacesSuper)) { superHeart(window,from,name); return; }
+    BOOL calm = UIAccessibilityIsReduceMotionEnabled();
+    int count = calm ? 1 : many ? 2 : 14;
+    CGSize screen = window.bounds.size;
+    UIView *sky = skyOver(window);
+    UIImage *picture = flyer(name), *star = glittering([name componentsSeparatedByString:@"_"].firstObject) ? starPicture() : nil;
     CFTimeInterval now = [sky.layer convertTime:CACurrentMediaTime() fromLayer:nil], last = 0;
     for (int i = 0; i < count; i++) {
         CGFloat side = i % 5 == 0 ? between(66,88) : between(28,58);
-        CALayer *one = [CALayer layer];
-        one.contents = picture; one.contentsGravity = kCAGravityResizeAspect; one.minificationFilter = kCAFilterTrilinear;
-        one.bounds = CGRectMake(0,0,side,side); one.opacity = 0;
+        CALayer *one = flyingOne(sky,picture,star,side,i);
         CGFloat x = many ? from.x + between(-40,40) : between(.10,.90) * screen.width, top = many ? from.y - between(120,260) : between(.04,.30) * screen.height;
         CGFloat sway = between(14,38) * (i % 2 ? 1 : -1);
         UIBezierPath *way = [UIBezierPath bezierPath];
@@ -461,14 +678,12 @@ void FBPStoryTapped(UIView *view) {
         all.animations = calm ? @[path,see] : @[path,size,turn,see];
         all.duration = between(1.9,2.9);
         double wait = i == 0 ? 0 : between(0,.85);
-        all.beginTime = now + wait; all.fillMode = kCAFillModeBackwards;
+        all.beginTime = now + wait;
         all.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
-        [sky.layer addSublayer:one];
         [one addAnimation:all forKey:@"fly"];
         last = MAX(last,wait + all.duration);
     }
-    flying++;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)((last + .1) * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ flying--; [sky removeFromSuperview]; });
+    clearAfter(sky,last);
 }
 
 #pragma mark - Under a post
@@ -913,6 +1128,58 @@ static void look(UITableViewController *page, NSString *title) {
 }
 @end
 
+static UIImage *stonePicture(NSString *set) {                         // nil: Facebook's own heart, drawn as a plain one
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(56,56)] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+        if (set) { drawFace(set,@"love",CGRectMake(0,0,56,56)); return; }
+        UIImage *plain = [[UIImage systemImageNamed:@"heart.fill"] imageWithTintColor:UIColor.systemPinkColor];
+        [plain drawInRect:CGRectMake(8,10,40,36)];
+    }];
+}
+@interface FBPStonesController : UITableViewController
+@end
+@implementation FBPStonesController
+- (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
+- (void)viewDidLoad { [super viewDidLoad]; look(self,FBPL(@"faces.gem")); self.tableView.rowHeight = 76; }
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; FBPStyleSettingsTable(self.tableView); }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)table { return 2; }
+- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return section ? kStones + 1 : 1; }
+- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section { return FBPL(section ? @"faces.gem.note" : @"faces.super.note"); }
+- (void)great:(UISwitch *)on {
+    [FBPPrefs.shared setBool:on.on forKey:FBPFacesSuper]; [FBPPrefs.shared commit];
+    if (on.on) superHeart(self.view.window,[on convertPoint:CGPointMake(25,15) toView:self.view.window],storyArt(@"love") ?: @"plain_love");
+}
+- (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
+    FBPFacesCell *cell = [table dequeueReusableCellWithIdentifier:@"set" forIndexPath:path];
+    cell.accessoryView = nil;
+    if (!path.section) {
+        cell.name.text = FBPL(@"faces.super");
+        cell.strip.image = stonePicture(stone());
+        cell.accessoryType = UITableViewCellAccessoryNone;
+        UISwitch *on = [UISwitch new];
+        on.onTintColor = FBPTintColor(); on.on = FBPEnabled(FBPFacesSuper); on.accessibilityLabel = cell.name.text;
+        [on addTarget:self action:@selector(great:) forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = on;
+        return cell;
+    }
+    NSString *set = path.row ? [NSString stringWithFormat:@"gem%ld",(long)path.row] : nil;
+    cell.name.text = FBPL(set ? [@"faces." stringByAppendingString:set] : @"faces.gem.off");
+    cell.strip.image = stonePicture(set);
+    cell.accessoryType = set == stone() || [set isEqual:stone()] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+    return cell;
+}
+- (void)tableView:(UITableView *)table willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)path { FBPStyleSettingsRow(cell); }
+- (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
+    [table deselectRowAtIndexPath:path animated:YES];
+    if (!path.section) {                                               // a look at it
+        if (FBPEnabled(FBPFacesSuper)) superHeart(table.window,[table convertPoint:CGPointMake(60,76) toView:table.window],storyArt(@"love") ?: @"plain_love");
+        return;
+    }
+    [FBPPrefs.shared setString:path.row ? [NSString stringWithFormat:@"%ld",(long)path.row] : @"off" forKey:FBPFacesGem];
+    [FBPPrefs.shared commit];
+    [table reloadData];
+}
+@end
+
 @implementation FBPFacesController {
     NSMutableDictionary<NSString *,UIImage *> *_strips;
 }
@@ -941,14 +1208,10 @@ static void look(UITableViewController *page, NSString *title) {
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
     FBPFacesCell *cell = [table dequeueReusableCellWithIdentifier:@"set" forIndexPath:path];
     NSString *set = [self setAt:path];
-    cell.accessoryView = nil;
     if ([set isEqual:@"gem"]) {
-        cell.name.text = FBPL(@"faces.gem"); cell.name.numberOfLines = 2;
-        cell.strip.image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(56,56)] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) { drawFace(@"gem",@"love",CGRectMake(0,0,56,56)); }];
-        UISwitch *on = [UISwitch new];
-        on.onTintColor = FBPTintColor(); on.on = FBPEnabled(FBPFacesGem); on.accessibilityLabel = cell.name.text;
-        [on addTarget:self action:@selector(gem:) forControlEvents:UIControlEventValueChanged];
-        cell.accessoryType = UITableViewCellAccessoryNone; cell.accessoryView = on;
+        cell.name.text = FBPL(@"faces.gem");
+        cell.strip.image = stonePicture(stone());
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         return cell;
     }
     BOOL off = [set isEqual:@"off"], own = [set isEqual:@"own"], now = [chosen() ?: @"off" isEqual:set];
@@ -978,14 +1241,12 @@ static void look(UITableViewController *page, NSString *title) {
     cell.accessoryType = now ? UITableViewCellAccessoryCheckmark : own ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
     return cell;
 }
-- (void)gem:(UISwitch *)on { [FBPPrefs.shared setBool:on.on forKey:FBPFacesGem]; [FBPPrefs.shared commit]; }
 - (void)tableView:(UITableView *)table willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)path { FBPStyleSettingsRow(cell); }
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
     [table deselectRowAtIndexPath:path animated:YES];
     NSString *set = [self setAt:path];
     if ([set isEqual:@"gem"]) {
-        UISwitch *on = (UISwitch *)[table cellForRowAtIndexPath:path].accessoryView;
-        if ([on isKindOfClass:UISwitch.class]) { [on setOn:!on.on animated:YES]; [self gem:on]; }
+        [self.navigationController pushViewController:[FBPStonesController new] animated:YES];
         return;
     }
     BOOL own = [set isEqual:@"own"], any = NO;
