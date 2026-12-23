@@ -377,6 +377,29 @@ static UIImageView *signIn(UIView *v, int depth) {
     }
     return nil;
 }
+// One strong colour all over: the filled thumb. Not liked, it is grey; another face has several.
+static BOOL oneColour(UIImage *image, UIView *v) {
+    static char toneKey;
+    if (!image) return NO;
+    NSArray *seen = objc_getAssociatedObject(v,&toneKey);
+    if (seen && [seen[0] pointerValue] == (__bridge void *)image) return [seen[1] boolValue];
+    CGImageRef cg = [image.imageAsset imageWithTraitCollection:v.traitCollection].CGImage ?: image.CGImage;
+    enum { side = 20 };
+    unsigned char px[side * side * 4] = {0};
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(px,side,side,8,side * 4,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    if (c && cg) CGContextDrawImage(c,CGRectMake(0,0,side,side),cg);
+    CGContextRelease(c); CGColorSpaceRelease(space);
+    int count = 0, lo[3] = {255,255,255}, hi[3] = {0};
+    for (int i = 0; i < side * side; i++) if (px[4 * i + 3] > 240) {
+        count++;
+        for (int k = 0; k < 3; k++) { lo[k] = MIN(lo[k],px[4 * i + k]); hi[k] = MAX(hi[k],px[4 * i + k]); }
+    }
+    BOOL one = count > 40 && hi[0] - lo[0] < 34 && hi[1] - lo[1] < 34 && hi[2] - lo[2] < 34 &&
+        MAX(hi[0],MAX(hi[1],hi[2])) - MIN(lo[0],MIN(lo[1],lo[2])) > 90;
+    objc_setAssociatedObject(v,&toneKey,@[[NSValue valueWithPointer:(__bridge void *)image],@(one)],OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return one;
+}
 void FBPFacesLikeButton(UIView *control) {
     CGSize size = control.bounds.size;
     if (size.height < 24 || size.height > 60 || size.width < 28) return;
@@ -390,7 +413,7 @@ void FBPFacesLikeButton(UIView *control) {
     UIImage *put = objc_getAssociatedObject(sign,&putKey), *was = objc_getAssociatedObject(sign,&wasKey);
     BOOL ours = put && sign.image == put;
     UIImage *theirs = ours ? was : sign.image;
-    BOOL liked = theirs.renderingMode == UIImageRenderingModeAlwaysTemplate && FBPAccentPainted(sign.tintColor,sign);
+    BOOL liked = theirs.renderingMode == UIImageRenderingModeAlwaysTemplate ? FBPAccentPainted(sign.tintColor,sign) : oneColour(theirs,sign);
     UIImage *face = liked ? smallFace(@"like",round(sign.bounds.size.width)) : nil;
     if (face && sign.image != face) {
         objc_setAssociatedObject(sign,&wasKey,theirs,OBJC_ASSOCIATION_RETAIN_NONATOMIC);

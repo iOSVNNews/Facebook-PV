@@ -444,7 +444,8 @@
 "wall.glass" = "Liquid Glass";
 "wall.cards" = "Post cards";
 "wall.note" = "Stored on this device. Video is silent and pauses in Low Power Mode or Reduce Motion. Reduce Transparency hides the background.";
-"wall.glass.note" = "Glass styles action buttons and mod settings. Menu rows, comments and avatars keep their original surfaces. Post cards improve contrast over wallpaper.";
+"wall.ls" = "Liquid LS";
+"wall.glass.note" = "Liquid LS gives every piece of glass the look of LSNguyen's ZaloLiquidGlass: clearer, rounder, with a small spring under the finger. Glass styles action buttons and mod settings. Menu rows, comments and avatars keep their original surfaces. Post cards improve contrast over wallpaper.";
 "wall.error" = "Unable to use this file";
 "wall.retry" = "Choose another photo or video. Your current wallpaper is unchanged.";
 "wall.readable" = "Readable video background";

@@ -93,6 +93,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPFacesSet            : @"1",
         FBPWallGlass           : @YES,
         FBPWallCards           : @YES,
+        FBPWallLS              : @NO,
         FBPWallDim             : @0.35,
         FBPWallContrast        : @YES,
         FBPWallEnabled         : @NO,

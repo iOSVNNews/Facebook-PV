@@ -588,6 +588,14 @@ static void FBPWatchTitle(void) {
 }
 %end
 
+// For the log: which button was pressed and what it called. Names from the code only.
+%hook UIControl
+- (void)sendAction:(SEL)action to:(id)target forEvent:(UIEvent *)event {
+    if (event.type == UIEventTypeTouches) FBPScreensPressed((UIControl *)self,action,target);
+    %orig;
+}
+%end
+
 %hook UIRefreshControl
 - (void)layoutSubviews {
     %orig;

@@ -31,7 +31,7 @@
     CGRect face = UIEdgeInsetsInsetRect(self.bounds,_margin);
     if (face.size.width < 1 || face.size.height < 1) return;
     _glass.frame = face;
-    _glass.layer.cornerRadius = MIN(_radius,MIN(face.size.width,face.size.height)/2);
+    _glass.layer.cornerRadius = MIN(FBPLSRadius(_radius,face.size.height),MIN(face.size.width,face.size.height)/2);
 }
 @end
 
@@ -130,6 +130,12 @@ static BOOL ownsContent(UIButton *b, UIButtonConfiguration *config) {
         if (title.length > 32 || [title rangeOfCharacterFromSet:NSCharacterSet.newlineCharacterSet].location != NSNotFound ||
             [title rangeOfString:@"://"].location != NSNotFound ||
             [NSCharacterSet.decimalDigitCharacterSet characterIsMember:[title characterAtIndex:0]]) return NO;
+        // Drawn by a configuration a title gets other margins: "Xong" broke into two lines.
+        if (!config) {
+            UIEdgeInsets edge = b.contentEdgeInsets;
+            CGFloat needs = ceil([title sizeWithAttributes:@{NSFontAttributeName: b.titleLabel.font ?: [UIFont systemFontOfSize:15]}].width) + (b.currentImage ? b.currentImage.size.width : 0);
+            if (needs + edge.left + edge.right > size.width + .5) return NO;
+        }
     } else if (!image || size.width > 68 || size.width > size.height * 1.65) return NO;
     if (image && !image.isSymbolImage && (MAX(image.size.width,image.size.height) > 32 ||
         (image.renderingMode != UIImageRenderingModeAlwaysTemplate &&
@@ -155,7 +161,7 @@ static FBPHost hostOf(UIResponder *r) {
                              @"PhotoViewController",@"PhotoViewer",@"Lightbox",@"Timestamp",@"TimeStamp",@"CommentBody",
                              @"CommentText",@"CommentBubble",@"LinkPreview",@"StoryTray",@"TabBar",@"Facepile",
                              @"InlineComposer",@"ProfilePicture",@"Thumbnail",@"Payment",@"Login",@"Checkpoint",
-                             @"Camera",@"CallView",@"WebView"])
+                             @"Camera",@"CallView",@"WebView",@"Inspiration"])
         if ([n containsString:part]) host |= FBPHostDeny;
     for (Class c in @[UIVisualEffectView.class,UIAlertController.class,UITextField.class,UISearchBar.class,UISegmentedControl.class])
         if ([r isKindOfClass:c]) host |= FBPHostDeny;
@@ -208,6 +214,45 @@ static BOOL eligible(UIButton *b) {
     return facebook;
 }
 
+// For the log.
+NSString *FBPButtonWhy(UIButton *b) {
+    if (styleFor(b)) return @"kính của nút";
+    if (FBPHasPane(b) || [objc_getAssociatedObject(b,&discKey) isKindOfClass:FBPGlassFace.class]) return @"có kính riêng";
+    if (!ownsContent(b,b.configuration)) return @"không hợp cỡ, chữ hoặc hình";
+    if (b.configuration.background.visualEffect) return @"đã có hiệu ứng của app";
+    if (hasBacking(b)) return @"có tấm nền phía sau";
+    for (UIResponder *r = b; r; r = r.nextResponder)
+        if (hostOf(r) & FBPHostDeny) return [@"bị loại vì " stringByAppendingString:NSStringFromClass(r.class)];
+    return eligible(b) ? @"đủ điều kiện, chưa tới lượt" : @"không thuộc màn hình Facebook";
+}
+
+#pragma mark - The spring of Liquid LS
+
+@interface FBPSpring : NSObject
+@end
+@implementation FBPSpring
+static char springKey;
++ (void)down:(UIControl *)c {
+    if (!FBPLiquidLS() || !FBPSurfaceGlass() || c.bounds.size.height > 64 || c.bounds.size.width > 220 || !CGAffineTransformIsIdentity(c.transform) || UIAccessibilityIsReduceMotionEnabled()) return;
+    objc_setAssociatedObject(c,&springKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [UIView animateWithDuration:.15 delay:0 usingSpringWithDamping:.6 initialSpringVelocity:.9
+        options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ c.transform = CGAffineTransformMakeScale(1.08,1.08); } completion:nil];
+}
++ (void)up:(UIControl *)c {
+    if (!objc_getAssociatedObject(c,&springKey)) return;
+    objc_setAssociatedObject(c,&springKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [UIView animateWithDuration:.34 delay:0 usingSpringWithDamping:.52 initialSpringVelocity:.7
+        options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ c.transform = CGAffineTransformIdentity; } completion:nil];
+}
+@end
+static void bounce(UIControl *c) {
+    static char asked;
+    if (objc_getAssociatedObject(c,&asked)) return;
+    objc_setAssociatedObject(c,&asked,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [c addTarget:FBPSpring.class action:@selector(down:) forControlEvents:UIControlEventTouchDown | UIControlEventTouchDragEnter];
+    [c addTarget:FBPSpring.class action:@selector(up:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel | UIControlEventTouchDragExit];
+}
+
 static UIButtonConfiguration *material(UIButton *b, UIButtonConfiguration *source) {
     // A button's hit rect is usually larger than its visible face. Leave
     // spacing inside that rect, without shrinking or moving the control.
@@ -243,6 +288,14 @@ static UIButtonConfiguration *material(UIButton *b, UIButtonConfiguration *sourc
         // Leave title and image unset so setTitle:/setImage: still resolve
         // independently for normal, selected, disabled and highlighted.
         if (b.currentTitleColor) c.baseForegroundColor = b.currentTitleColor;
+        // Its own lettering, on one line.
+        UIFont *font = b.titleLabel.font;
+        c.titleLineBreakMode = NSLineBreakByTruncatingTail;
+        if (font && !b.currentAttributedTitle) c.titleTextAttributesTransformer = ^NSDictionary *(NSDictionary *given) {
+            NSMutableDictionary *with = [given mutableCopy] ?: [NSMutableDictionary dictionary];
+            with[NSFontAttributeName] = font;
+            return with;
+        };
     }
     return c;
 }
@@ -279,6 +332,7 @@ void FBPRoundButton(UIButton *button) {
         objc_setAssociatedObject(button,&discKey,disc,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     disc.hidden = NO;
+    bounce(button);
     if (disc.superview != button) [button insertSubview:disc atIndex:0];
     disc.layer.zPosition = -1;
     disc.frame = button.bounds;
@@ -326,6 +380,7 @@ void FBPButtonLayout(UIButton *button) {
     objc_setAssociatedObject(button,&buttonKey,state,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(button.layer,&buttonKey,state,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [styledButtons addObject:button];
+    bounce(button);
     UIControlState states[] = { UIControlStateNormal, UIControlStateHighlighted, UIControlStateSelected,
         UIControlStateDisabled, UIControlStateFocused, UIControlStateSelected|UIControlStateHighlighted,
         UIControlStateSelected|UIControlStateDisabled };

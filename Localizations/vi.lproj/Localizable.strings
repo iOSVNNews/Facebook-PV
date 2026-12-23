@@ -410,7 +410,8 @@
 "wall.glass" = "Liquid Glass";
 "wall.cards" = "Thẻ bài viết";
 "wall.note" = "Nền chỉ lưu trên máy. Video không phát tiếng và hiện ảnh tĩnh khi bật Tiết kiệm pin hoặc Giảm chuyển động. Giảm độ trong suốt sẽ ẩn nền.";
-"wall.glass.note" = "Kính áp dụng cho các nút thao tác và Cài đặt mod. Các hàng menu, nội dung bình luận và ảnh đại diện giữ nền gốc. Thẻ bài viết giúp chữ dễ đọc trên hình nền.";
+"wall.ls" = "Liquid LS";
+"wall.glass.note" = "Liquid LS đổi mọi tấm kính sang kiểu ZaloLiquidGlass của LSNguyen: trong hơn, viên bo tròn, nút nảy khi chạm. Tắt thì về kính của Facebook VN. Kính áp dụng cho các nút thao tác và Cài đặt mod. Các hàng menu, nội dung bình luận và ảnh đại diện giữ nền gốc. Thẻ bài viết giúp chữ dễ đọc trên hình nền.";
 "wall.error" = "Không dùng được tệp này";
 "wall.retry" = "Hãy chọn ảnh hoặc video khác. Nền hiện tại vẫn được giữ.";
 "wall.readable" = "Dễ đọc trên nền động";

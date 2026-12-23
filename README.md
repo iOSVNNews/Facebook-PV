@@ -19,14 +19,16 @@ Tải gói ở mục [Releases](../../releases):
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
-## Mới nhất: 1.2.31
+## Mới nhất: 1.2.32
 
-- **Nút nổi trên bảng tin** ("Xem bài viết mới") có nền tối phía sau, đọc được cả khi nằm trên ảnh trắng.
-- **Bộ biểu tượng cảm xúc hiện cả dưới bài viết:** ở hàng "Bạn và 9 người khác" và ở nút Thích đã bấm, không chỉ trong khay. Chỉ hiện trên máy bạn.
-- **Kính không còn đè lên chữ:** ô "Cài đặt", "30 ngày" trong Bảng điều khiển từng bị bẻ cong chữ.
-- **Vuốt quay lại:** thanh trên có hình nền riêng, không còn lộ trang phía dưới.
-- **Trang cá nhân:** kính cho "Bảng điều khiển", "Tạo", nút bút và bong bóng "điểm nhấn trong ngày".
-- **Tiêu đề dài** thu nhỏ cho vừa thanh trên, không bị cắt.
+- **Kính cho nút, đúng gốc lỗi:** nền nút của Facebook có hai bản sáng và tối, mod từng đọc nhầm bản sáng nên bỏ qua. Giờ "Bảng điều khiển", "Tạo", nút bút, "Ẩn bớt", "Xem thêm" đều có kính.
+- **Menu:** mọi hàng có đúng một lớp kính, có ngay khi hàng hiện ra; hết ô vuông xám ở "Lối tắt của bạn".
+- **Nút Thích đã bấm** hiện hình theo bộ biểu tượng.
+- **Vuốt quay lại:** hình nền của trang phủ tới sát mép trên, thanh trên không còn lộ trang phía dưới.
+- **Bong bóng trạng thái** ở trang cá nhân đậm hơn, dễ đọc.
+- **Màn đăng tin:** kính cho các nút Nhãn dán, Văn bản, Nhạc, Bộ lọc, Nhắc đến, Nhãn AI, "Công khai", "Bật", "Chia sẻ" và thanh công cụ gõ chữ (Classic, Deco, Bubble). Nút "Xong" không còn bị gãy chữ. Những gì nằm trên ảnh của tin giữ nguyên.
+- **Công tắc "Liquid LS"** trong Hình nền & Liquid Glass: bật lên thì mọi tấm kính chuyển sang kiểu ZaloLiquidGlass của LSNguyen: trong hơn, viên bo tròn, nút nảy nhẹ khi chạm. Tắt thì về kính của Facebook VN.
+- **Nhật ký ghi mọi nút** của từng màn hình: tên lớp, chỗ, cỡ, màu, lệnh, có kính hay chưa và vì sao. Không có chữ hay tên người.
 
 Các bản trước: xem [CHANGELOG.md](CHANGELOG.md).
 

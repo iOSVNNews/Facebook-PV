@@ -67,6 +67,10 @@ void FBPPlateButton(UIView *control);
 BOOL FBPFloatsFree(UIView *v);                         // hangs over a list that scrolls beneath it
 BOOL FBPAccentPainted(UIColor *color, UIView *v);      // Facebook's blue, or the colour put in its place
 UIColor *FBPLineFill(UIView *line, UIColor *requested);
+NSString *FBPPlateWhy(UIView *control);        // for the log: what a button is made of
+NSString *FBPButtonWhy(UIButton *button);      // for the log: why it is, or is not, glass
+BOOL FBPLiquidLS(void);
+CGFloat FBPLSRadius(CGFloat radius, CGFloat height);
 NSString *FBPSurfaceWhy(UIView *view);       // for the log
 UIVisualEffect *FBPGlassMaterial(void);
 #ifdef __cplusplus
@@ -79,3 +83,4 @@ UIVisualEffect *FBPGlassMaterial(void);
 #define FBPWallEnabled @"chrome.wall.enabled"
 #define FBPWallGlass @"chrome.wall.glass"
 #define FBPWallCards @"chrome.wall.cards"
+#define FBPWallLS @"chrome.wall.ls"             // glass in the look of LSNguyen's ZaloLiquidGlass

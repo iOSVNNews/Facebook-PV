@@ -80,7 +80,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 3; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 2 ? 4 : section ? 3 : 4;
+    return 4;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     return FBPL(section == 2 ? @"ink.note" : section ? @"wall.glass.note" : @"wall.note");
@@ -220,8 +220,8 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
     if (path.section == 2) return [self lookCell:path.row];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
     NSInteger i = path.section ? path.row + 4 : path.row;
-    NSArray *labels = @[@"wall.choose",@"wall.enable",@"wall.dim",@"wall.delete",@"wall.glass",@"wall.cards",@"wall.readable"];
-    NSArray *symbols = @[@"photo.on.rectangle.angled",@"photo",@"circle.lefthalf.filled",@"trash",@"square.stack.3d.up",@"rectangle.stack",@"textformat.size"];
+    NSArray *labels = @[@"wall.choose",@"wall.enable",@"wall.dim",@"wall.delete",@"wall.glass",@"wall.ls",@"wall.cards",@"wall.readable"];
+    NSArray *symbols = @[@"photo.on.rectangle.angled",@"photo",@"circle.lefthalf.filled",@"trash",@"square.stack.3d.up",@"sparkles",@"rectangle.stack",@"textformat.size"];
     UIListContentConfiguration *content = cell.defaultContentConfiguration;
     content.text = FBPL(labels[i]);
     content.image = [UIImage systemImageNamed:symbols[i]];
@@ -249,7 +249,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
         UISwitch *toggle = [UISwitch new];
         toggle.onTintColor = self.tableView.tintColor;
         toggle.accessibilityLabel = content.text;
-        toggle.accessibilityIdentifier = i == 1 ? FBPWallEnabled : (i == 4 ? FBPWallGlass : (i == 5 ? FBPWallCards : FBPWallContrast));
+        toggle.accessibilityIdentifier = i == 1 ? FBPWallEnabled : @[FBPWallGlass,FBPWallLS,FBPWallCards,FBPWallContrast][i - 4];
         toggle.on = FBPEnabled(toggle.accessibilityIdentifier);
         [toggle addTarget:self action:@selector(toggle:) forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = toggle;
@@ -266,6 +266,11 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
 
 - (void)toggle:(UISwitch *)sender {
     [FBPPrefs.shared setBool:sender.on forKey:sender.accessibilityIdentifier];
+    // Its look needs glass to be on at all.
+    if (sender.on && [sender.accessibilityIdentifier isEqualToString:FBPWallLS] && !FBPEnabled(FBPWallGlass)) {
+        [FBPPrefs.shared setBool:YES forKey:FBPWallGlass];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.3 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ [self.tableView reloadData]; });
+    }
     [FBPPrefs.shared commit];
     FBPStyleSettingsTable(self.tableView);
     [self updatePreview];

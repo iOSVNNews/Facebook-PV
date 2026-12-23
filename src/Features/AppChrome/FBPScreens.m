@@ -5,6 +5,7 @@
 #import "FBPPrefs.h"
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
+#import <objc/message.h>
 
 #ifndef FBP_VERSION
 #define FBP_VERSION @"0.0.0"
@@ -20,13 +21,14 @@ static NSMutableString *text;
 
 // Writing a screen down is felt for a moment, so each is done once for a version of the mod,
 // and again only after a log was sent.
+static NSString *buttonText(void);
 static NSURL *whole(void) {
     NSURL *caches = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
     return [caches URLByAppendingPathComponent:@"facebook-pv-screens.txt"];
 }
 static NSString *heading(void) { return [NSString stringWithFormat:@"Facebook VN %@\n",FBP_VERSION]; }
 NSString *FBPScreensText(void) {
-    NSString *all = [NSString stringWithFormat:@"%@\n\n=== Cấu trúc màn hình: tên khung, cỡ, màu. Không có chữ hay ảnh ===\n%@",FBPLagText(),text ?: @""];
+    NSString *all = [NSString stringWithFormat:@"%@%@\n\n=== Cấu trúc màn hình: tên khung, cỡ, màu. Không có chữ hay ảnh ===\n%@",FBPLagText(),buttonText(),text ?: @""];
     text = [heading() mutableCopy];
     [taken removeAllObjects];
     [NSFileManager.defaultManager removeItemAtURL:whole() error:nil];
@@ -148,6 +150,145 @@ static void walkView(UIView *v, UIWindow *w, int depth, int level, Walk *walk, N
     for (UIView *sub in v.subviews) walkView(sub,w,depth,level + 1,walk,out,left);
 }
 
+#pragma mark - Every button
+
+// One line for each button of a screen: class, place, size, the colour behind it, its picture's
+// name in Facebook's own files, what it calls, whether glass lies under it and why not. Never a
+// title, a name or a number of somebody.
+static NSMutableDictionary<NSString *,NSString *> *buttonLists;
+static NSMutableDictionary<NSString *,NSNumber *> *buttonTakes;
+static NSMutableArray<NSString *> *presses;
+static CFTimeInterval lastButtons;
+static NSURL *buttonFile(void) {
+    return [[NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"facebook-vn-buttons.plist"];
+}
+static NSString *codeName(NSString *name) {
+    static NSCharacterSet *odd; static NSRegularExpression *number; static dispatch_once_t once;
+    dispatch_once(&once,^{
+        odd = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-:$"].invertedSet;
+        number = [NSRegularExpression regularExpressionWithPattern:@"[0-9]{5,}" options:0 error:nil];
+    });
+    if (![name isKindOfClass:NSString.class] || !name.length || name.length > 64 || [name rangeOfCharacterFromSet:odd].location != NSNotFound) return nil;
+    return [number firstMatchInString:name options:0 range:NSMakeRange(0,name.length)] ? nil : name;
+}
+static NSString *pictureOf(UIView *v, int depth) {
+    UIImage *image = [v isKindOfClass:UIImageView.class] ? ((UIImageView *)v).image : [v isKindOfClass:UIButton.class] ? ((UIButton *)v).currentImage : nil;
+    if (image && image.capInsets.left < 1) {
+        id asset = image.imageAsset;
+        SEL ask = NSSelectorFromString(@"assetName");
+        return ([asset respondsToSelector:ask] ? codeName(((id (*)(id,SEL))objc_msgSend)(asset,ask)) : nil) ?: [NSString stringWithFormat:@"có(%.0fx%.0f)",image.size.width,image.size.height];
+    }
+    if (depth > 0) for (UIView *sub in v.subviews) { NSString *name = sub.hidden ? nil : pictureOf(sub,depth - 1); if (name) return name; }
+    return nil;
+}
+static BOOL glassy(UIView *v) { return !v.hidden && v.alpha > .02 && [v isKindOfClass:UIVisualEffectView.class] && ((UIVisualEffectView *)v).effect; }
+static BOOL glassIn(UIView *v, int depth) {
+    if (FBPHasPane(v)) return YES;
+    for (UIView *sub in v.subviews) if (!sub.hidden && (glassy(sub) || (depth > 0 && glassIn(sub,depth - 1)))) return YES;
+    return NO;
+}
+static NSString *glassBehind(UIView *v) {
+    CGRect me = [v convertRect:v.bounds toView:nil];
+    CGPoint middle = CGPointMake(CGRectGetMidX(me),CGRectGetMidY(me));
+    UIView *up = v;
+    for (int i = 0; up.superview && i < 12; i++, up = up.superview) {
+        if (glassy(up.superview)) return @"nằm trong khung kính";
+        for (UIView *sub in up.superview.subviews) {
+            if (sub == up) break;
+            if (glassy(sub) && CGRectContainsPoint([sub convertRect:sub.bounds toView:nil],middle)) return sub.bounds.size.height > me.size.height * 2.4 ? @"thẻ kính phía sau" : @"phía sau";
+        }
+    }
+    return nil;
+}
+static NSString *callOf(UIControl *c) {
+    for (id target in c.allTargets) {
+        if (target == NSNull.null || [NSStringFromClass([target class]) hasPrefix:@"FBPSpring"]) continue;
+        for (NSNumber *event in @[@(UIControlEventTouchUpInside),@(UIControlEventTouchDown),@(UIControlEventValueChanged),@(UIControlEventPrimaryActionTriggered)])
+            for (NSString *action in [c actionsForTarget:target forControlEvent:event.unsignedIntegerValue])
+                if (codeName(action)) return [NSString stringWithFormat:@"%@.%@",shortName(target),action];
+    }
+    return nil;
+}
+static void listButtons(UIView *v, UIWindow *w, int depth, int *left, int *count, int *bare, Shot shot, NSMutableString *out) {
+    if (depth > 120 || --*left < 0 || *count >= 170 || v.hidden || v.alpha < .02 || [v isKindOfClass:UIVisualEffectView.class] || [v isKindOfClass:FBPWallpaper.class]) return;
+    BOOL control = [v isKindOfClass:UIControl.class], tap = NO;
+    if (!control && v.userInteractionEnabled && v.gestureRecognizers.count && v.bounds.size.height <= 90)
+        for (UIGestureRecognizer *g in v.gestureRecognizers) if (g.enabled && ![g isKindOfClass:UIPanGestureRecognizer.class] && ![g isKindOfClass:UIPinchGestureRecognizer.class]) tap = YES;
+    CGRect r = [v convertRect:v.bounds toView:w];
+    if ((control || tap) && r.size.width >= 14 && r.size.height >= 14 && CGRectIntersectsRect(r,w.bounds)) {
+        NSString *behind = glassIn(v,5) ? @"trong nút" : glassBehind(v), *picture = pictureOf(v,5), *call = control ? callOf((UIControl *)v) : nil, *mark = codeName(v.accessibilityIdentifier);
+        NSString *why = @"";
+        if (!behind) {
+            ++*bare;
+            why = [NSString stringWithFormat:@" %@%@",[v isKindOfClass:UIButton.class] ? FBPButtonWhy((UIButton *)v) : FBPSurfaceWhy(v),r.size.height <= 90 ? FBPPlateWhy(v) : @""];
+        }
+        ++*count;
+        [out appendFormat:@"  %@ %@ %.0f,%.0f %.0fx%.0f nền=%@ px=%@%@%@%@ kính=%@%@ · trong %@\n",control ? @"nút" : @"chạm",shortName(v),r.origin.x,r.origin.y,r.size.width,r.size.height,
+            named(v.layer.backgroundColor) ?: @"-",seen(shot,r),mark ? [@" id=" stringByAppendingString:mark] : @"",picture ? [@" hình=" stringByAppendingString:picture] : @"",
+            call ? [@" gọi=" stringByAppendingString:call] : @"",behind ?: @"KHÔNG",why,shortName(v.superview)];
+    }
+    for (UIView *sub in v.subviews) listButtons(sub,w,depth + 1,left,count,bare,shot,out);
+}
+static void takeButtons(void) {
+    UIWindow *w = currentVC.viewIfLoaded.window;
+    if (!w || FBPViewerActive()) return;
+    FBPLagTurnEnded();
+    lastButtons = CACurrentMediaTime();
+    int left = 6000, count = 0, bare = 0;
+    Shot shot = {0};
+    if (buttonTakes[current].intValue < 2) shot = shoot(w);      // the picture is the dear part: once a screen
+    NSMutableString *out = [NSMutableString string];
+    listButtons(w,w,0,&left,&count,&bare,shot,out);
+    free(shot.px);
+    if (woke > 0) woke = CACurrentMediaTime();
+    if (!count) return;
+    NSDateFormatter *clock = [NSDateFormatter new];
+    clock.dateFormat = @"HH:mm:ss";
+    NSString *all = [NSString stringWithFormat:@"-- %@ · %@ · %d nút, %d chưa có kính · %.0f ms%@\n%@",current,[clock stringFromDate:NSDate.date],count,bare,(CACurrentMediaTime() - lastButtons) * 1000,FBPLiquidLS() ? @" · Liquid LS" : @"",out];
+    // The latest of each screen, and the one with the most in it: a menu or a panel that was open.
+    NSString *more = [current stringByAppendingString:@" (nhiều nút nhất)"];
+    if (buttonLists.count >= 120 && !buttonLists[current]) return;
+    if (buttonLists[more].length < all.length) { buttonLists[more] = all; [buttonLists removeObjectForKey:current]; }
+    else buttonLists[current] = all;
+    NSDictionary *keep = @{@"v": heading(), @"s": [buttonLists copy]};
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{ [keep writeToURL:buttonFile() error:nil]; });
+}
+// A few milliseconds each: when a screen is new, after a press, and now and then while it stands.
+static void buttonsWhenCalm(void) {
+    if (!buttonLists || !FBPEnabled(FBPKeyDeepLog)) return;
+    CFTimeInterval now = CACurrentMediaTime();
+    int times = buttonTakes[current].intValue;
+    if (times >= 6 || now - lastButtons < (times ? 4 : 1.5) || now - lastMove < .6) return;
+    buttonTakes[current] = @(times + 1);
+    takeButtons();
+}
+void FBPScreensPressed(UIControl *button, SEL action, id target) {
+    if (!buttonLists || !FBPEnabled(FBPKeyDeepLog)) return;
+    NSString *call = codeName(NSStringFromSelector(action));
+    if (!call || [shortName(target) hasPrefix:@"FBP"]) return;
+    static CFTimeInterval last; static __weak UIControl *latest;
+    CFTimeInterval now = CACurrentMediaTime();
+    if (latest == button && now - last < .25) return;
+    latest = button; last = now;
+    static NSDateFormatter *clock;
+    if (!clock) { clock = [NSDateFormatter new]; clock.dateFormat = @"HH:mm:ss"; }
+    CGRect r = [button convertRect:button.bounds toView:nil];
+    [presses addObject:[NSString stringWithFormat:@"  %@ %@ %.0f,%.0f %.0fx%.0f gọi=%@.%@ ở %@\n",[clock stringFromDate:NSDate.date],shortName(button),r.origin.x,r.origin.y,r.size.width,r.size.height,shortName(target),call,current]];
+    if (presses.count > 80) [presses removeObjectAtIndex:0];
+    // What opened may have buttons of its own.
+    int times = buttonTakes[current].intValue;
+    if (times >= 6) buttonTakes[current] = @5;
+}
+static NSString *buttonText(void) {
+    if (!buttonLists.count && !presses.count) return @"";
+    NSMutableString *out = [NSMutableString stringWithString:@"\n\n=== Các nút của từng màn hình: tên lớp, chỗ, cỡ, màu, lệnh. Không có chữ hay tên người ===\n"];
+    for (NSString *key in [buttonLists.allKeys sortedArrayUsingSelector:@selector(compare:)]) [out appendString:buttonLists[key]];
+    if (presses.count) { [out appendString:@"=== Nút vừa bấm ===\n"]; [out appendString:[presses componentsJoinedByString:@""]]; }
+    [buttonLists removeAllObjects]; [buttonTakes removeAllObjects]; [presses removeAllObjects];
+    [NSFileManager.defaultManager removeItemAtURL:buttonFile() error:nil];
+    return out;
+}
+
 static void take(NSString *key, NSString *note) {
     UIWindow *w = currentVC.viewIfLoaded.window;
     if (!w || text.length > 1500000) return;
@@ -232,6 +373,7 @@ static void look(void) {
             FBPTraceLine(@"màn hình: %@",current);
         }
         want(@"",.9);
+        buttonsWhenCalm();
     }
     FBPLagPlace(current,CACurrentMediaTime() - lastMove < .3);
     FBPCostEnd(cost);
@@ -304,6 +446,10 @@ void FBPScreensStart(void) {
     static dispatch_once_t once;
     dispatch_once(&once,^{
         taken = [NSMutableSet set];
+        NSDictionary *before = [NSDictionary dictionaryWithContentsOfURL:buttonFile() error:nil];
+        buttonLists = [before[@"v"] isEqual:heading()] && [before[@"s"] isKindOfClass:NSDictionary.class] ? [before[@"s"] mutableCopy] : [NSMutableDictionary dictionary];
+        buttonTakes = [NSMutableDictionary dictionary];
+        presses = [NSMutableArray array];
         NSString *kept = [NSString stringWithContentsOfURL:whole() encoding:NSUTF8StringEncoding error:nil];
         text = [kept hasPrefix:heading()] ? [kept mutableCopy] : [heading() mutableCopy];
         for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
