@@ -8,6 +8,13 @@ xác nhận trước khi thích/bình luận/chia sẻ, thông báo có nội du
 - Mở cài đặt: nhấn giữ chữ "facebook", nhấn giữ một tab, hoặc mục **Facebook PV** trong menu ☰.
 - Đã gỡ tính năng mở khoá gói trả phí của Meta.
 
+## Bản 1.2.22
+
+- **Bớt lag:** trang chủ từng có ba lớp hình nền động chồng lên nhau, giờ chỉ còn một.
+- **Vạch tối** ngang màn hình giữa các mục không còn nằm trên hình nền.
+- **Bộ biểu tượng cảm xúc** (Giao diện): bốn mẫu có chuyển động để chọn cho khay khi nhấn giữ nút Thích: Kẹo bóng, Mochi, Kiểu Facebook, Mèo con. Chỉ mình bạn thấy, gửi đi vẫn là cảm xúc thường.
+- **Ghi nhật ký sâu** (mục Nhật ký): ghi mọi màn hình, bảng và khay đã mở, chỗ thiếu kính kèm lý do, lúc app khựng và đoạn mã gây ra, CPU, RAM, nhiệt. Không ghi chữ hay ảnh.
+
 ## Bản 1.2.21
 
 - **Nền xám của nút, ô và nhãn** được đổi ngay trong bảng màu gốc của Facebook, nên hết ở mọi màn hình: các ô ở màn viết bài, "Tiếp", "Tạo", nút mũi tên trong menu.

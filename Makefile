@@ -69,6 +69,8 @@ FacebookPV_FILES = \
 	src/Features/AppChrome/FBPInk.m \
 	src/Features/AppChrome/FBPTitle.m \
 	src/Features/AppChrome/FBPScreens.m \
+	src/Features/AppChrome/FBPLagWatch.m \
+	src/Features/AppChrome/FBPFaces.m \
 	src/Features/AppChrome/FBPWallVideo.m \
 	src/Features/AppChrome/FBPButtonGlass.m \
 	src/Features/AppChrome/FBPSettingsGlass.m \

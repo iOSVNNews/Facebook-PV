@@ -15,6 +15,7 @@
 #import "FBPInk.h"
 #import "FBPTitle.h"
 #import "FBPScreens.h"
+#import "FBPFaces.h"
 
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -657,7 +658,42 @@ static void FBPWatchTitle(void) {
 %end
 %end
 
+// The colour of a line between rows; see FBPLineFill.
+%group FBPRowLine
+%hook FBLineComponentInternalView
+- (void)setLineColor:(UIColor *)color {
+    UIColor *resolved = FBPLineFill((UIView *)self,color);
+    %orig(resolved);
+}
+%end
+%end
+
+// The tray of reactions, of both kinds.
+%group FBPTrayByKey
+%hook FBFeedbackReactionsInputPresenter
+- (void)presentReactionsWithAnimationDistance:(double)distance completion:(id)completion {
+    %orig;
+    FBPFacesShow(self);
+}
+- (void)presentSimplifiedReactionsWithAnimationDistance:(double)distance completion:(id)completion {
+    %orig;
+    FBPFacesShow(self);
+}
+%end
+%end
+%group FBPTrayByIdent
+%hook FBDynamicReactionsInputPresenter
+- (void)presentReactionsWithAnimationDistance:(double)distance completion:(id)completion {
+    %orig;
+    FBPFacesShow(self);
+}
+%end
+%end
+
 void FBPInitChromeHooks(void) {
+    if (objc_getClass("FBLineComponentInternalView")) { FBP_ONCE(gRowLine) { %init(FBPRowLine); } }
+    if (objc_getClass("FBFeedbackReactionsInputPresenter")) { FBP_ONCE(gTrayByKey) { %init(FBPTrayByKey); } }
+    if (objc_getClass("FBDynamicReactionsInputPresenter")) { FBP_ONCE(gTrayByIdent) { %init(FBPTrayByIdent); } }
     FBP_ONCE(gInkSource) { FBPInkStart(); %init(FBPInkSource); %init(FBPWordmarkMade); FBPWatchTitle(); }
     if (objc_getClass("DSPColorData")) { FBP_ONCE(gInkPalette) { %init(FBPInkPalette); } }
     if (objc_getClass("FBComposerView")) { FBP_ONCE(gComposerParts) { %init(FBPComposerParts); } }

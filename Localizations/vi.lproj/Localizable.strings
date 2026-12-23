@@ -456,3 +456,13 @@
 "title.two" = "Tự chọn hai màu";
 "title.first" = "Màu thứ nhất";
 "title.second" = "Màu thứ hai";
+"row.deeplog.title" = "Ghi nhật ký sâu";
+"row.deeplog.desc" = "Ghi mọi màn hình đã mở, chỗ thiếu kính, lúc bị khựng và đoạn mã gây ra. Không ghi chữ hay ảnh. Đổi xong thì mở lại app.";
+"row.faces.title" = "Bộ biểu tượng cảm xúc";
+"row.faces.desc" = "Bốn mẫu có chuyển động cho khay khi nhấn giữ nút Thích, nút Thích màu tím xanh. Chỉ mình bạn thấy.";
+"faces.candy" = "Mẫu 1 · Kẹo bóng";
+"faces.mochi" = "Mẫu 2 · Mochi";
+"faces.glass" = "Mẫu 3 · Kiểu Facebook";
+"faces.cat" = "Mẫu 4 · Mèo con";
+"faces.off" = "Như Facebook gốc";
+"faces.note" = "Chỉ máy bạn hiện các hình này. Khi bấm, bạn vẫn gửi cảm xúc thường.";

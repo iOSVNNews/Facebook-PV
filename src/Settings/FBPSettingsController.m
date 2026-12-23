@@ -20,6 +20,7 @@
 #import "FBPDownloadStore.h"
 #import "FBPFontController.h"
 #import "FBPWallpaper.h"
+#import "FBPFaces.h"
 #import "FBPLanguageController.h"
 #import "FBPWelcomeController.h"
 #import "FBPUpdateChecker.h"
@@ -84,6 +85,7 @@ static NSString *const kActionClearCache  = @"clearCache";
 static NSString *const kActionCacheSchedule = @"cacheSchedule";
 static NSString *const kActionAppIcon     = @"appIcon";
 static NSString *const kActionWall = @"wallpaper";
+static NSString *const kActionFaces = @"faces";
 static NSString *const kActionFonts       = @"fonts";
 static NSString *const kActionLongStory   = @"longStory"; // Facebook PV
 static NSString *const kActionWelcome     = @"welcome";
@@ -694,6 +696,7 @@ static CGFloat FBPTitleFontSize(NSString *text, CGFloat availableWidth) {
                            isPicker ||
                            [row[kRowKey] isEqualToString:kActionAppIcon] ||
                            [row[kRowKey] isEqualToString:kActionWall] ||
+                           [row[kRowKey] isEqualToString:kActionFaces] ||
                            [row[kRowKey] isEqualToString:kActionFonts] ||
                            [row[kRowKey] isEqualToString:kActionLanguage] ||
                            [row[kRowKey] isEqualToString:kActionDownloads] ||
@@ -1105,6 +1108,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
             FBPSection(nil, @[
                 FBPActionRow(kActionWall, FBPL(@"wall.title"), FBPL(@"wall.desc"), @"photo.stack", NO),
                 FBPSwitchRow(FBPKeyGlassTabBar, FBPL(@"row.glasstabbar.title"), FBPL(@"row.glasstabbar.desc"), @"circle.hexagongrid"),
+                FBPActionRow(kActionFaces, FBPL(@"row.faces.title"), FBPL(@"row.faces.desc"), @"face.smiling", NO),
                 FBPSwitchRow(FBPKeyDisableHDR, FBPL(@"row.disablehdr.title"), FBPL(@"row.disablehdr.desc"), @"sun.max"),
             ]),
             FBPSection(nil, @[
@@ -1174,6 +1178,7 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
 #endif
             ]),
             FBPSection(nil, @[
+                FBPSwitchRow(FBPKeyDeepLog, FBPL(@"row.deeplog.title"), FBPL(@"row.deeplog.desc"), @"waveform.path.ecg"),
                 FBPActionRow(kActionLogExport, FBPL(@"row.logexport.title"),
                              FBPL(@"row.logexport.desc"), @"square.and.arrow.up", NO),
                 FBPActionRow(kActionLogClear, FBPL(@"row.logclear.title"),
@@ -1295,6 +1300,8 @@ static NSArray<NSDictionary *> *FBPCategories(void) {
         [self.navigationController pushViewController:[[FBPAppIconController alloc] init] animated:YES];
     } else if ([action isEqualToString:kActionLongStory]) {
         FBPLongStoryPresentPicker(self);
+    } else if ([action isEqualToString:kActionFaces]) {
+        [self.navigationController pushViewController:[FBPFacesController new] animated:YES];
     } else if ([action isEqualToString:kActionWall]) {
         [self.navigationController pushViewController:[FBPWallpaperController new] animated:YES];
     } else if ([action isEqualToString:kActionFonts]) {

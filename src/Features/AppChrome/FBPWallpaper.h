@@ -60,6 +60,8 @@ void FBPRefreshLayout(UIView *control);
 // A sheet, popover, dialog or toast that lives outside the screens.
 void FBPFloatingLayout(UIView *view);
 BOOL FBPSurfaceGlass(void);
+UIColor *FBPLineFill(UIView *line, UIColor *requested);
+NSString *FBPSurfaceWhy(UIView *view);       // for the log
 UIVisualEffect *FBPGlassMaterial(void);
 #ifdef __cplusplus
 }

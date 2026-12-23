@@ -102,6 +102,7 @@ extern NSString *const FBPKeyOLED;              // True-black background in dark
 extern NSString *const FBPKeyOLEDDividers;      // Show the faint post separators in OLED mode (off = fully black feed)
 extern NSString *const FBPKeyHideSidebarUpgrades;     // Hide the "Upgrades" row in the left menu
 extern NSString *const FBPKeyHideSidebarAlsoFromMeta; // Hide the "Also from Meta" row in the left menu
+extern NSString *const FBPKeyDeepLog;           // Screens, stalls and what the main thread is at, for the log
 extern NSString *const FBPKeyGlassTabBar;       // Liquid glass behind the floating tab bar (iOS 26+)
 extern NSString *const FBPKeyDisableHDR;        // Force SDR rendering (clamp HDR photos and video)
 extern NSString *const FBPKeyFont;              // Chosen UI font family ("" / unset = original)

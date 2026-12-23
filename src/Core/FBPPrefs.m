@@ -3,6 +3,7 @@
 
 #import "FBPPrefs.h"
 #import "FBPWallpaper.h"
+#import "FBPFaces.h"
 
 static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
 
@@ -87,6 +88,8 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyHideSidebarUpgrades     : @NO,
         FBPKeyHideSidebarAlsoFromMeta : @NO,
         FBPKeyGlassTabBar      : @NO,
+        FBPKeyDeepLog          : @YES,
+        FBPFacesSet            : @"1",
         FBPWallGlass           : @YES,
         FBPWallCards           : @YES,
         FBPWallDim             : @0.35,

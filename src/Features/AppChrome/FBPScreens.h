@@ -8,6 +8,8 @@ extern "C" {
 void FBPScreensStart(void);
 void FBPScreensAppeared(UIViewController *vc);
 void FBPScreensScrolled(UIScrollView *list);
+void FBPScreensFloated(UIView *panel);       // a sheet, popover, dialog or toast
+void FBPScreensNote(NSString *what);         // something worth writing down that is no screen of its own
 // Around the mod's own work on the main thread, so the log can tell its share.
 double FBPCostBegin(void);
 void FBPCostEnd(double began);

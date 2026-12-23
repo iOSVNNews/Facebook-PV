@@ -313,12 +313,31 @@ static BOOL held;
     return CGRectIntersectsRect(self.window.bounds,[self convertRect:self.bounds toView:self.window]);
 }
 
+- (BOOL)covers:(FBPWallpaper *)below {
+    if (self.window != below.window) return NO;
+    CGRect mine = [self convertRect:self.bounds toView:nil], its = [below convertRect:below.bounds toView:nil];
+    if (!CGRectContainsRect(CGRectInset(mine,-1,-1),CGRectIntersection(its,self.window.bounds))) return NO;
+    for (UIView *a = self; a.superview; a = a.superview) {
+        if (a.alpha < .99) return NO;
+        for (UIView *b = below; b.superview; b = b.superview) {
+            if (a.superview != b.superview) continue;
+            NSArray *all = a.superview.subviews;
+            return a != b && [all indexOfObjectIdenticalTo:a] > [all indexOfObjectIdenticalTo:b];
+        }
+    }
+    return NO;
+}
+
 + (void)updatePlayback {
     if (FBPViewerActive()) { [player pause]; return; }
     BOOL moving = !UIAccessibilityIsReduceTransparencyEnabled() && FBPEnabled(FBPWallEnabled) && current.video &&
                   !UIAccessibilityIsReduceMotionEnabled() && !NSProcessInfo.processInfo.lowPowerModeEnabled;
     NSMutableArray<FBPWallpaper *> *visible = [NSMutableArray array];
     if (moving) for (FBPWallpaper *wall in walls.allObjects) if ([wall onScreen]) [visible addObject:wall];
+    // A wallpaper under another one needs no film: each took its share of the graphics chip.
+    for (FBPWallpaper *wall in visible.copy)
+        for (FBPWallpaper *other in visible.copy)
+            if (other != wall && [other covers:wall]) { [visible removeObject:wall]; break; }
     for (FBPWallpaper *wall in walls.allObjects) if (![visible containsObject:wall]) [wall dropMovie];
     if (!visible.count) {
         [player pause];

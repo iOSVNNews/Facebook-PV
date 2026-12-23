@@ -490,3 +490,13 @@
 "title.two" = "Pick two colours";
 "title.first" = "First colour";
 "title.second" = "Second colour";
+"row.deeplog.title" = "Deep Log";
+"row.deeplog.desc" = "Writes down every screen, plates without glass, stalls and the code behind them. No words or pictures. Applies when the app is opened again.";
+"row.faces.title" = "Reaction Faces";
+"row.faces.desc" = "Four sets for the tray that opens on a long press, with a violet-blue Like. Only you see them.";
+"faces.candy" = "Glossy Candy";
+"faces.mochi" = "Pastel Mochi";
+"faces.glass" = "Soft Classic";
+"faces.cat" = "Kittens";
+"faces.off" = "Facebook's own";
+"faces.note" = "Only this phone shows these faces. What you send is the usual reaction.";

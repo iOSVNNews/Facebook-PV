@@ -23,6 +23,7 @@ typedef NS_OPTIONS(NSUInteger, FBPKind) {
     FBPKindTray = 131072,                      // the strip of buttons on top of the keyboard, writing a post
     FBPKindDraws = 262144,                     // puts something on the screen by itself
     FBPKindProfile = 1048576,                  // the controller of a profile
+    FBPKindLine = 2097152,                     // a line between two rows
     FBPKindMetal = 524288,                     // a button's plate painted by the graphics chip, for HDR screens
 };
 static BOOL excluded(NSString *name);
@@ -53,6 +54,7 @@ static FBPKind kindOf(id object) {
         if ([name containsString:@"RoundedCorner"] && [object respondsToSelector:@selector(cornerRadius)]) kind |= FBPKindRound;
         if (drawsClass(object)) kind |= FBPKindDraws;
         if ([name containsString:@"BackgroundEDR"]) kind |= FBPKindMetal;
+        if ([name hasSuffix:@"LineComponentInternalView"]) kind |= FBPKindLine;
         if ([name hasSuffix:@"FBComposerView"] || [name containsString:@"ComposerViewFooterView"]) kind |= FBPKindComposer;
         if ([object isKindOfClass:UITableViewCell.class] || [object isKindOfClass:UICollectionViewCell.class]) kind |= FBPKindCell;
         if (pictureName(name)) kind |= FBPKindPicture;
@@ -90,6 +92,9 @@ static void sweepNewCells(UIScrollView *list);
 static BOOL markLate(UIView *view);
 static void removePill(UIView *v);
 static UIView *wideControl(UIView *v, CGFloat width, int depth);
+static BOOL holdsWall(UIView *v);
+static BOOL skipView(UIView *v);
+static BOOL floatsOverList(UIView *v);
 static void dropCard(UIView *v);
 static BOOL glassPanel(UIView *v, int depth);
 static BOOL holdsPane(UIView *v, int depth);
@@ -140,7 +145,9 @@ static UIColor *fillOf(UIView *v) {
 }
 static void setFill(UIView *v, UIColor *color) {
     FBPKind kind = kindOf(v);
-    if (!(kind & FBPKindShape) || (kind & FBPKindCustom)) v.backgroundColor = color;
+    // Its setBackgroundColor: is empty; the line's colour goes in by another door.
+    if (kind & FBPKindLine) v.layer.backgroundColor = color.CGColor;
+    else if (!(kind & FBPKindShape) || (kind & FBPKindCustom)) v.backgroundColor = color;
     else if (kind & FBPKindInner) ((void (*)(id,SEL,id))objc_msgSend)(v,NSSelectorFromString(@"setInnerFillColor:"),color);
     else if (kind & FBPKindFill) ((void (*)(id,SEL,id))objc_msgSend)(v,@selector(setFillColor:),color);
     else ((CAShapeLayer *)v.layer).fillColor = color.CGColor;
@@ -361,6 +368,29 @@ UIColor *FBPSurfaceFill(UIView *view, UIColor *requested) {
         // a solid stripe right across the page, painted after the last look at it
         (view.bounds.size.height >= 30 && view.bounds.size.height <= 140 && view.bounds.size.width >= .9 * view.window.bounds.size.width))) scheduleSweep();
     return requested;
+}
+
+// The dark lines between the parts of a page are the page's own colour, showing between two
+// cards. Over a wallpaper there is nothing for them to show.
+UIColor *FBPLineFill(UIView *view, UIColor *requested) {
+    if (!wallpaper || !requested) return requested;
+    CGFloat c[4];
+    if (!pagePaint(requested,view) || !rgba(requested,view,c)) return requested;
+    BOOL dark = view.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    return !dark || MAX(c[0],MAX(c[1],c[2])) < .13 ? UIColor.clearColor : requested;
+}
+
+// For the log: why a plate was, or was not, given its glass.
+NSString *FBPSurfaceWhy(UIView *v) {
+    BOOL walled = NO, inGlass = NO, over = NO;
+    for (UIView *up = v.superview; up; up = up.superview) {
+        if (holdsWall(up)) walled = YES;
+        if (FBPHasPane(up)) inGlass = YES;
+        if (kindOf(up) & (FBPKindBar | FBPKindHead)) over = YES;
+    }
+    FBPFill *entry = objc_getAssociatedObject(v,&fillKey);
+    return [NSString stringWithFormat:@"[bo%.0f loại%lx%@%@%@%@%@%@]",plateRadius(v),(unsigned long)kindOf(v),walled ? @"" : @" ngoài-nền",inGlass ? @" trong-kính" : @"",
+        over ? @" trong-thanh" : @"",entry ? (entry.after ? @" đã-sơn" : @" từng-sơn") : @"",skipView(v) ? @" bỏ-qua" : @"",floatsOverList(v) ? @" nổi-trên-danh-sách" : @""];
 }
 
 static void paint(UIView *v, UIColor *color) {
@@ -1175,7 +1205,7 @@ static void sweepView(UIView *v, CGFloat width, FBPPlace at, int depth) {
         // Only its plate was in question.
     } else if (at.walled && radius >= 6 && size.height > 56 && size.width >= .4 * width && pagePaint(color,v)) {
         paint(v,[color colorWithAlphaComponent:readable ? .74 : .55]);
-    } else if (at.walled && radius < 3 && size.height >= 2 && size.width >= 24 && pagePaint(color,v)) {
+    } else if (at.walled && radius < 3 && (size.height >= 2 || (size.width >= .5 * width && size.height > .2)) && size.width >= 24 && pagePaint(color,v)) {
         BOOL row = isCell(v) || [v isKindOfClass:UITableViewHeaderFooterView.class];
         if (!at.inBar && size.width >= .9 * width && size.height >= 28 && size.height <= 140 && floatsOverList(v)) {
             if (realGlass()) { glassStrip(v); at.inGlass = YES; at.owner = v; }
@@ -1312,18 +1342,45 @@ static void headsAgain(void) {
     for (UIView *bar in headBars.allObjects) if (bar.window) glassHead(bar);
 }
 
+// Slid over another page that stays under it for a while: it needs a wallpaper of its own.
+static BOOL pushedPage(UIViewController *vc) {
+    UIViewController *parent = vc.parentViewController;
+    if (!parent || (![parent isKindOfClass:UINavigationController.class] && ![NSStringFromClass(parent.class) hasSuffix:@"NavigationController"])) return NO;
+    NSArray *pages = [parent respondsToSelector:@selector(viewControllers)] ? [(UINavigationController *)parent viewControllers] : nil;
+    return ![pages isKindOfClass:NSArray.class] || !pages.count || pages.firstObject != vc;
+}
+// Another whole page lies between this one and the wallpaper further out: a tab left on its
+// place, say. Without a wallpaper of its own the one would show through the other.
+static BOOL pageBehind(UIView *root, UIView *upTo) {
+    CGSize size = root.bounds.size;
+    for (UIView *v = root; v && v != upTo; v = v.superview)
+        for (UIView *other in v.superview.subviews) {
+            if (other == v) break;
+            if (other.hidden || other.alpha < .02 || [other isKindOfClass:FBPWallpaper.class] || other.bounds.size.width < .9 * size.width ||
+                other.bounds.size.height < .6 * size.height || !other.subviews.count) continue;
+            if ([other.nextResponder isKindOfClass:UIViewController.class] && other.nextResponder != v.superview.nextResponder) return YES;
+        }
+    return NO;
+}
+
 static void installWall(UIViewController *vc) {
     UIView *root = vc.viewIfLoaded;
     if (!root.window || FBPIsSettingsTable(root)) return;
     CGSize screen = root.window.bounds.size;
     if (root.bounds.size.width < .92 * screen.width || root.bounds.size.height < .6 * screen.height) return;
     if (presentedOver(vc) || panelName(NSStringFromClass(vc.class))) return;
-    BOOL pushed = [vc.parentViewController isKindOfClass:UINavigationController.class] ||
-                  [NSStringFromClass(vc.parentViewController.class) containsString:@"Navigation"];
-    if (!pushed)
+    // One wallpaper for a screen. The feed had three on top of one another, each with its own
+    // film, because "FBMovableNavigationBarViewController" was taken for a navigation controller
+    // and the first page of a stack for one that had been pushed.
+    if (!pushedPage(vc))
         for (UIView *above = root.superview; above; above = above.superview)
             for (UIView *child in above.subviews)
-                if (child != root && [child isKindOfClass:FBPWallpaper.class]) return;
+                if (child != root && [child isKindOfClass:FBPWallpaper.class] && !pageBehind(root,above)) {
+                    for (UIView *mine in root.subviews.copy) if ([mine isKindOfClass:FBPWallpaper.class]) [mine removeFromSuperview];
+                    if ([root isKindOfClass:UITableView.class] || [root isKindOfClass:UICollectionView.class])
+                        if ([[(UITableView *)root backgroundView] isKindOfClass:FBPWallpaper.class]) [(UITableView *)root setBackgroundView:nil];
+                    return;
+                }
     BOOL table = [root isKindOfClass:UITableView.class] || [root isKindOfClass:UICollectionView.class];
     if (table) {
         if ([(UITableView *)root backgroundView]) return;
@@ -1951,6 +2008,7 @@ static BOOL glassPanel(UIView *v, int depth) {
 }
 
 void FBPFloatingLayout(UIView *view) {
+    if (view.window) FBPScreensFloated(view);
     if (!realGlass() || !view.window || !sweptFills || FBPViewerActive()) return;
     glassPanel(view,0);
 }
