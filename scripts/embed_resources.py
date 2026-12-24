@@ -25,11 +25,15 @@ output is git-ignored: the .strings files stay the one source of the text.
 from __future__ import annotations
 
 import re
+import struct
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "Core" / "Generated" / "FBPEmbeddedResources.h"
+# The reaction sets, several megabytes: one file the linker lays into the dylib as it is
+# (src/Core/FBPArtPack.m), not C text.
+PACK = ROOT / "src" / "Core" / "Generated" / "FBPArt.pack"
 
 # (C name, language code as FBPKeyLanguage stores it, file)
 STRINGS = [
@@ -120,6 +124,22 @@ def render() -> str:
     return "\n".join(parts)
 
 
+def pack() -> bytes:
+    """"FBPA", how many, then for each: name (48 bytes), where it starts, how long it is."""
+    files = sorted([*BUNDLE.glob("face_*@3x.png"), *BUNDLE.glob("turn_*.webp")], key=lambda f: f.name)
+    head = 8 + 56 * len(files)
+    index, body = b"", b""
+    for f in files:
+        name, data = f.name.encode(), f.read_bytes()
+        if len(name) > 47:
+            raise SystemExit(f"error: {f.name}: name too long for the pack")
+        while (head + len(body)) % 16:
+            body += b"\0"
+        index += name.ljust(48, b"\0") + struct.pack("<II", head + len(body), len(data))
+        body += data
+    return b"FBPA" + struct.pack("<I", len(files)) + index + body
+
+
 def main() -> int:
     text = render()
     if "--check" in sys.argv:
@@ -128,6 +148,9 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
         OUT.write_text(text, encoding="utf-8", newline="\n")
+    art = pack()
+    if not PACK.exists() or PACK.read_bytes() != art:
+        PACK.write_bytes(art)
     return 0
 
 

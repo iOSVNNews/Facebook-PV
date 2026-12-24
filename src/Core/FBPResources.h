@@ -46,6 +46,11 @@ extern void FBPCenterAlertText(UIAlertController *alert);
 /// without the glass capsule iOS 26 puts behind a bar item.
 extern UIBarButtonItem *FBPRepositoryBarButtonItem(id target, SEL action);
 
+/// A picture of the reaction sets ("face_1_love", "turn_11_like.webp"), from the bundle or
+/// from the copy inside the dylib. Nil when there is none.
+extern NSData * _Nullable FBPArtData(NSString *file);
+extern UIImage * _Nullable FBPArtImage(NSString *name);
+
 extern NSString *FBPLocalizedString(NSString *key);
 
 #define FBPL(key) FBPLocalizedString(key)

@@ -6,6 +6,8 @@
 #import "FBPAlert.h"
 #import "FBPToast.h"
 #import "FBPUpdateChecker.h"
+#import "FBPPrefs.h"
+#import "FBPTrace.h"
 
 #import <objc/runtime.h>
 
@@ -16,6 +18,7 @@
 // is dropped — but only the single alert that immediately follows the tweak's own
 // icon change, guarded by this flag so no other alert in the app is ever affected.
 static BOOL gFBPSuppressIconAlert = NO;
+static void FBPSetAppIcon(NSString *name, int tries, void (^done)(NSError *));
 
 @implementation UIViewController (FBPIconAlert)
 
@@ -48,6 +51,104 @@ static BOOL gFBPSuppressIconAlert = NO;
 }
 
 @end
+
+#pragma mark - The icon that was chosen stays
+
+// Facebook sells other icons with a subscription, and has a job of its own that puts the first
+// one back for everybody else: what was picked here was gone after a while. The choice is kept,
+// Facebook's reset is let go by, and an icon that was lost all the same is put back once.
+static NSString *const kChosen = @"appicon.chosen";     // a name, or "-" for the app's own; nothing: never chosen
+static BOOL gOurs;                                      // the call that is under way is the tweak's
+
+@interface UIApplication (FBPIconKeep)
+- (void)fbp_setAlternateIconName:(NSString *)name completionHandler:(void (^)(NSError *))done;
+@end
+@implementation UIApplication (FBPIconKeep)
++ (void)load {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Method theirs = class_getInstanceMethod(self,@selector(setAlternateIconName:completionHandler:));
+        Method mine = class_getInstanceMethod(self,@selector(fbp_setAlternateIconName:completionHandler:));
+        if (theirs && mine) method_exchangeImplementations(theirs,mine);
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(fbp_iconCheck) name:UIApplicationDidBecomeActiveNotification object:nil];
+    });
+}
+- (void)fbp_setAlternateIconName:(NSString *)name completionHandler:(void (^)(NSError *))done {
+    if (!gOurs) {
+        NSString *chosen = [FBPPrefs.shared stringForKey:kChosen];
+        if (!name && chosen.length && ![chosen isEqualToString:@"-"]) {
+            FBPTraceLine(@"icon app: chặn Facebook tự trả về icon mặc định");
+            if (done) dispatch_async(dispatch_get_main_queue(),^{ done(nil); });
+            return;
+        }
+        if (name) [FBPPrefs.shared setString:name forKey:kChosen];     // picked on Facebook's own page
+    }
+    [self fbp_setAlternateIconName:name completionHandler:done];       // names are exchanged: the original
+}
++ (void)fbp_iconCheck {
+    static BOOL looked;
+    if (looked) return;
+    looked = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(4 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+        UIApplication *app = UIApplication.sharedApplication;
+        if (!app.supportsAlternateIcons) return;
+        NSString *now = app.alternateIconName, *chosen = [FBPPrefs.shared stringForKey:kChosen];
+        if (!chosen.length) { if (now.length) [FBPPrefs.shared setString:now forKey:kChosen]; return; }
+        NSString *want = [chosen isEqualToString:@"-"] ? nil : chosen;
+        if (!want || [want isEqualToString:now]) return;
+        // Gone after the app was put on anew without it: then there is nothing to go back to.
+        if (![NSBundle.mainBundle.infoDictionary[@"CFBundleIcons"][@"CFBundleAlternateIcons"] objectForKey:want]) { [FBPPrefs.shared setString:nil forKey:kChosen]; return; }
+        if (app.applicationState != UIApplicationStateActive) { looked = NO; return; }
+        FBPTraceLine(@"icon app: icon đã chọn bị mất, đặt lại");
+        FBPSetAppIcon(want,3,nil);
+    });
+}
+@end
+
+// SpringBoard turns a change down when it is still busy with the one before ("Resource
+// temporarily unavailable"): asked again a moment later it takes it. One change at a time.
+static BOOL gBusy;
+static NSString *gNext; static void (^gNextDone)(NSError *); static BOOL gWaiting;
+static void FBPSetAppIcon(NSString *name, int tries, void (^done)(NSError *)) {
+    if (gBusy) {                                        // the last one asked for wins
+        gNext = [name copy]; gNextDone = [done copy]; gWaiting = YES;
+        return;
+    }
+    gBusy = YES;
+    gFBPSuppressIconAlert = YES;
+    static NSUInteger turn; NSUInteger mine = ++turn;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(3 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ if (mine == turn) gFBPSuppressIconAlert = NO; });
+    __block BOOL answered = NO;
+    void (^after)(NSError *) = ^(NSError *error) {
+        if (answered) return;
+        answered = YES;
+        gBusy = NO;
+        if (gWaiting) {
+            NSString *next = gNext; void (^nextDone)(NSError *) = gNextDone;
+            gNext = nil; gNextDone = nil; gWaiting = NO;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.4 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ FBPSetAppIcon(next,3,nextDone); });
+            return;
+        }
+        if (error && tries > 1) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.7 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ FBPSetAppIcon(name,tries - 1,done); });
+            return;
+        }
+        if (error) gFBPSuppressIconAlert = NO;
+        else [FBPPrefs.shared setString:name ?: @"-" forKey:kChosen];
+        FBPTraceLine(@"icon app: %@ %@",name ?: @"mặc định",error ? [NSString stringWithFormat:@"lỗi %@ %ld",error.domain,(long)error.code] : @"đã đổi");
+        if (done) done(error);
+    };
+    gOurs = YES;
+    [UIApplication.sharedApplication setAlternateIconName:name completionHandler:^(NSError *error) {
+        dispatch_async(dispatch_get_main_queue(),^{ after(error); });
+    }];
+    gOurs = NO;
+    // No answer at all has been seen: the page must not stay stuck on it.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+        NSString *now = UIApplication.sharedApplication.alternateIconName;
+        after(now == name || [now isEqualToString:name] ? nil : [NSError errorWithDomain:@"FBPIcon" code:1 userInfo:nil]);
+    });
+}
 
 // name  : the value passed to -setAlternateIconName: (nil = the default icon)
 // title : what the row shows
@@ -133,8 +234,9 @@ static UIColor *FBPTileBorder(void) { return [UIColor colorWithWhite:1.0 alpha:0
 - (void)setSelected:(BOOL)selected {
     [super setSelected:selected];
     self.tick.hidden = !selected;
-    self.layer.borderWidth = selected ? 2.0 : (self.configuration ? 0 : 1.0);
-    self.layer.borderColor = selected ? FBPTintColor().CGColor : FBPTileBorder().CGColor;
+    // The tick says it. A coloured frame lay beside the pane's own edge and looked like a mistake.
+    self.layer.borderWidth = self.configuration ? 0 : 1.0;
+    self.layer.borderColor = FBPTileBorder().CGColor;
 }
 
 - (void)setHighlighted:(BOOL)highlighted {
@@ -352,12 +454,23 @@ static BOOL FBPHasOriginalEntry(void) {
     return [[UIView alloc] init];
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-    return 8.0;
+/// Only the dylib was injected: the tweak's own icons are not in the app, and iOS lets nobody
+/// add one while it runs. Say so, or the page looks as if something had failed to load.
+- (BOOL)ownIconsMissing {
+    for (NSDictionary *entry in self.icons) if ([entry[kImage] hasPrefix:@"fbpv_"]) return NO;
+    return YES;
 }
-
+- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
+    return [self ownIconsMissing] ? UITableViewAutomaticDimension : 8.0;
+}
+- (CGFloat)tableView:(UITableView *)tableView estimatedHeightForFooterInSection:(NSInteger)section {
+    return [self ownIconsMissing] ? 60.0 : 8.0;
+}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    return [self ownIconsMissing] ? FBPL(@"appicon.missing") : nil;
+}
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-    return [[UIView alloc] init];
+    return [self ownIconsMissing] ? nil : [[UIView alloc] init];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView
@@ -415,28 +528,20 @@ static BOOL FBPHasOriginalEntry(void) {
     self.selectedName = name;
     [self.tableView reloadData];
 
-    // The stock alert is presented around (often just after) the completion, so
-    // the flag stays armed until the swizzle catches that alert; a safety timer
-    // disarms it if none arrives, so no later alert is ever swallowed.
-    gFBPSuppressIconAlert = YES;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{ gFBPSuppressIconAlert = NO; });
-
-    [UIApplication.sharedApplication setAlternateIconName:name
-                                       completionHandler:^(NSError *error) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (error) {
-                gFBPSuppressIconAlert = NO;
-                self.selectedName = previous;   // revert the optimistic move
-                [self.tableView reloadData];
-                [self showError:FBPL(@"appicon.error.failed")];
-            } else {
-                [FBPToastManager.shared
-                    showMessage:[NSString stringWithFormat:FBPL(@"appicon.applied"), title]
-                        success:YES];
+    __weak FBPAppIconController *weak = self;
+    FBPSetAppIcon(name,3,^(NSError *error) {
+        FBPAppIconController *page = weak;
+        if (error) {
+            if (page) {
+                NSString *now = UIApplication.sharedApplication.alternateIconName;
+                page.selectedName = [now isEqualToString:kOurs] && FBPHasOriginalEntry() ? nil : now;     // what is really there
+                [page.tableView reloadData];
+                [page showError:FBPL(@"appicon.error.failed")];
             }
-        });
-    }];
+            return;
+        }
+        [FBPToastManager.shared showMessage:[NSString stringWithFormat:FBPL(@"appicon.applied"), title] success:YES];
+    });
 }
 
 #pragma mark - Helpers

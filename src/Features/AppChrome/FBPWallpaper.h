@@ -17,6 +17,8 @@
 extern "C" {
 #endif
 void FBPStartSurfaces(void);
+// The page with a wallpaper of its own beneath it, or the page as it is when there is no wallpaper.
+UIView *FBPWalledPage(UIView *page);
 BOOL FBPSettingsGlassEnabled(void);
 BOOL FBPIsSettingsTable(UIView *view);
 void FBPStyleSettingsBar(UINavigationBar *bar);

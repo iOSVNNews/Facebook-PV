@@ -2,6 +2,13 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.56
+
+- **Vuốt sang phải để về Trang chủ không còn chồng hình.** Trang đang mở, ảnh chụp của nó và bảng tin từng hiện xuyên qua nhau.
+- **Icon app giữ đúng cái bạn chọn.** Facebook có tác vụ tự trả về icon mặc định cho người không trả phí, giờ mod chặn lại. Đổi nhanh nhiều lần không còn báo lỗi: mod tự thử lại khi iOS bận.
+- **Trang Icon app bỏ khung cam**, icon đang dùng chỉ còn dấu tích.
+- **Cài chỉ tệp dylib (TrollFools) vẫn đủ hình bộ cảm xúc**, tuyết rơi và ánh lấp lánh. Hình giờ nằm sẵn trong dylib.
+
 ## Bản 1.2.55
 
 - **Cài chỉ tệp dylib vẫn hiện đủ chữ.** Chữ tiếng Việt và tiếng Anh giờ nằm sẵn trong dylib. Trước đây nếu thiếu thư mục `FacebookPV.bundle` (cài tay hoặc trình ký bỏ sót), cài đặt hiện tên khoá như `cat.extras.title`, `nav.settings`. Logo, biểu tượng Facebook và Telegram cũng đi kèm dylib.

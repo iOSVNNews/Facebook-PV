@@ -94,8 +94,7 @@ static BOOL gFBPOwnBundle;
         if (bundle) {
             gFBPOwnBundle = YES;
         } else {
-            // Text and the colour marks still come from inside the dylib; only
-            // the reaction sets and the bundled font are missing.
+            // Text, the colour marks and the reaction sets come from inside the dylib.
             FBPLog(@"resource bundle not found — using the text built into the dylib");
             bundle = NSBundle.mainBundle;
         }

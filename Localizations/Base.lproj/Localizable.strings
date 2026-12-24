@@ -3,6 +3,7 @@
 "appicon.applied" = "%@ icon applied";
 "appicon.default" = "Default";
 "appicon.error.failed" = "The icon could not be changed.";
+"appicon.missing" = "The other Facebook VN icons (Neon, Liquid Glass, Tết…) are part of the IPA. iOS does not let an injected dylib add icons, so only Facebook's own are listed here.";
 "appicon.error.unsupported" = "This app does not allow changing its icon.";
 
 

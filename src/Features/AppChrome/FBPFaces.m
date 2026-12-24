@@ -40,8 +40,7 @@ static UIImage *art(NSString *name) {
     UIImage *image = [kept objectForKey:name];
     if (image) return image;
     // Not through imageNamed:, which would keep every one of the sets for good.
-    NSString *path = [NSBundle.fbp_resourceBundle pathForResource:[NSString stringWithFormat:@"face_%@@3x",name] ofType:@"png"];
-    image = path ? [UIImage imageWithContentsOfFile:path] : nil;
+    image = FBPArtImage([@"face_" stringByAppendingString:name]);
     image = [image imageByPreparingForDisplay] ?: image;
     if (image) [kept setObject:image forKey:name];
     return image;
@@ -54,8 +53,8 @@ static NSArray *turning(NSString *name) {
     NSArray *frames = [kept objectForKey:name];
     if (frames) return frames.count ? frames : nil;
     NSMutableArray *all = [NSMutableArray array];
-    NSString *path = [NSBundle.fbp_resourceBundle pathForResource:[@"turn_" stringByAppendingString:name] ofType:@"webp"];
-    CGImageSourceRef source = path ? CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:path],NULL) : NULL;
+    NSData *film = FBPArtData([NSString stringWithFormat:@"turn_%@.webp",name]);
+    CGImageSourceRef source = film ? CGImageSourceCreateWithData((__bridge CFDataRef)film,NULL) : NULL;
     CGImageRef sheet = source ? CGImageSourceCreateImageAtIndex(source,0,NULL) : NULL;
     size_t cell = sheet ? CGImageGetWidth(sheet) / 4 : 0;
     CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
@@ -305,7 +304,7 @@ static void glitter(FBPFaceLayer *f, CGFloat side) {
     if (still()) return;
     if (overFilm) return;                                              // there the film of the stone itself is all: one layer a face
     if (!f.sparks) {
-        UIImage *star = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:@"face_spark@3x" ofType:@"png"] ?: @""];
+        UIImage *star = FBPArtImage(@"face_spark");
         CALayer *shine = [CALayer layer], *outline = [CALayer layer];
         outline.contents = f.base.contents; outline.contentsGravity = kCAGravityResizeAspect;
         shine.mask = outline;
@@ -645,7 +644,7 @@ static CALayer *flyingOne(UIView *sky, UIImage *picture, UIImage *star, CGFloat 
     }
     return one;
 }
-static UIImage *starPicture(void) { return [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:@"face_spark@3x" ofType:@"png"] ?: @""]; }
+static UIImage *starPicture(void) { return FBPArtImage(@"face_spark"); }
 static CAKeyframeAnimation *keys(NSString *path, NSArray *values, NSArray<NSNumber *> *times) {
     CAKeyframeAnimation *a = [CAKeyframeAnimation animationWithKeyPath:path];
     a.values = values; a.keyTimes = times;

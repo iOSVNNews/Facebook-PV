@@ -140,7 +140,7 @@ static NSHashTable<FBPTitleView *> *shown;
     run.animations = @[start,end]; run.duration = 2.6; run.repeatCount = HUGE_VALF; run.removedOnCompletion = NO;
     slowly(run); [_sheen addAnimation:run forKey:@"run"];
     static UIImage *glint;
-    if (!glint) glint = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:@"face_spark@3x" ofType:@"png"] ?: @""];
+    if (!glint) glint = FBPArtImage(@"face_spark");
     if (!glint) return;
     NSMutableArray *stars = [NSMutableArray array];
     for (int i = 0; i < 4; i++) {

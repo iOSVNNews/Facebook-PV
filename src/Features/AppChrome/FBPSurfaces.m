@@ -2026,6 +2026,27 @@ static void installWall(UIViewController *vc) {
     [screenWalls addObject:wall];
 }
 
+static CFTimeInterval opened, lastScroll, lastSlide, asked, sweepCost;
+// Swiping from another tab to the home tab, Facebook lays two pictures over the page in use: one
+// of that page, which moves, and one of the feed under it. The page itself stays where it is
+// beneath them. Each was painted over by the next until the pages became see-through: then all
+// three were read through one another. Each picture gets a wallpaper to lie on.
+UIView *FBPWalledPage(UIView *page) {
+    if (!wallpaper || !page || page.bounds.size.width < 200 || page.bounds.size.height < 300) return page;
+    UIView *box = [[UIView alloc] initWithFrame:page.frame];
+    box.clipsToBounds = YES;
+    FBPWallpaper *wall = [[FBPWallpaper alloc] initWithFrame:box.bounds];
+    wall.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [box addSubview:wall];
+    page.frame = box.bounds;
+    page.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [box addSubview:page];
+    lastSlide = CACurrentMediaTime();
+    static int told;
+    if (told++ < 4) FBPTraceLine(@"vuốt về Trang chủ: đặt nền cho %@ %.0fx%.0f",NSStringFromClass(page.class),box.bounds.size.width,box.bounds.size.height);
+    return box;
+}
+
 // Every full-size controller gets its own wallpaper, so two screens never show
 // through each other during a push.
 static void walkControllers(UIViewController *vc, BOOL root, BOOL shut) {
@@ -2040,7 +2061,6 @@ static void walkControllers(UIViewController *vc, BOOL root, BOOL shut) {
 
 // When the whole screen may be gone through again. Doing it while a finger scrolls or a
 // screen slides in took its time from the very frames that show the movement.
-static CFTimeInterval opened, lastScroll, lastSlide, asked, sweepCost;
 static BOOL freshScreen;
 
 // The strip under "Bảng điều khiển · Tạo" on a profile stayed solid: too deep, or painted where

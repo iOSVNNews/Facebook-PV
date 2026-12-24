@@ -22,6 +22,7 @@ FacebookPV_FILES = \
 	src/Core/FBPV.m \
 	src/Core/FBPPrefs.m \
 	src/Core/FBPResources.m \
+	src/Core/FBPArtPack.m \
 	src/Core/FBPTrace.m \
 	src/Core/FBPHealth.m \
 	src/Core/FBPField.m \
@@ -141,6 +142,11 @@ FBP_EMBED := $(shell python3 scripts/embed_resources.py 2>&1 || echo FBP_EMBED_F
 ifneq ($(findstring FBP_EMBED_FAILED,$(FBP_EMBED)),)
 $(error scripts/embed_resources.py failed: $(FBP_EMBED))
 endif
+
+# The reaction sets lie in the dylib as one file; its object is made anew when they change.
+FBP_ART_PACK := $(CURDIR)/src/Core/Generated/FBPArt.pack
+src/Core/FBPArtPack.m_CFLAGS = -DFBP_ART='"$(FBP_ART_PACK)"'
+$(shell [ $(FBP_ART_PACK) -nt src/Core/FBPArtPack.m ] && touch src/Core/FBPArtPack.m)
 
 # The tweak's own version, read from control, exposed to the code as FBP_VERSION
 # (an NSString literal) so the update checker can compare against GitHub releases.

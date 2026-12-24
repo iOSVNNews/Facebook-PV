@@ -72,7 +72,7 @@ static BOOL comeDown(NSString *wanted) {
         if (FBPLocked() || FBPViewerActive()) return NO;
     }
     UIWindow *window = [FBPToastWindow appKeyWindow];
-    UIImage *flake = [UIImage imageWithContentsOfFile:[NSBundle.fbp_resourceBundle pathForResource:[NSString stringWithFormat:@"face_%@_prop@3x",set] ofType:@"png"] ?: @""];
+    UIImage *flake = FBPArtImage([NSString stringWithFormat:@"face_%@_prop",set]);
     if (!window || !flake) { FBPHealthNote(FBPKeySeason,NO,window ? @"thiếu hình tuyết hoặc cánh hoa" : @"không thấy cửa sổ app"); return NO; }
     FBPHealthNote(FBPKeySeason,YES,[NSString stringWithFormat:@"bộ %@, đã rơi",set]);
     UIView *view = [[UIView alloc] initWithFrame:window.bounds];

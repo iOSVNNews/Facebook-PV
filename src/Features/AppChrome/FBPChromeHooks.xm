@@ -842,7 +842,16 @@ static NSString *FBPReactionName(id reaction) { return [reaction respondsToSelec
 %end
 %end
 
+%group FBPHomeSwipe
+%hook FBSwipeToHomeTabTransitionView
+- (id)initWithToTabView:(UIView *)to fromTabView:(UIView *)from andSession:(id)session {
+    return %orig(FBPWalledPage(to),FBPWalledPage(from),session);
+}
+%end
+%end
+
 void FBPInitChromeHooks(void) {
+    if ([objc_getClass("FBSwipeToHomeTabTransitionView") instancesRespondToSelector:@selector(initWithToTabView:fromTabView:andSession:)]) { FBP_ONCE(gHomeSwipe) { %init(FBPHomeSwipe); } }
     if (objc_getClass("FBNotesThoughtBubbleComponentView")) { FBP_ONCE(gNotes) { %init(FBPNotes); } }
     Class reply = objc_getClass("_TtC22FBCommentComposerSwift41FBCommentComposerWithDrawersComponentView");
     if (reply) { FBP_ONCE(gReply) { %init(FBPReplyParts, FBPReplyView = reply); } }

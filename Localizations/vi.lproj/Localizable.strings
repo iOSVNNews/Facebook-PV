@@ -1,6 +1,7 @@
 "appicon.applied" = "Đã áp dụng biểu tượng %@";
 "appicon.default" = "Mặc định";
 "appicon.error.failed" = "Không thể thay đổi biểu tượng.";
+"appicon.missing" = "Các icon riêng của Facebook VN (Neon, Liquid Glass, Tết…) nằm trong bản IPA. iOS không cho dylib tiêm thêm icon vào app, nên ở đây chỉ có icon sẵn của Facebook.";
 "appicon.error.unsupported" = "Ứng dụng này không cho phép thay đổi biểu tượng.";
 "cat.ads.summary" = "Chặn quảng cáo, bài gợi ý và những thứ chen ngang";
 "cat.ads.title" = "Bảng tin sạch";
