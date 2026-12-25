@@ -4,7 +4,7 @@
 "appicon.default" = "Default";
 "appicon.error.failed" = "The icon could not be changed.";
 "appicon.error.signed" = "iOS turned the change down on this phone, most likely because the app was signed with the certificate of another bundle. Choose the icon in your signing app before installing.";
-"appicon.missing" = "The other Facebook VN icons (Neon, Liquid Glass, Tết…) are part of the IPA. iOS does not let an injected dylib add icons, so only Facebook's own are listed here.";
+"appicon.missing" = "The other Facebook VN icons (Neon, Liquid Glass, Sunset…) are part of the IPA. iOS does not let an injected dylib add icons, so only Facebook's own are listed here.";
 "appicon.error.unsupported" = "This app does not allow changing its icon.";
 
 
@@ -616,15 +616,15 @@
 "faces.super" = "Super reactions";
 "faces.super.note" = "A reaction given to a story or a post sends a crowd over the whole screen, and each one flies its own way. A quick tap on Like sends a small one. Tap this row to see them in turn.";
 "cat.extras.title" = "Extras";
-"cat.extras.summary" = "Light mode, seasons, Face ID lock, daily limit, copying words and ready replies";
+"cat.extras.summary" = "Lightweight mode, seasons, Face ID lock, daily limit, copying words and ready replies";
 "extras.auto" = "Automatic";
 "extras.always" = "Always on";
 "extras.off" = "Off";
-"row.light.title" = "Light mode";
+"row.light.title" = "Lightweight mode";
 "row.light.desc" = "Automatic: films and effects rest when the battery is low, glass too when the phone is hot.";
-"light.hot" = "The phone is hot: light mode is on";
-"light.saving" = "Low Power Mode: light mode is on";
-"light.empty" = "Low battery: light mode is on";
+"light.hot" = "The phone is hot: lightweight mode is on";
+"light.saving" = "Low Power Mode: lightweight mode is on";
+"light.empty" = "Low battery: lightweight mode is on";
 "row.season.title" = "Looks for the season";
 "row.season.desc" = "Near Christmas and Tet: other faces, and snow or petals for a few seconds when the app is opened.";
 "row.lock.title" = "Lock with Face ID";
@@ -708,13 +708,13 @@
 "try.snow" = "Try the snow";
 "try.reader" = "Try copying and translating";
 "try.lock" = "Try the Face ID cover";
-"reader.sample" = "Xin chào! This is a sample. Tap Copy, Translate or Save.";
+"reader.sample" = "Guten Morgen! This is a sample. Tap Copy, Translate or Save.";
 "reader.hint" = "Tip: hold two fingers on a post to copy, translate or save it";
 "phrases.samples" = "Thank you so much!|Have a lovely day|Please send me a message|Merry Christmas!";
 
 "menu.help" = "Help";
 "row.help.title" = "Questions and answers";
-"row.help.desc" = "How each feature works and what to do when it does not. In Vietnamese.";
+"row.help.desc" = "How each feature works and what to do when it does not.";
 "row.report.title" = "Report a problem to iOSVN";
 "row.report.desc" = "Pick what is wrong and send, with the log attached.";
 "help.search" = "Search";
@@ -743,3 +743,9 @@
 "report.often" = "You have sent several already. Try again later.";
 "report.closed" = "The iOSVN server does not take this report yet. Please share the file in the Telegram group.";
 "report.net" = "Check the connection and try again, or share the file in the iOSVN Telegram group.";
+"icon.fbpv_Vang_Den" = "Black gold";
+"icon.fbpv_Cuc_Quang" = "Aurora";
+"icon.fbpv_Hoang_Hon" = "Sunset";
+"icon.fbpv_Tet" = "Lunar New Year";
+"icon.fbpv_Kim_Cuong" = "Diamond";
+"ownfollowers.example" = "1.2M";

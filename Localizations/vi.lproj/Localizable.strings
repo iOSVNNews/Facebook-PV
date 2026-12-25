@@ -267,7 +267,7 @@
 "row.glasstabbar.title" = "Thanh dưới kiểu kính";
 "row.hidesidebaralsometa.title" = "Bỏ mục app khác của Meta";
 "row.hidesidebarupgrades.title" = "Bỏ mục mời nâng cấp";
-"row.language.title" = "Ngôn ngữ";
+"row.language.title" = "Ngôn ngữ (Language)";
 "row.keepfeedposition.title" = "Nhớ chỗ đang xem";
 "row.keepfeedposition.desc" = "Rời Facebook rồi quay lại vẫn ở đúng bài đang đọc, không nhảy lên đầu.";
 "row.noautorefresh.title" = "Không tự tải lại";
@@ -709,3 +709,9 @@
 "report.often" = "Bạn vừa gửi nhiều lần rồi. Chờ một lúc rồi gửi lại nhé.";
 "report.closed" = "Máy chủ iOSVN chưa nhận báo lỗi này. Bạn chia sẻ tệp lên nhóm Telegram giúp mình nhé.";
 "report.net" = "Kiểm tra mạng rồi thử lại, hoặc chia sẻ tệp lên nhóm Telegram của iOSVN.";
+"icon.fbpv_Vang_Den" = "Vàng đen";
+"icon.fbpv_Cuc_Quang" = "Cực quang";
+"icon.fbpv_Hoang_Hon" = "Hoàng hôn";
+"icon.fbpv_Tet" = "Tết";
+"icon.fbpv_Kim_Cuong" = "Kim cương";
+"ownfollowers.example" = "1,2 triệu";

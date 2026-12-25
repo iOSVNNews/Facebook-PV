@@ -92,7 +92,10 @@ void FBPLimitStart(void) {
     cell.selectionStyle = path.section ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
     if (path.section == 0) {
         static NSDateFormatter *form;
-        if (!form) { form = [NSDateFormatter new]; form.dateFormat = @"EEEE, d/M"; form.locale = [NSLocale localeWithLocaleIdentifier:@"vi"]; }
+        if (!form) form = [NSDateFormatter new];
+        NSString *language = [FBPPrefs.shared stringForKey:FBPKeyLanguage];
+        form.locale = [NSLocale localeWithLocaleIdentifier:language.length ? language : @"en"];
+        [form setLocalizedDateFormatFromTemplate:@"EEEEdM"];
         cell.textLabel.text = path.row ? [form stringFromDate:[NSCalendar.currentCalendar dateByAddingUnit:NSCalendarUnitDay value:-path.row toDate:NSDate.date options:0]] : FBPL(@"limit.today");
         cell.detailTextLabel.text = spoken(FBPUsed(path.row));
         return cell;

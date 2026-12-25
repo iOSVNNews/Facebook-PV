@@ -1,8 +1,10 @@
 // Facebook renames kinds of posts from its server, without a new version of the app. A kind that
-// came up after the build can be named from afar: names only, no code, and only to hide. The file
+// came up after the build can be named from afar: names only, no code, and only to hide. Words of
+// the tweak can be put right the same way (FBPRemoteText). The file
 // is signed with the key that Zalỏ's content is signed with, and an older one is never taken.
 #import "FBPFeedRules.h"
 #import "FBPPrefs.h"
+#import "FBPRemoteText.h"
 #import "FBPV.h"
 #import "FBPTrace.h"
 #import <Security/Security.h>
@@ -69,6 +71,7 @@ void FBPFeedRulesTake(NSDictionary *given) {
     NSArray *new = given ? @[names(given,@"quang_cao",@"loai",kindShape),names(given,@"quang_cao",@"lop",unitShape),
                              names(given,@"goi_y",@"loai",kindShape),names(given,@"goi_y",@"lop",unitShape)] : nil;
     @synchronized (guard()) { current = new; number = [given[@"so"] integerValue]; }
+    FBPRemoteTextTake(given);
 }
 NSInteger FBPFeedRulesNumber(void) { @synchronized (guard()) { return number; } }
 static BOOL named(int at, NSString *category, NSString *unit) {
@@ -89,7 +92,7 @@ static NSURL *keptFile(void) {
 static void fetch(void) {
     NSUserDefaults *prefs = NSUserDefaults.standardUserDefaults;
     double next = [prefs doubleForKey:kNext], now = NSDate.date.timeIntervalSince1970;
-    if ((next > now && next < now + 86400 * 2) || !(FBPEnabled(FBPKeyNoAds) || FBPEnabled(FBPKeyNoRecs))) return;
+    if (next > now && next < now + 86400 * 2) return;
     [prefs setDouble:now + 3600 forKey:kNext];
     NSURLSessionConfiguration *plain = NSURLSessionConfiguration.ephemeralSessionConfiguration;     // no cookies, nothing kept
     plain.timeoutIntervalForResource = 20;

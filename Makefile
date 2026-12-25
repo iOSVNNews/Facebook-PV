@@ -52,6 +52,7 @@ FacebookPV_FILES = \
 	src/Features/Feed/FBPFeedGate.xm \
 	src/Features/Feed/FBPFeedJudge.m \
 	src/Features/Feed/FBPFeedRules.m \
+	src/Core/FBPRemoteText.m \
 	src/Features/Ads/FBPAdsHooks.xm \
 	src/Features/Audio/FBPAudioFocus.xm \
 	src/Features/Audio/FBPBackgroundPlay.xm \

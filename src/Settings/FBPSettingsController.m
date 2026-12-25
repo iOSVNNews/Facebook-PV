@@ -1426,6 +1426,28 @@ NSString *FBPHealthText(void) {
     [text appendString:@"\n"];
     return text;
 }
+// The notes are written in Vietnamese, for the log. On the page they are said in the language chosen.
+static NSString *FBPHealthSaid(NSString *note) {
+    if ([[FBPPrefs.shared stringForKey:FBPKeyLanguage] isEqualToString:@"vi"]) return note;
+    static NSArray<NSArray<NSString *> *> *pairs;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ pairs = @[
+        @[@"đang đếm thời gian", @"counting the time"], @[@"đang theo dõi máy, mức (\\d+)", @"watching the phone, level $1"], @[@"mức (\\d+), theo cài đặt", @"level $1, as set"], @[@"mức (\\d+), (.*)", @"level $1, $2"],
+        @[@"đã gắn cử chỉ, chờ hai ngón, .*", @"ready, waiting for two fingers"], @[@"đã chép (\\d+) chữ", @"copied $1 characters"], @[@"(\\d+) đoạn chữ, (\\d+) ảnh, .*", @"$1 pieces of text, $2 pictures"],
+        @[@"không thấy chữ hay ảnh ở .*", @"found no text or picture there"], @[@"đọc được (\\d+) dòng", @"read $1 lines"], @[@"bằng .*", @"works"], @[@"iOS này không có lệnh dịch sẵn", @"this iOS has no translate command of its own"],
+        @[@"đã lưu, (\\d+) ảnh", @"kept, $1 pictures"], @[@"không ghi được tệp", @"the file could not be written"], @[@"đã chèn một câu", @"put in a reply"], @[@"đã đưa vào menu ô chữ", @"added to the text menu"],
+        @[@"đang xem bài của mình", @"looking at your own post"], @[@"bài của người khác, không ghi", @"somebody else's post, nothing kept"], @[@"trong sổ có (\\d+) bình luận", @"$1 comments in the book"], @[@"không đọc được chủ bài ở .*", @"could not tell whose post it is"],
+        @[@"trang bình luận không có dữ liệu bài", @"the comments page has no post data"], @[@"không gắn được vào trang bình luận", @"could not attach to the comments page"], @[@"không rơi vì máy bật Giảm chuyển động", @"nothing falls: Reduce Motion is on"],
+        @[@"không rơi vì đang ở chế độ nhẹ", @"nothing falls: lightweight mode is on"], @[@"thiếu hình tuyết hoặc cánh hoa", @"the snow or petal picture is missing"], @[@"không thấy cửa sổ app", @"no app window found"], @[@"bộ (.*), đã rơi", @"set $1, has fallen"],
+        @[@"máy chưa đặt mật mã", @"the phone has no passcode"], @[@"đã mở đúng", @"unlocked"], @[@"chưa mở, mã (-?\\d+)", @"not unlocked, code $1"], @[@"chưa có cửa sổ để che", @"no window to cover yet"],
+    ]; });
+    for (NSArray<NSString *> *pair in pairs) {
+        NSString *whole = [NSString stringWithFormat:@"^%@$", pair[0]];
+        if ([note rangeOfString:whole options:NSRegularExpressionSearch].location != NSNotFound)
+            return [note stringByReplacingOccurrencesOfString:whole withString:pair[1] options:NSRegularExpressionSearch range:NSMakeRange(0, note.length)];
+    }
+    return note;
+}
 @implementation FBPHealthController {
     NSArray<NSArray<NSArray<NSString *> *> *> *_groups;
 }
@@ -1454,7 +1476,7 @@ NSString *FBPHealthText(void) {
     cell.backgroundColor = FBPCardColor(); cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.textLabel.font = FBPFont(18, UIFontWeightSemibold); cell.textLabel.textColor = path.section == 3 ? UIColor.secondaryLabelColor : UIColor.labelColor; cell.textLabel.numberOfLines = 0;
     cell.detailTextLabel.font = FBPFont(15, UIFontWeightRegular); cell.detailTextLabel.textColor = UIColor.secondaryLabelColor; cell.detailTextLabel.numberOfLines = 0;
-    cell.textLabel.text = one[0]; cell.detailTextLabel.text = one[1].length ? one[1] : nil;
+    cell.textLabel.text = one[0]; cell.detailTextLabel.text = one[1].length ? FBPHealthSaid(one[1]) : nil;
     cell.imageView.image = [UIImage fbp_symbolNamed:@[@"xmark.circle.fill", @"checkmark.circle.fill", @"clock", @"minus.circle"][path.section] size:22];
     cell.imageView.tintColor = @[UIColor.systemRedColor, UIColor.systemGreenColor, UIColor.systemYellowColor, UIColor.tertiaryLabelColor][path.section];
     return cell;
@@ -1626,7 +1648,7 @@ NSString *FBPHealthText(void) {
     UIAlertController *ask = [UIAlertController alertControllerWithTitle:FBPL(@"row.ownfollowers.title") message:FBPL(@"ownfollowers.ask") preferredStyle:UIAlertControllerStyleAlert];
     [ask addTextFieldWithConfigurationHandler:^(UITextField *field) {
         field.text = [FBPPrefs.shared stringForKey:FBPKeyOwnFollowers];
-        field.placeholder = @"1,2 triệu";
+        field.placeholder = FBPL(@"ownfollowers.example");
         field.clearButtonMode = UITextFieldViewModeAlways;
     }];
     __weak UIAlertController *weak = ask;

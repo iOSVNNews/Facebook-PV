@@ -2,6 +2,7 @@
 
 #import "FBPResources.h"
 #import "FBPPrefs.h"
+#import "FBPRemoteText.h"
 
 #import <dlfcn.h>
 
@@ -339,11 +340,8 @@ NSString *FBPLocalizedString(NSString *key) {
     if (key.length == 0) return key;
     NSString *language = [FBPPrefs.shared stringForKey:FBPKeyLanguage];
 
-    NSString *value = FBPStringsForLanguage(language)[key];
-    if (value) return value;
-
-    value = FBPStringsForLanguage(@"Base")[key];
-    return value ?: key;
+    NSString *value = FBPStringsForLanguage(language)[key] ?: FBPStringsForLanguage(@"Base")[key];
+    return FBPRemoteText(language.length ? language : @"en", key, value) ?: value ?: key;
 }
 
 UIFont *FBPFont(CGFloat size, UIFontWeight weight) {

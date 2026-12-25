@@ -3,251 +3,395 @@
   "nhom": "Bắt đầu",
   "hoi": "Mở cài đặt Facebook VN ở đâu",
   "dap": "Có ba cách:\n• Nhấn giữ chữ \"facebook\" trên đầu.\n• Nhấn giữ một tab.\n• Vào menu ☰ rồi chọn \"Facebook VN\".",
-  "tu": "menu setting mod"
+  "tu": "menu setting mod",
+  "group": "Getting started",
+  "ask": "Where are the Facebook VN settings",
+  "answer": "Three ways:\n• Hold the word \"facebook\" at the top.\n• Hold any tab.\n• Open the ☰ menu and choose \"Facebook VN\".",
+  "find": "menu settings mod open"
  },
  {
   "nhom": "Bắt đầu",
   "hoi": "Bật rồi mà chưa thấy tác dụng",
   "dap": "Vài tính năng chỉ nhận khi mở lại app. Bấm \"Đóng Facebook\" ở cuối trang cài đặt rồi mở lại.\n\nVẫn không được thì vào Kiểm tra tính năng xem mục đó đang chạy, lỗi hay chưa gặp.",
   "trang": "health",
-  "tu": "không ăn không chạy khởi động lại"
+  "tu": "không ăn không chạy khởi động lại",
+  "group": "Getting started",
+  "ask": "I turned something on and nothing changed",
+  "answer": "A few features only take hold when the app starts. Tap \"Suspend App\" at the end of the settings, then open Facebook again.\n\nStill nothing? \"Feature check\" tells you whether it is running, broken or has not come up yet.",
+  "find": "not working restart"
  },
  {
   "nhom": "Bắt đầu",
   "hoi": "Đưa mọi cài đặt về mặc định",
   "dap": "Vào Hệ thống › Khôi phục cài đặt gốc. Thao tác này không hoàn tác được, nên bấm \"Sao lưu cài đặt\" trước nếu bạn muốn giữ.",
   "trang": "setting",
-  "tu": "reset đặt lại"
+  "tu": "reset đặt lại",
+  "group": "Getting started",
+  "ask": "Put every setting back to its default",
+  "answer": "System › Reset All Settings. This cannot be undone, so use \"Back Up Settings\" first if you want to keep yours.",
+  "find": "reset default"
  },
  {
   "nhom": "Bắt đầu",
   "hoi": "Sao lưu, chuyển cài đặt sang máy khác",
   "dap": "Vào Hệ thống › Sao lưu cài đặt để có một tệp gồm công tắc, hình nền, biểu tượng cảm xúc và font của bạn. Ở máy kia bấm \"Khôi phục cài đặt\" rồi chọn tệp đó.\n\nTệp không có tài khoản, tin nhắn hay nhật ký.",
   "trang": "setting",
-  "tu": "backup"
+  "tu": "backup",
+  "group": "Getting started",
+  "ask": "Back up the settings or move them to another phone",
+  "answer": "System › Back Up Settings gives you one file with your switches, wallpaper, reaction faces and fonts. On the other phone tap \"Restore Settings\" and pick that file.\n\nThe file holds no account, messages or logs.",
+  "find": "backup transfer"
  },
  {
   "nhom": "Bắt đầu",
   "hoi": "Đổi ngôn ngữ cài đặt mod",
-  "dap": "Vào Hệ thống › Ngôn ngữ. Có tiếng Việt và English.",
+  "dap": "Vào Hệ thống › Ngôn ngữ. Có tiếng Việt, English, 简体中文, 繁體中文, 日本語, 한국어, Bahasa Indonesia, Français, Deutsch và Español. Mục Hỏi đáp có tiếng Việt và tiếng Anh.",
   "trang": "setting",
-  "tu": "tiếng anh english"
+  "tu": "tiếng anh trung nhật hàn pháp đức tây ban nha indonesia english",
+  "group": "Getting started",
+  "ask": "Change the language of these settings",
+  "answer": "System › Language. Vietnamese, English, Chinese (Simplified and Traditional), Japanese, Korean, Indonesian, French, German and Spanish. These questions and answers come in Vietnamese and English.",
+  "find": "vietnamese english chinese japanese korean indonesian french german spanish"
  },
  {
   "nhom": "Sự cố hay gặp",
   "hoi": "Không có thông báo",
   "dap": "Vào Thông báo và đọc phần kiểm tra ở cuối trang: mục nào thiếu sẽ ghi rõ.\n\nHay gặp nhất:\n• Ký bằng chứng chỉ development hoặc chứng chỉ không có quyền đẩy.\n• Đổi bundle id khi ký.\n• Quyền thông báo đang tắt trong Cài đặt của iPhone.",
   "trang": "bell.badge.fill",
-  "tu": "noti push cầu nối"
+  "tu": "noti push cầu nối",
+  "group": "Common problems",
+  "ask": "No notifications",
+  "answer": "Open Notifications and read the check at the end of the page: whatever is missing is spelled out there.\n\nMost often:\n• Signed with a development certificate, or one without the push permission.\n• The bundle id was changed while signing.\n• Notifications are off in the iPhone's Settings.",
+  "find": "push noti"
  },
  {
   "nhom": "Sự cố hay gặp",
   "hoi": "Thông báo có nhưng không hiện nội dung",
   "dap": "Vào Thông báo xem dòng \"Cầu nối phiên\". Nếu ghi \"Không có trong tiện ích\" thì bản đang cài thiếu cầu nối, cần cài IPA mới hơn.\n\nTin nhắn Messenger thì vẫn trống nội dung, mod không sửa được phần này.",
   "trang": "bell.badge.fill",
-  "tu": "cầu nối trống"
+  "tu": "cầu nối trống",
+  "group": "Common problems",
+  "ask": "Notifications arrive without their text",
+  "answer": "Open Notifications and look at \"Session Bridge\". If it says it is not in the extension, the build you installed lacks the bridge and you need a newer IPA.\n\nMessenger messages stay without text. The mod cannot mend that.",
+  "find": "empty bridge"
  },
  {
   "nhom": "Sự cố hay gặp",
   "hoi": "Thông báo đến trễ",
   "dap": "Khi app nằm nền, mod lấy thông báo mỗi lần iOS cho Facebook chạy nền, nên có thể trễ. Để đỡ trễ:\n• Bật Làm mới ứng dụng trong nền cho Facebook trong Cài đặt của iPhone.\n• Tắt Chế độ nguồn điện thấp.\n• Đừng vuốt tắt hẳn app.",
   "trang": "bell.badge.fill",
-  "tu": "chậm"
+  "tu": "chậm",
+  "group": "Common problems",
+  "ask": "Notifications arrive late",
+  "answer": "While the app is in the background, the mod looks for notifications each time iOS lets Facebook run, so they can be late. To make it better:\n• Turn on Background App Refresh for Facebook in the iPhone's Settings.\n• Turn off Low Power Mode.\n• Do not swipe the app away.",
+  "find": "slow delay"
  },
  {
   "nhom": "Sự cố hay gặp",
   "hoi": "Máy nóng, giật, tốn pin",
   "dap": "Bật \"Chế độ nhẹ\" ở Tiện ích: để Tự động thì mod dừng video nền và hiệu ứng lúc pin yếu, máy nóng thì tắt cả kính. Chọn \"Luôn bật\" nếu máy đời cũ.\n\nHình nền video là thứ tốn pin nhất, đổi sang ảnh sẽ nhẹ hơn.",
   "trang": "wand.and.stars",
-  "tu": "lag đứng khựng nóng"
+  "tu": "lag đứng khựng nóng",
+  "group": "Common problems",
+  "ask": "Hot phone, stutter, battery drain",
+  "answer": "Turn on \"Lightweight mode\" in Extras. On Automatic the mod stops the video wallpaper and effects when the battery is low, and the glass as well when the phone is hot. Pick \"Always on\" for an older phone.\n\nA video wallpaper costs the most battery. A picture is lighter.",
+  "find": "lag heat slow"
  },
  {
   "nhom": "Sự cố hay gặp",
   "hoi": "App bị văng",
   "dap": "Mở lại app rồi vào Báo lỗi, chọn \"App bị văng\" và bấm gửi. Nhật ký có ghi lần văng gần nhất nên iOSVN dò được chỗ lỗi.",
   "trang": "bao-loi",
-  "tu": "crash thoát"
+  "tu": "crash thoát",
+  "group": "Common problems",
+  "ask": "The app crashes",
+  "answer": "Open it again, go to \"Report a problem\", choose the crash and tap send. The log holds the last crash, so iOSVN can find where it happened.",
+  "find": "crash quit"
  },
  {
   "nhom": "Sự cố hay gặp",
   "hoi": "Vẫn còn quảng cáo hoặc bài gợi ý",
   "dap": "Vào Bảng tin sạch, kiểm tra \"Chặn quảng cáo\" và \"Chặn bài gợi ý\" đã bật. Kéo xuống để tải lại bảng tin.\n\nCòn lọt thì lướt tới đúng chỗ có quảng cáo rồi vào Báo lỗi gửi ngay, ghi rõ thấy ở Bảng tin, Reels hay tin. Nhật ký lúc đó có ghi loại quảng cáo, iOSVN thêm vào danh sách chặn được mà không cần cài lại app.",
   "trang": "ads",
-  "tu": "ads sponsor được tài trợ"
+  "tu": "ads sponsor được tài trợ",
+  "group": "Common problems",
+  "ask": "I still see ads or suggested posts",
+  "answer": "In Clean feed, check that \"Block ads\" and \"Block suggested posts\" are on, then pull down to reload the feed.\n\nIf one still gets through, scroll to it and send a report right away, saying whether it was in the feed, Reels or stories. The log then names the kind of ad, and iOSVN can add it to the list without a new install.",
+  "find": "sponsored ads"
  },
  {
   "nhom": "Sự cố hay gặp",
   "hoi": "Bài của bạn bè tự nhiên biến mất",
   "dap": "Xem lại ba mục trong Bảng tin sạch: \"Bỏ bài đã lướt qua\", \"Bỏ bài tạo bằng AI\" và \"Ẩn bài theo từ khoá, người, Trang\". Tắt từng cái rồi kéo bảng tin để thử.",
   "trang": "ads",
-  "tu": "mất bài thiếu"
+  "tu": "mất bài thiếu",
+  "group": "Common problems",
+  "ask": "Friends' posts are missing",
+  "answer": "Check three switches in Clean feed: \"Hide Posts You Have Seen\", \"Hide AI Posts\" and \"Hide Posts by Word or Name\". Turn them off one at a time and pull down the feed to try.",
+  "find": "lost posts hidden"
  },
  {
   "nhom": "Sự cố hay gặp",
   "hoi": "Cuộc gọi tự ngắt hoặc hai app cùng reo",
   "dap": "Bật \"Chỉ đổ chuông ở Messenger\" trong Hệ thống rồi mở lại app. Mục này chỉ có tác dụng khi máy có Messenger.",
   "trang": "setting",
-  "tu": "gọi chuông"
+  "tu": "gọi chuông",
+  "group": "Common problems",
+  "ask": "Calls end by themselves, or two apps ring",
+  "answer": "Turn on \"Ring in Messenger Only\" in System and open the app again. It only works when Messenger is installed.",
+  "find": "call ring"
  },
  {
   "nhom": "Sự cố hay gặp",
   "hoi": "Hình nền hoặc kính không hiện",
   "dap": "• Kính cần iOS 26 trở lên.\n• Nếu iPhone bật Giảm độ trong suốt thì nền sẽ bị ẩn.\n• Đang bật Chế độ nguồn điện thấp hoặc Giảm chuyển động thì video nền chỉ hiện ảnh tĩnh.\n• Chế độ nhẹ cũng tắt kính khi máy nóng.",
   "trang": "wall",
-  "tu": "liquid glass"
+  "tu": "liquid glass",
+  "group": "Common problems",
+  "ask": "The wallpaper or the glass does not show",
+  "answer": "• Glass needs iOS 26 or later.\n• With Reduce Transparency on, the wallpaper is hidden.\n• With Low Power Mode or Reduce Motion on, a video wallpaper shows as a still picture.\n• Lightweight mode also turns the glass off when the phone is hot.",
+  "find": "liquid glass"
  },
  {
   "nhom": "Bảng tin",
   "hoi": "Quay lại app thì mất bài đang đọc",
   "dap": "Bật \"Nhớ chỗ đang xem\" và \"Không tự tải lại\" trong Bảng tin sạch. Muốn xem bài mới thì kéo xuống.",
   "trang": "ads",
-  "tu": "refresh nhảy lên đầu"
+  "tu": "refresh nhảy lên đầu",
+  "group": "Feed",
+  "ask": "I come back and lose the post I was reading",
+  "answer": "Turn on \"Keep Your Place\" and \"Do Not Refresh On Return\" in Clean feed. Pull down when you want new posts.",
+  "find": "refresh jump top"
  },
  {
   "nhom": "Bảng tin",
   "hoi": "Ẩn bài theo từ khoá, người hoặc Trang",
   "dap": "Vào Bảng tin sạch › \"Ẩn bài theo từ khoá, người, Trang\". Từ khoá so nguyên từ và có phân biệt dấu. Danh sách chỉ nằm trong máy bạn.",
   "trang": "feedwords",
-  "tu": "lọc chặn"
+  "tu": "lọc chặn",
+  "group": "Feed",
+  "ask": "Hide posts by word, person or Page",
+  "answer": "Clean feed › \"Hide Posts by Word or Name\". Whole words only, and accents matter. The list stays on your phone.",
+  "find": "filter mute block"
  },
  {
   "nhom": "Bảng tin",
   "hoi": "Chép chữ ở bài viết, bình luận",
   "dap": "Có hai cách, đều ở mục Tiện ích:\n• \"Chạm 2 lần để chép chữ\": chạm 2 lần vào chữ là chép. Mặc định tắt.\n• \"Giữ hai ngón để chép chữ\": giữ hai ngón tay nửa giây lên bài để chép, dịch, đọc chữ trong ảnh hoặc lưu bài.",
   "trang": "wand.and.stars",
-  "tu": "copy sao chép"
+  "tu": "copy sao chép",
+  "group": "Feed",
+  "ask": "Copy text from posts and comments",
+  "answer": "Two ways, both in Extras:\n• \"Tap twice to copy words\": two taps on the words copy them. Off by default.\n• \"Two fingers to copy words\": hold two fingers on a post for half a second to copy, translate, read text in a picture or keep the post.",
+  "find": "copy text"
  },
  {
   "nhom": "Bảng tin",
   "hoi": "Dịch bài hoặc đọc chữ trong ảnh",
   "dap": "Giữ hai ngón tay nửa giây lên bài viết, bình luận hoặc ảnh. Trang hiện ra có nút Dịch, và mục \"Chữ trong ảnh\" nếu bạn giữ lên ảnh.",
   "trang": "wand.and.stars",
-  "tu": "ocr translate"
+  "tu": "ocr translate",
+  "group": "Feed",
+  "ask": "Translate a post or read the text in a picture",
+  "answer": "Hold two fingers for half a second on a post, comment or picture. The page that opens has a Translate button, and the text in the picture when you held one.",
+  "find": "ocr translate"
  },
  {
   "nhom": "Bảng tin",
   "hoi": "Bỏ hộp hỏi lại khi bấm thích",
   "dap": "Vào Chống bấm nhầm rồi tắt \"Hỏi trước khi thả tim\". Các mục bình luận, chia sẻ, đăng bài, kết bạn cũng nằm ở đó.",
   "trang": "alert",
-  "tu": "xác nhận like"
+  "tu": "xác nhận like",
+  "group": "Feed",
+  "ask": "Stop being asked before each like",
+  "answer": "No accidental taps › turn off \"Confirm Like\". Comments, sharing, posting and friend actions are there too.",
+  "find": "confirm like"
  },
  {
   "nhom": "Tin và Reels",
   "hoi": "Xem tin mà người ta không biết",
   "dap": "Bật \"Xem tin không để lại dấu\" trong mục Tin. Người đăng sẽ không thấy tên bạn trong danh sách người xem.\n\nNếu bạn trả lời hoặc thả cảm xúc vào tin thì họ vẫn biết.",
   "trang": "incognito",
-  "tu": "ẩn danh story"
+  "tu": "ẩn danh story",
+  "group": "Stories and Reels",
+  "ask": "Watch stories without being seen",
+  "answer": "Turn on \"View stories without a trace\" in Stories. Your name will not be in the list of viewers.\n\nIf you reply or react, they will still know.",
+  "find": "anonymous story"
  },
  {
   "nhom": "Tin và Reels",
   "hoi": "Tải Reels, video, tin về máy",
   "dap": "Bật nút tải ở mục Lưu về máy, sau đó nút lưu hiện khi bạn xem Reels hoặc tin. \"Chọn chất lượng khi tải\" cho bạn chọn độ phân giải, tắt đi thì lấy bản nét nhất.\n\nKhông lưu được thì xem quyền Ảnh ngay đầu trang đó.",
   "trang": "download",
-  "tu": "download lưu"
+  "tu": "download lưu",
+  "group": "Stories and Reels",
+  "ask": "Save Reels, videos and stories",
+  "answer": "Turn on the download buttons in Save to phone. A button then shows while you watch. \"Choose quality when saving\" lets you pick the resolution; with it off you get the sharpest one.\n\nCannot save? Look at the Photos permission at the top of that page.",
+  "find": "download save"
  },
  {
   "nhom": "Tin và Reels",
   "hoi": "Reels tự chuyển sang video kế",
   "dap": "Bật \"Tự lướt Reels\" trong mục Reels. Cũng bật tắt nhanh được trong menu … khi đang xem.",
   "trang": "reels",
-  "tu": "auto scroll tự lướt"
+  "tu": "auto scroll tự lướt",
+  "group": "Stories and Reels",
+  "ask": "Move on to the next Reel by itself",
+  "answer": "Turn on \"Auto-scroll Reels\" in Reels. You can also switch it from the … menu while watching.",
+  "find": "auto scroll"
  },
  {
   "nhom": "Tin và Reels",
   "hoi": "Nghe video khi khoá máy, cửa sổ nổi",
   "dap": "Bật \"Cửa sổ nổi & nghe nền\" trong mục Reels rồi mở lại app. \"Nút cửa sổ nổi trên Reels\" thêm nút thu nhỏ ngay trên video.",
   "trang": "reels",
-  "tu": "pip nền background"
+  "tu": "pip nền background",
+  "group": "Stories and Reels",
+  "ask": "Keep listening with the phone locked, floating window",
+  "answer": "Turn on \"Floating window & background audio\" in Reels and open the app again. \"Enable Picture In Picture\" adds a button right on the video.",
+  "find": "pip background"
  },
  {
   "nhom": "Tin và Reels",
   "hoi": "Đăng video dài lên tin",
   "dap": "Vào Tin › \"Cắt video dài để đăng tin\". App cắt thành từng đoạn 60 giây và lưu vào Ảnh theo thứ tự. Khi đăng thì chọn tất cả các đoạn cùng lúc.",
   "trang": "incognito",
-  "tu": "cắt 60 giây"
+  "tu": "cắt 60 giây",
+  "group": "Stories and Reels",
+  "ask": "Post a long video as a story",
+  "answer": "Stories › \"Split a Long Video for Stories\". It is cut into 60-second parts, saved to Photos in order. Select all of them at once when posting.",
+  "find": "split 60 seconds"
  },
  {
   "nhom": "Giao diện",
   "hoi": "Đổi hình nền, bật Liquid Glass",
   "dap": "Vào Màu sắc & chữ › \"Hình nền & Liquid Glass\". Chọn được ảnh hoặc video lặp, chỉnh độ mờ, và bật \"Dễ đọc trên nền động\" nếu chữ khó nhìn.",
   "trang": "wall",
-  "tu": "wallpaper kính video"
+  "tu": "wallpaper kính video",
+  "group": "Looks",
+  "ask": "Change the wallpaper, turn on Liquid Glass",
+  "answer": "Colours & type › the wallpaper and Liquid Glass page. Choose a picture or a looping video, set how much it is dimmed, and turn on the readable option if words are hard to see.",
+  "find": "wallpaper glass video"
  },
  {
   "nhom": "Giao diện",
   "hoi": "Đổi bộ biểu tượng cảm xúc",
   "dap": "Vào Màu sắc & chữ › \"Bộ biểu tượng cảm xúc\". Có mẫu sẵn hoặc dùng hình của bạn, kể cả GIF. Chỉ máy bạn thấy, người khác vẫn thấy cảm xúc thường.",
   "trang": "faces",
-  "tu": "like icon reaction"
+  "tu": "like icon reaction",
+  "group": "Looks",
+  "ask": "Change the reaction faces",
+  "answer": "Colours & type › \"Reaction Faces\". Use a ready-made set or your own pictures, GIFs included. Only you see them; others see the usual reactions.",
+  "find": "like icon reaction"
  },
  {
   "nhom": "Giao diện",
   "hoi": "Đổi icon app",
   "dap": "Vào Màu sắc & chữ › Icon app.\n\nCó máy iOS không cho đổi, thường là khi app được ký bằng cert của bundle khác (hay gặp ở cert cấp theo UDID). Khi đó hãy chọn icon trong app ký (ESign, KSign...) ngay trước khi cài.\n\nCũng có thể ký với đúng bundle ghi trong cert, nhưng cách này mất thông báo đẩy của Facebook.",
   "trang": "appicon",
-  "tu": "biểu tượng không đổi được icon lỗi 54"
+  "tu": "biểu tượng không đổi được icon lỗi 54",
+  "group": "Looks",
+  "ask": "Change the app icon",
+  "answer": "Colours & type › App Icon.\n\nSome phones refuse, most often when the app was signed with the certificate of another bundle, as with certificates issued by UDID. Choose the icon in your signing app (ESign, KSign...) right before installing.\n\nSigning with the very bundle named in the certificate also works, but then Facebook's push notifications are lost.",
+  "find": "icon error 54"
  },
  {
   "nhom": "Giao diện",
   "hoi": "Đổi phông chữ, thêm font của bạn",
   "dap": "Vào Màu sắc & chữ › Phông chữ. Bạn nhập được tệp .ttf, .otf của mình.",
   "trang": "fonts",
-  "tu": "font"
+  "tu": "font",
+  "group": "Looks",
+  "ask": "Change the font or add your own",
+  "answer": "Colours & type › Font. You can bring in your own .ttf or .otf file.",
+  "find": "font"
  },
  {
   "nhom": "Giao diện",
   "hoi": "Bật nền đen",
   "dap": "Bật \"Nền đen tuyền\" trong Màu sắc & chữ. Tắt \"Giữ vạch ngăn bài viết\" nếu muốn bảng tin đen liền một khối.",
   "trang": "magic",
-  "tu": "oled dark tối"
+  "tu": "oled dark tối",
+  "group": "Looks",
+  "ask": "Turn on a black background",
+  "answer": "Turn on \"Pure black\" in Colours & type. Turn off \"Show Post Dividers\" if you want the feed in one black piece.",
+  "find": "oled dark"
  },
  {
   "nhom": "Giao diện",
   "hoi": "Tắt tuyết rơi, giao diện theo mùa",
   "dap": "Vào Tiện ích › \"Giao diện theo mùa\" rồi chọn Tắt.",
   "trang": "wand.and.stars",
-  "tu": "noel tết"
+  "tu": "noel tết",
+  "group": "Looks",
+  "ask": "Stop the falling snow and the seasonal look",
+  "answer": "Extras › \"Looks for the season\" › Off.",
+  "find": "christmas tet snow"
  },
  {
   "nhom": "Riêng tư và tài khoản",
   "hoi": "Khoá Facebook bằng Face ID",
   "dap": "Vào Tiện ích › \"Khoá bằng Face ID\", chọn khoá ngay khi rời app hoặc sau vài phút. Máy phải có mật mã.",
   "trang": "wand.and.stars",
-  "tu": "mật khẩu vân tay"
+  "tu": "mật khẩu vân tay",
+  "group": "Privacy and account",
+  "ask": "Lock Facebook with Face ID",
+  "answer": "Extras › \"Lock with Face ID\". Lock as soon as you leave the app or a few minutes later. The phone needs a passcode.",
+  "find": "password touch id"
  },
  {
   "nhom": "Riêng tư và tài khoản",
   "hoi": "Xem ai huỷ kết bạn, ai không theo dõi lại",
   "dap": "Vào Tài khoản › Phân tích tài khoản rồi bấm quét. Lần đầu chỉ lưu danh sách, từ lần thứ hai mới biết ai không còn là bạn bè.\n\nNên cách nhau ít nhất 15 phút, quét dồn dập Facebook có thể tạm khoá danh sách của bạn.",
   "trang": "people",
-  "tu": "unfriend unfollow"
+  "tu": "unfriend unfollow",
+  "group": "Privacy and account",
+  "ask": "See who unfriended me or does not follow back",
+  "answer": "Account › Account Analysis, then scan. The first scan only stores the list; from the second one on you see who is no longer a friend.\n\nLeave at least 15 minutes between scans. Facebook may lock your lists for a while if you scan too often.",
+  "find": "unfriend unfollow"
  },
  {
   "nhom": "Riêng tư và tài khoản",
   "hoi": "Dấu tích và số người theo dõi có thật không",
   "dap": "Không. Dấu tích, tên nhiều màu và số người theo dõi tự gõ chỉ là trang trí trên máy bạn. Người khác vẫn thấy trang thật.",
   "trang": "people",
-  "tu": "tích xanh"
+  "tu": "tích xanh",
+  "group": "Privacy and account",
+  "ask": "Are the seal and the follower number real",
+  "answer": "No. The seal, the coloured name and the follower number you type are decoration on your own phone. Others see the real page.",
+  "find": "verified blue"
  },
  {
   "nhom": "Riêng tư và tài khoản",
   "hoi": "Xem lại bình luận bị xoá ở bài của mình",
   "dap": "Bật Tiện ích › \"Sổ bình luận\". Mod chỉ ghi những bình luận bạn đã mở xem ở bài của chính bạn, tất cả nằm trong máy.",
   "trang": "book",
-  "tu": "thu hồi cmt"
+  "tu": "thu hồi cmt",
+  "group": "Privacy and account",
+  "ask": "Read comments deleted from my own posts",
+  "answer": "Turn on Extras › \"Comment book\". Only comments you have opened on your own posts are kept, and all of it stays on the phone.",
+  "find": "deleted comment"
  },
  {
   "nhom": "Riêng tư và tài khoản",
   "hoi": "Ẩn \"đang gõ\" khi nhắn tin",
   "dap": "Bật \"Ẩn đang gõ trong chat Facebook\" ở Hệ thống. Chỉ áp dụng cho khung chat mở ngay trong Facebook, app Messenger là chuyện khác.",
   "trang": "setting",
-  "tu": "typing"
+  "tu": "typing",
+  "group": "Privacy and account",
+  "ask": "Hide \"typing\" while I write",
+  "answer": "Turn on \"Hide Typing in Facebook Chat\" in System. It covers the chat opened inside Facebook, not the Messenger app.",
+  "find": "typing"
  },
  {
   "nhom": "Riêng tư và tài khoản",
   "hoi": "Báo lỗi gửi những gì đi",
   "dap": "Chỉ khi bạn bấm gửi: lời mô tả, cách liên hệ nếu bạn ghi, phiên bản, đời máy và nhật ký của mod. Nhật ký không ghi tin nhắn hay mật khẩu, số tài khoản được che.\n\nTrước khi gửi, bấm \"Xem trước\" để đọc toàn bộ.",
   "trang": "bao-loi",
-  "tu": "riêng tư log"
+  "tu": "riêng tư log",
+  "group": "Privacy and account",
+  "ask": "What does a report send",
+  "answer": "Only when you tap send: your description, how to reach you if you filled it in, the versions, the phone model and the mod's log. The log holds no messages or passwords, and account numbers are masked.\n\nTap \"See what will be sent\" to read all of it first.",
+  "find": "privacy log"
  }
 ]

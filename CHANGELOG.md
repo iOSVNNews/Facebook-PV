@@ -2,6 +2,12 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.68
+
+- **Thêm 8 ngôn ngữ cho cài đặt mod:** Trung giản thể, Trung phồn thể, Nhật, Hàn, Indonesia, Pháp, Đức, Tây Ban Nha. Đổi ở Hệ thống › Ngôn ngữ. Hỏi đáp có tiếng Việt và tiếng Anh.
+- **Chọn English thì hết chữ Việt còn sót** ở Hỏi đáp, kết quả kiểm tra tính năng và tên icon.
+- **Sửa chữ và câu hỏi đáp từ xa:** câu dịch sai hoặc câu hỏi mới tự về máy, không cần cài lại IPA. Chỉ nhận tệp có chữ ký của iOSVN.
+
 ## Bản 1.2.67
 
 - **Chặn kỹ hơn quảng cáo và bài gợi ý ở bảng tin.** Mỗi bài được hỏi thêm một lần ngay trước khi hiện, nên bắt được cả quảng cáo nằm trong khung thường, khung nhiều quảng cáo cạnh nhau, và bài lấy từ bộ nhớ đệm.

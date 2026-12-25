@@ -11,7 +11,7 @@ signers, and some people injecting by hand, put FacebookPV.dylib into the IPA
 and leave the bundle behind. The settings then showed bare keys
 ("cat.extras.title", "nav.settings", "row.noads.title") on every row.
 
-So the dylib carries the two languages it ships (Base = English, vi) and the
+So the dylib carries every language in Localizations/ (Base = English) and the
 four colour marks the settings draw (logo, facebook, telegram, github) as raw
 bytes. FBPResources.m parses the strings with the same Foundation parser it uses
 for the bundle's copy, so the text cannot differ from what the bundle would
@@ -37,8 +37,8 @@ PACK = ROOT / "src" / "Core" / "Generated" / "FBPArt.pack"
 
 # (C name, language code as FBPKeyLanguage stores it, file)
 STRINGS = [
-    ("kFBPEmbeddedStringsBase", "Base", ROOT / "Localizations" / "Base.lproj" / "Localizable.strings"),
-    ("kFBPEmbeddedStringsVI", "vi", ROOT / "Localizations" / "vi.lproj" / "Localizable.strings"),
+    ("kFBPEmbeddedStrings" + folder.stem.replace("-", ""), folder.stem, folder / "Localizable.strings")
+    for folder in sorted((ROOT / "Localizations").glob("*.lproj"))
 ]
 
 # Only the @3x copy: UIKit scales it down, and the three of them would triple the size.
@@ -118,8 +118,7 @@ def render() -> str:
         parts.append(f'    {{ "{img}", {n}, {n}Length }},')
     parts.append("};")
     parts.append("")
-    base, vi = counts["Base"], counts["vi"]
-    parts.append(f"// Base: {base} strings, vi: {vi} strings.")
+    parts.append("// " + ", ".join(f"{lang}: {count}" for lang, count in counts.items()) + " strings.")
     parts.append("")
     return "\n".join(parts)
 

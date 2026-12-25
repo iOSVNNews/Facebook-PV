@@ -1,6 +1,9 @@
 #import "FBPHelp.h"
 #import "FBPExtras.h"
 #import "FBPHealth.h"
+#import "FBPPrefs.h"
+#import "FBPRemoteText.h"
+#import "FBPV.h"
 #import "FBPResources.h"
 #import "FBPScreens.h"
 #import "FBPToast.h"
@@ -21,7 +24,14 @@ static NSArray<NSDictionary *> *answers(void) {
         id list = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
         all = [list isKindOfClass:NSArray.class] ? list : @[];
     });
-    return all;
+    if ([[FBPPrefs.shared stringForKey:FBPKeyLanguage] isEqualToString:@"vi"]) return FBPRemoteAnswers(all);
+    NSMutableArray *english = [NSMutableArray array];
+    for (NSDictionary *one in FBPRemoteAnswers(all)) {
+        NSMutableDictionary *turned = [one mutableCopy];
+        turned[@"nhom"] = one[@"group"] ?: one[@"nhom"]; turned[@"hoi"] = one[@"ask"] ?: one[@"hoi"]; turned[@"dap"] = one[@"answer"] ?: one[@"dap"]; turned[@"tu"] = one[@"find"] ?: @"";
+        [english addObject:turned];
+    }
+    return english;
 }
 // "Đứng máy" is found by "dung may".
 static NSString *fold(NSString *text) {
