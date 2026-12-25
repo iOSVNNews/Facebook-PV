@@ -13,6 +13,10 @@
 + (void)scrolling;   // a list moves: the film stands still for that long
 @end
 
+// System glass with a light shade of ours on it, none of it the glass's own tint.
+@interface FBPShadedGlass : UIVisualEffectView
+@end
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -52,6 +56,9 @@ void FBPViewerVisibility(UIViewController *controller, BOOL visible);
 void FBPQuietScreen(UIViewController *controller, BOOL quiet);
 BOOL FBPVideoContrast(void);
 void FBPScreenChanged(UIViewController *controller);
+void FBPScreenComing(UIViewController *controller);   // before the first frame it is seen in
+void FBPMounted(UIView *root);                        // something was put into it
+void FBPHostLaidOut(UIView *host);                    // the contents of a row or a page were put in
 void FBPViewerClosed(void);
 // For the log: something of `v` came and went, counted on `counted`; the fourth time in a moment is written down.
 void FBPFlipped(UIView *counted, UIView *v, UIView *host, NSString *what);
@@ -68,6 +75,10 @@ void FBPRefreshLayout(UIView *control);
 void FBPFloatingLayout(UIView *view);
 // The plate of a sheet of choices, each time it is laid out.
 void FBPSheetLayout(UIView *plate);
+void FBPSurfaceArrived(UIView *page);       // a page of components was put on the screen
+void FBPStoryChrome(UIView *root);          // the buttons that lie over a story
+void FBPEmojiFace(UIView *words);           // a line that is one emoji: the chosen set's face in its place
+void FBPEmojiChanged(CALayer *words);       // other words were put where such a face is
 BOOL FBPSurfaceGlass(void);
 void FBPNoteBubble(UIView *bubble);
 void FBPDockedBar(UIView *bar);

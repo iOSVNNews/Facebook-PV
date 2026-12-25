@@ -265,6 +265,7 @@ static void attach(UIWindow *window) {
     hold.numberOfTouchesRequired = 2; hold.minimumPressDuration = .4; hold.allowableMovement = 24;
     hold.cancelsTouchesInView = YES; hold.delaysTouchesBegan = NO; hold.delegate = FBPTwoFingers.shared;
     [window addGestureRecognizer:hold];
+    FBPTapCopyAttach(window);
     FBPHealthNote(FBPKeyReader,YES,[@"đã gắn cử chỉ, chờ hai ngón, " stringByAppendingString:NSStringFromClass(window.class)]);
 }
 void FBPReaderTry(void) {

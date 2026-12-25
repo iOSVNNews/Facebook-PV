@@ -9,6 +9,7 @@
 
 extern "C" void FBPInstallPublicAlias(void);
 extern void FBPInitFeedHooks(void);
+extern void FBPInitFeedGate(void);
 extern void FBPInitFeedRestoreHooks(void);
 extern void FBPInitAILabelHooks(void);
 extern void FBPInitFeedSeenHooks(void);
@@ -56,6 +57,7 @@ extern "C" void FBPVP9BridgePrewarm(void);
 /// Each group latches with FBP_ONCE, so repeat calls install each hook once.
 static void FBPInstallHooks(void) {
     FBPInitFeedHooks();
+    FBPInitFeedGate();
     FBPInitFeedRestoreHooks();
     FBPInitAILabelHooks();
     FBPInitFeedSeenHooks();

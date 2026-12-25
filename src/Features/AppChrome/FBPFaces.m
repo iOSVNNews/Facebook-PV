@@ -592,6 +592,73 @@ void FBPStoryFlight(UIView *view, CALayer *theirs) {
     // It runs on unseen: the story waits for its end before it goes on.
     if ([theirs isKindOfClass:CALayer.class] && (storyArtOf(view) || greatOf(view))) theirs.mask = [CALayer layer];
 }
+// "😭 😂 😍 👏 😯" under somebody's status are letters and not reactions: a face of the set lies in
+// the place of each. What a tap sends stays Facebook's.
+static char emojiKey;
+static int emojiFaces;                                                 // none yet: a change of words costs nothing
+void FBPEmojiFace(UIView *v) {
+    static NSDictionary *names; static NSCache<NSString *,UIImage *> *kept; static SEL text; static NSCharacterSet *blank; static dispatch_once_t once;
+    dispatch_once(&once,^{
+        text = NSSelectorFromString(@"attributedString"); kept = [NSCache new]; kept.countLimit = 40;
+        blank = [NSCharacterSet characterSetWithCharactersInString:@" \n\ufe0f\u200b\u00a0"];
+        names = @{ @"😭":@"cry",@"😂":@"joy",@"🤣":@"joy",@"😍":@"eyes",@"👏":@"clap",@"🙏":@"pray",@"😘":@"kiss",@"😎":@"cool",@"😱":@"scream",@"😯":@"wow",@"😮":@"wow",@"😲":@"wow",
+                   @"❤":@"love",@"👍":@"like",@"😆":@"haha",@"🥰":@"care",@"😢":@"sad",@"😡":@"angry",@"😠":@"angry" };
+    });
+    UIImageView *over = objc_getAssociatedObject(v.layer,&emojiKey);
+    CGSize size = v.bounds.size;
+    NSString *face = nil;
+    if (size.width >= 8 && size.width <= 48 && size.height >= 8 && size.height <= 48 && [v.layer respondsToSelector:text]) {
+        id words = ((id (*)(id,SEL))objc_msgSend)(v.layer,text);
+        if ([words isKindOfClass:NSAttributedString.class] && [words length] && [words length] <= 6) {
+            NSString *said = [[words string] stringByTrimmingCharactersInSet:blank];
+            if (!said.length) said = @"-";
+            face = names[said];
+            static BOOL told;
+            // One of Facebook's quick answers that no set has a face for: its number, for the log.
+            static NSMutableSet<NSString *> *none; if (!none) none = [NSMutableSet set];
+            UIView *pill = v;
+            for (int i = 0; i < 5 && pill && !(pill.bounds.size.width >= 44 && pill.bounds.size.width <= 64 && pill.bounds.size.height >= 30 && pill.bounds.size.height <= 44); i++) pill = pill.superview;
+            if (!face && [pill isKindOfClass:UIControl.class] && [words length] <= 4 && none.count < 12 && [said characterAtIndex:0] > 0x2000 && ![none containsObject:said]) {
+                [none addObject:said];
+                NSData *code = [said dataUsingEncoding:NSUTF32LittleEndianStringEncoding];
+                if (code.length >= 4) FBPTraceLine(@"tin: cảm xúc nhanh chưa có hình U+%X",*(const uint32_t *)code.bytes);
+            }
+            if (!told && [said isEqual:@"\ufffc"]) { told = YES; FBPTraceLine(@"tin: hàng cảm xúc là hình, chưa thay được"); }
+        }
+    }
+    NSString *set = face ? chosen() : nil;
+    if (!set) {
+        if (over) { [over removeFromSuperview]; objc_setAssociatedObject(v.layer,&emojiKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC); v.layer.contentsRect = CGRectMake(0,0,1,1); }
+        return;
+    }
+    NSString *key = [NSString stringWithFormat:@"%@_%@",set,face];
+    BOOL own = [set isEqual:@"own"];
+    UIImage *image = own ? nil : [kept objectForKey:key];
+    if (!image) {
+        UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat new];
+        format.scale = 3; format.opaque = NO;
+        image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(40,40) format:format] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) { drawFace(set,face,CGRectMake(1,1,38,38)); }];
+        if (!own && image) [kept setObject:image forKey:key];
+    }
+    if (!over) {
+        over = [UIImageView new];
+        over.contentMode = UIViewContentModeScaleAspectFit;
+        over.userInteractionEnabled = NO; over.accessibilityElementsHidden = YES;
+        objc_setAssociatedObject(v.layer,&emojiKey,over,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        emojiFaces++;
+        FBPTraceLine(@"tin: thay cảm xúc nhanh bằng %@",key);
+    }
+    CGFloat side = v.clipsToBounds ? MIN(size.width,size.height) : 30;
+    if (over.superview != v) [v addSubview:over];
+    over.frame = CGRectMake((size.width - side) / 2,(size.height - side) / 2,side,side);
+    over.image = image;
+    v.layer.contentsRect = CGRectMake(2,2,1,1);                        // the letter: past its empty edge nothing is drawn
+}
+void FBPEmojiChanged(CALayer *layer) {
+    if (!emojiFaces) return;
+    if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(),^{ FBPEmojiChanged(layer); }); return; }
+    if (objc_getAssociatedObject(layer,&emojiKey) && [layer.delegate isKindOfClass:UIView.class]) FBPEmojiFace((UIView *)layer.delegate);
+}
 static UIImage *flyer(NSString *name) {
     static NSCache<NSString *,UIImage *> *kept; static dispatch_once_t once;
     dispatch_once(&once,^{ kept = [NSCache new]; kept.countLimit = 20; });

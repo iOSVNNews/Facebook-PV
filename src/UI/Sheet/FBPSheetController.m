@@ -150,7 +150,7 @@ static BOOL FBPSheetGlassOn(void) {
 /// A sheet of clear system glass behind a card's content.
 static UIVisualEffectView *FBPSheetGlass(UIView *card) {
     if (!FBPSheetGlassOn()) return nil;
-    UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:FBPGlassMaterial()];
+    UIVisualEffectView *glass = [[FBPShadedGlass alloc] initWithEffect:FBPGlassMaterial()];
     glass.frame = card.bounds;
     glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     glass.userInteractionEnabled = NO;

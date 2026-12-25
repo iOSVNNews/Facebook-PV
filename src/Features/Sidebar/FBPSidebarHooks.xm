@@ -71,6 +71,10 @@ static const NSInteger kFBPSidebarFollowIdleFrames = 2;
 @property (nonatomic) NSInteger followIdle;
 @end
 
+#ifdef __cplusplus
+extern "C"
+#endif
+void FBPSettingsWarm(void);
 @implementation FBPSidebarEntryRow {
     UIView *_card;
     UIImageView *_glyph;
@@ -83,6 +87,7 @@ static const NSInteger kFBPSidebarFollowIdleFrames = 2;
 
     _leadingInset = kFBPSidebarDefaultInset;
     self.backgroundColor = UIColor.clearColor;
+    FBPSettingsWarm();
     // A product name, so not run through the string catalog.
     self.accessibilityLabel = @"Facebook VN";
     self.accessibilityTraits = UIAccessibilityTraitButton;

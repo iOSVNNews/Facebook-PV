@@ -52,6 +52,35 @@ static void FBPSetAppIcon(NSString *name, int tries, void (^done)(NSError *));
 
 @end
 
+#pragma mark - Whether iOS will take a change at all
+
+// With another bundle in the signature than the app's own, iOS 18.7 on an iPhone XS Max turned every
+// change down with -54, and took it once both were the same. Another phone with the same kind of
+// certificate is said to take it all the same. So the signature alone settles nothing: only a
+// refusal that was really met is spoken of, and it is forgotten as soon as a change goes through.
+static NSString *const kRefused = @"appicon.refused";   // the bundle and the iOS it was met with
+static NSString *FBPHere(void) { return [NSString stringWithFormat:@"%@ %@",NSBundle.mainBundle.bundleIdentifier,UIDevice.currentDevice.systemVersion]; }
+static BOOL FBPIconRefused(void) { return [[FBPPrefs.shared stringForKey:kRefused] isEqualToString:FBPHere()]; }
+typedef struct CF_BRIDGED_TYPE(id) __SecTask *FBPSecTask;
+extern FBPSecTask SecTaskCreateFromSelf(CFAllocatorRef allocator);
+extern CFTypeRef SecTaskCopyValueForEntitlement(FBPSecTask task, CFStringRef entitlement, CFErrorRef *error);
+NSString *FBPSignedFor(void) {                          // the bundle in the signature, or nil when it is this one or unknown
+    static NSString *other; static dispatch_once_t once;
+    dispatch_once(&once,^{
+        FBPSecTask task = SecTaskCreateFromSelf(NULL);
+        if (!task) return;
+        id value = CFBridgingRelease(SecTaskCopyValueForEntitlement(task,CFSTR("application-identifier"),NULL));
+        CFRelease(task);
+        NSString *whole = [value isKindOfClass:NSString.class] ? value : nil, *mine = NSBundle.mainBundle.bundleIdentifier;
+        NSRange dot = [whole rangeOfString:@"."];
+        if (!mine.length || dot.location == NSNotFound) return;
+        NSString *named = [whole substringFromIndex:dot.location + 1];
+        if (named.length && ![named isEqualToString:mine]) other = named;
+        FBPTraceLine(@"icon app: chữ ký dành cho %@, app là %@",named,mine);
+    });
+    return other;
+}
+
 #pragma mark - The icon that was chosen stays
 
 // Facebook sells other icons with a subscription, and has a job of its own that puts the first
@@ -95,7 +124,7 @@ static BOOL gOurs;                                      // the call that is unde
         NSString *now = app.alternateIconName, *chosen = [FBPPrefs.shared stringForKey:kChosen];
         if (!chosen.length) { if (now.length) [FBPPrefs.shared setString:now forKey:kChosen]; return; }
         NSString *want = [chosen isEqualToString:@"-"] ? nil : chosen;
-        if (!want || [want isEqualToString:now]) return;
+        if (!want || [want isEqualToString:now] || FBPIconRefused()) return;
         // Gone after the app was put on anew without it: then there is nothing to go back to.
         if (![NSBundle.mainBundle.infoDictionary[@"CFBundleIcons"][@"CFBundleAlternateIcons"] objectForKey:want]) { [FBPPrefs.shared setString:nil forKey:kChosen]; return; }
         if (app.applicationState != UIApplicationStateActive) { looked = NO; return; }
@@ -129,10 +158,11 @@ static void FBPSetAppIcon(NSString *name, int tries, void (^done)(NSError *)) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.4 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ FBPSetAppIcon(next,3,nextDone); });
             return;
         }
-        if (error && tries > 1) {
+        if (error && tries > 1 && !(error.code == -54 && FBPIconRefused())) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.7 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ FBPSetAppIcon(name,tries - 1,done); });
             return;
         }
+        if (error.code == -54 || (!error && FBPIconRefused())) [FBPPrefs.shared setString:error ? FBPHere() : nil forKey:kRefused];
         if (error) gFBPSuppressIconAlert = NO;
         else [FBPPrefs.shared setString:name ?: @"-" forKey:kChosen];
         FBPTraceLine(@"icon app: %@ %@",name ?: @"mặc định",error ? [NSString stringWithFormat:@"lỗi %@ %ld",error.domain,(long)error.code] : @"đã đổi");
@@ -460,17 +490,18 @@ static BOOL FBPHasOriginalEntry(void) {
     for (NSDictionary *entry in self.icons) if ([entry[kImage] hasPrefix:@"fbpv_"]) return NO;
     return YES;
 }
+- (NSString *)note { return FBPIconRefused() && FBPSignedFor() ? FBPL(@"appicon.error.signed") : [self ownIconsMissing] ? FBPL(@"appicon.missing") : nil; }
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-    return [self ownIconsMissing] ? UITableViewAutomaticDimension : 8.0;
+    return [self note] ? UITableViewAutomaticDimension : 8.0;
 }
 - (CGFloat)tableView:(UITableView *)tableView estimatedHeightForFooterInSection:(NSInteger)section {
-    return [self ownIconsMissing] ? 60.0 : 8.0;
+    return [self note] ? 60.0 : 8.0;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return [self ownIconsMissing] ? FBPL(@"appicon.missing") : nil;
+    return [self note];
 }
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-    return [self ownIconsMissing] ? nil : [[UIView alloc] init];
+    return [self note] ? nil : [[UIView alloc] init];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView
@@ -536,7 +567,7 @@ static BOOL FBPHasOriginalEntry(void) {
                 NSString *now = UIApplication.sharedApplication.alternateIconName;
                 page.selectedName = [now isEqualToString:kOurs] && FBPHasOriginalEntry() ? nil : now;     // what is really there
                 [page.tableView reloadData];
-                [page showError:FBPL(@"appicon.error.failed")];
+                [page showError:error.code == -54 && FBPSignedFor() ? FBPL(@"appicon.error.signed") : FBPL(@"appicon.error.failed")];
             }
             return;
         }

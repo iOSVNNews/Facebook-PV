@@ -49,6 +49,9 @@ FacebookPV_FILES = \
 	src/Features/Privacy/FBPHistoryHooks.xm \
 	src/Features/Feed/FBPFeedHooks.xm \
 	src/Features/Feed/FBPFeedSurveyHooks.xm \
+	src/Features/Feed/FBPFeedGate.xm \
+	src/Features/Feed/FBPFeedJudge.m \
+	src/Features/Feed/FBPFeedRules.m \
 	src/Features/Ads/FBPAdsHooks.xm \
 	src/Features/Audio/FBPAudioFocus.xm \
 	src/Features/Audio/FBPBackgroundPlay.xm \
@@ -86,6 +89,8 @@ FacebookPV_FILES = \
 	src/Features/Extras/FBPLock.m \
 	src/Features/Extras/FBPLimit.m \
 	src/Features/Extras/FBPReader.m \
+	src/Features/Extras/FBPTapCopy.m \
+	src/Features/Extras/FBPHelp.m \
 	src/Features/Extras/FBPPhrases.m \
 	src/Features/Extras/FBPBook.m \
 	src/Features/Extras/FBPExtrasHooks.xm \
@@ -147,6 +152,11 @@ endif
 FBP_ART_PACK := $(CURDIR)/src/Core/Generated/FBPArt.pack
 src/Core/FBPArtPack.m_CFLAGS = -DFBP_ART='"$(FBP_ART_PACK)"'
 $(shell [ $(FBP_ART_PACK) -nt src/Core/FBPArtPack.m ] && touch src/Core/FBPArtPack.m)
+
+# The answers of "Hỏi đáp" lie in the dylib too, for whoever injects only that.
+FBP_HELP := $(CURDIR)/resources/hoi-dap.json
+src/Features/Extras/FBPHelp.m_CFLAGS = -DFBP_HELP='"$(FBP_HELP)"'
+$(shell [ $(FBP_HELP) -nt src/Features/Extras/FBPHelp.m ] && touch src/Features/Extras/FBPHelp.m)
 
 # The tweak's own version, read from control, exposed to the code as FBP_VERSION
 # (an NSString literal) so the update checker can compare against GitHub releases.

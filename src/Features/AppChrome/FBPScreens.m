@@ -197,7 +197,7 @@ static NSString *glassBehind(UIView *v) {
     CGRect me = [v convertRect:v.bounds toView:nil];
     CGPoint middle = CGPointMake(CGRectGetMidX(me),CGRectGetMidY(me));
     UIView *up = v;
-    for (int i = 0; up.superview && i < 12; i++, up = up.superview) {
+    for (int i = 0; up.superview && i < 60 && ![up isKindOfClass:UICollectionViewCell.class] && ![up isKindOfClass:UITableViewCell.class]; i++, up = up.superview) {   // the glass of a header lies many views up
         if (glassy(up.superview)) return @"nằm trong khung kính";
         for (UIView *sub in up.superview.subviews) {
             if (sub == up) break;
@@ -224,14 +224,17 @@ static void listButtons(UIView *v, UIWindow *w, int depth, int *left, int *count
     if ((control || tap) && r.size.width >= 14 && r.size.height >= 14 && CGRectIntersectsRect(r,w.bounds)) {
         NSString *behind = glassIn(v,5) ? @"trong nút" : glassBehind(v), *picture = pictureOf(v,5), *call = control ? callOf((UIControl *)v) : nil, *mark = partName(v.accessibilityIdentifier);
         NSString *why = @"";
+        CGFloat r0=0,g0=0,b0=0,a0=0;
+        CGColorRef plate = v.layer.backgroundColor;
+        BOOL solid = !behind && plate && [[UIColor colorWithCGColor:plate] getRed:&r0 green:&g0 blue:&b0 alpha:&a0] && a0 > .5;
+        if (solid) ++*bare;             // words and faces have no plate, and want no glass
         if (!behind) {
-            ++*bare;
             why = [NSString stringWithFormat:@" %@%@",[v isKindOfClass:UIButton.class] ? FBPButtonWhy((UIButton *)v) : FBPSurfaceWhy(v),r.size.height <= 90 ? FBPPlateWhy(v) : @""];
         }
         ++*count;
-        [out appendFormat:@"  %@ %@ %.0f,%.0f %.0fx%.0f nền=%@ px=%@%@%@%@ kính=%@%@ · trong %@\n",control ? @"nút" : @"chạm",shortName(v),r.origin.x,r.origin.y,r.size.width,r.size.height,
+        [out appendFormat:@"  %@ %@ %.0f,%.0f %.0fx%.0f nền=%@ px=%@%@%@%@ kính=%@%@%@ · trong %@\n",control ? @"nút" : @"chạm",shortName(v),r.origin.x,r.origin.y,r.size.width,r.size.height,
             named(v.layer.backgroundColor) ?: @"-",seen(shot,r),mark ? [@" id=" stringByAppendingString:mark] : @"",picture ? [@" hình=" stringByAppendingString:picture] : @"",
-            call ? [@" gọi=" stringByAppendingString:call] : @"",behind ?: @"KHÔNG",why,shortName(v.superview)];
+            call ? [@" gọi=" stringByAppendingString:call] : @"",behind ?: @"không",why,solid ? @" <== NỀN ĐẶC CHƯA CÓ KÍNH" : @"",shortName(v.superview)];
     }
     for (UIView *sub in v.subviews) listButtons(sub,w,depth + 1,left,count,bare,shot,out);
 }
@@ -252,7 +255,7 @@ static void takeButtons(void) {
     if (!count) return;
     NSDateFormatter *clock = [NSDateFormatter new];
     clock.dateFormat = @"HH:mm:ss";
-    NSString *all = [NSString stringWithFormat:@"-- %@ · %@ · %d nút, %d chưa có kính · %.0f ms%@\n%@",current,[clock stringFromDate:NSDate.date],count,bare,(CACurrentMediaTime() - lastButtons) * 1000,FBPLiquidLS() ? @" · Liquid LS" : @"",out];
+    NSString *all = [NSString stringWithFormat:@"-- %@ · %@ · %d nút, %d nút nền đặc chưa có kính · %.0f ms%@\n%@",current,[clock stringFromDate:NSDate.date],count,bare,(CACurrentMediaTime() - lastButtons) * 1000,FBPLiquidLS() ? @" · Liquid LS" : @"",out];
     // The latest of each screen, and the one with the most in it: a menu or a panel that was open.
     NSString *more = [current stringByAppendingString:@" (nhiều nút nhất)"];
     if (buttonLists.count >= 120 && !buttonLists[current]) return;

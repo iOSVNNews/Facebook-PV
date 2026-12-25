@@ -25,6 +25,7 @@
 #import "FBPTrace.h"
 
 #import <objc/runtime.h>
+#import <stdatomic.h>
 
 #pragma mark - Ad screenshot watching
 
@@ -36,6 +37,10 @@
 
 + (void)onAdFocus:(id)arg1 adId:(id)arg2 analyticsModule:(id)arg3 {
     FBPTraceFire("telemetry.AdsScreenshotVisibilityEmitter.onAdFocus");
+    // An ad is in sight although ads are off: where, so that the next build can see to it.
+    static atomic_int told;
+    if (FBPEnabled(FBPKeyNoAds) && atomic_fetch_add(&told,1) < 6)
+        FBPTraceLine(@"quảng cáo vẫn lọt, ở trang %@",[arg3 isKindOfClass:NSString.class] && [arg3 rangeOfString:@"^[A-Za-z0-9_.]{1,60}$" options:NSRegularExpressionSearch].location != NSNotFound ? arg3 : @"?");
     if (FBPEnabled(FBPKeyNoTelemetry)) return;
     %orig;
 }

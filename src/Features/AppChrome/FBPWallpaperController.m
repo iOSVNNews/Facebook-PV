@@ -62,7 +62,7 @@ forRowAtIndexPath:(NSIndexPath *)indexPath {
 - (void)updatePreview {
     [_glass removeFromSuperview];
     UIVisualEffect *effect = FBPEnabled(FBPWallGlass) ? FBPGlassMaterial() : nil;
-    _glass = effect ? [[UIVisualEffectView alloc] initWithEffect:effect] : [UIView new];
+    _glass = effect ? [[FBPShadedGlass alloc] initWithEffect:effect] : [UIView new];
     if (!effect) _glass.backgroundColor = UIColor.secondarySystemBackgroundColor;
     _glass.frame = CGRectMake(12,12,_preview.bounds.size.width-24,48);
     _glass.layer.cornerRadius = FBPEnabled(FBPWallGlass) ? 24 : 10;

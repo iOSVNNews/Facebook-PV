@@ -3,6 +3,7 @@
 "appicon.applied" = "%@ icon applied";
 "appicon.default" = "Default";
 "appicon.error.failed" = "The icon could not be changed.";
+"appicon.error.signed" = "iOS turned the change down on this phone, most likely because the app was signed with the certificate of another bundle. Choose the icon in your signing app before installing.";
 "appicon.missing" = "The other Facebook VN icons (Neon, Liquid Glass, Tết…) are part of the IPA. iOS does not let an injected dylib add icons, so only Facebook's own are listed here.";
 "appicon.error.unsupported" = "This app does not allow changing its icon.";
 
@@ -648,6 +649,9 @@
 "limit.leave" = "Leave Facebook";
 "limit.more" = "10 more minutes";
 "limit.free" = "Not again today";
+"row.tapcopy.title" = "Tap twice to copy words";
+"row.tapcopy.desc" = "Posts, comments and messages inside Facebook.";
+"footer.tapcopy" = "Only on words. Photos, videos, buttons and stories work as before. While on, a single tap on words opens a post a moment later.";
 "footer.reader" = "Hold two fingers for half a second on a post, a comment or a photo.";
 "row.reader.title" = "Two fingers to copy words";
 "row.reader.desc" = "Copy, translate, read words in a photo, keep the post.";
@@ -707,3 +711,35 @@
 "reader.sample" = "Xin chào! This is a sample. Tap Copy, Translate or Save.";
 "reader.hint" = "Tip: hold two fingers on a post to copy, translate or save it";
 "phrases.samples" = "Thank you so much!|Have a lovely day|Please send me a message|Merry Christmas!";
+
+"menu.help" = "Help";
+"row.help.title" = "Questions and answers";
+"row.help.desc" = "How each feature works and what to do when it does not. In Vietnamese.";
+"row.report.title" = "Report a problem to iOSVN";
+"row.report.desc" = "Pick what is wrong and send, with the log attached.";
+"help.search" = "Search";
+"help.open" = "Open %@";
+"help.still" = "Still stuck?";
+"help.none" = "No answer for this yet";
+"help.telegram" = "Ask on Telegram";
+"report.kinds" = "The app crashed|Freezes, stutters or runs hot|Ads or suggested posts still show|Cannot download videos or photos|No notifications|Something looks wrong|A feature is on but does nothing";
+"report.what" = "What went wrong";
+"report.more" = "More, if you like";
+"report.go" = "Send";
+"report.hint" = "What you were doing, and on which screen";
+"report.contact" = "Your Telegram, optional";
+"report.look" = "See what will be sent";
+"report.reading" = "Reading the log…";
+"report.send" = "Send to iOSVN";
+"report.sending" = "Sending…";
+"report.note" = "Nothing leaves before you press send. It goes straight to iOSVN on Telegram. The log holds no messages or passwords, and account numbers are masked. Do not write passwords or codes in the description.";
+"report.empty" = "Pick a problem or write a few words";
+"report.done" = "Report sent";
+"report.code" = "Your code is %@. Mention it when you ask on Telegram.";
+"report.copycode" = "Copy code";
+"report.close" = "Close";
+"report.share" = "Share the file";
+"report.failed" = "Not sent";
+"report.often" = "You have sent several already. Try again later.";
+"report.closed" = "The iOSVN server does not take this report yet. Please share the file in the Telegram group.";
+"report.net" = "Check the connection and try again, or share the file in the iOSVN Telegram group.";

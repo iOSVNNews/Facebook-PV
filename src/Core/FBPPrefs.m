@@ -107,6 +107,7 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPKeyLock             : @"off",
         FBPKeyLimit            : @"off",
         FBPKeyReader           : @YES,
+        FBPKeyTapCopy          : @NO,    // a single tap on words then waits a moment: theirs to choose
         FBPKeyBook             : @NO,
         FBPWallGlass           : @YES,
         FBPWallCards           : @YES,

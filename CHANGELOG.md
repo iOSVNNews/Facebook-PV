@@ -2,6 +2,69 @@
 
 Trước bản 1.2.26 app tên là Facebook PV.
 
+## Bản 1.2.67
+
+- **Chặn kỹ hơn quảng cáo và bài gợi ý ở bảng tin.** Mỗi bài được hỏi thêm một lần ngay trước khi hiện, nên bắt được cả quảng cáo nằm trong khung thường, khung nhiều quảng cáo cạnh nhau, và bài lấy từ bộ nhớ đệm.
+- **Loại quảng cáo mới chặn được từ xa:** app xem danh sách tên của iOSVN khoảng 12 giờ một lần, chỉ nhận tên có chữ ký, không gửi thông tin gì của bạn.
+- **Báo lỗi rõ hơn:** nhật ký ghi loại khung mà Facebook đưa về và trang nào còn lọt quảng cáo, không ghi nội dung bài.
+
+## Bản 1.2.66
+
+- **Trang Icon app không báo trước nữa.** Bản 1.2.65 đoán theo chữ ký nên có thể nói "không đổi được" cả ở máy vẫn đổi được. Giờ chỉ báo khi iOS thật sự từ chối.
+
+## Bản 1.2.65
+
+- **Nói rõ vì sao không đổi được icon app:** khi app được ký bằng cert của bundle khác, trang Icon app báo trước và chỉ cách chọn icon lúc ký. Trước đây chỉ hiện "Không thể thay đổi biểu tượng".
+
+## Bản 1.2.64
+
+- **Hỏi đáp ngay trong app:** cách dùng từng tính năng và xử lý sự cố hay gặp, tìm không dấu, có nút mở thẳng mục cần tìm. Nằm ngay đầu trang cài đặt.
+- **Báo lỗi cho iOSVN:** chọn lỗi có sẵn rồi bấm gửi, kèm nhật ký và kết quả kiểm tra tính năng. Xem trước được toàn bộ nội dung, chỉ gửi khi bạn bấm.
+
+## Bản 1.2.63
+
+- **Chạm 2 lần để chép chữ:** chạm hai lần vào chữ của bài viết, bình luận hoặc tin nhắn trong Facebook là chép xong. Bật ở Tiện ích. Ảnh, video và nút vẫn thả tim, phóng to như cũ. Chạm vào tên người bình luận thì chép lời bình luận.
+
+## Bản 1.2.62
+
+- **Bảng "Bạn đang cảm thấy thế nào?" hết mảng xám dưới hàng tab.** Cả danh sách nằm trong một dòng, và mod phủ lớp "dễ đọc" 60% lên dòng đó. Trong bảng trượt lớp này được bỏ, giống bảng Nhạc.
+- **Bảng "Vị trí", "Nhạc", "Cảm xúc" có nền và kính ngay khi bắt đầu trượt lên.** Trước đây đầu bảng và ô tìm kiếm còn xám đặc lúc đang trượt.
+- **Mở cài đặt nhẹ hơn:** biểu tượng được vẽ sẵn ít giây sau khi mở app, không đợi đến lúc mở menu.
+
+## Bản 1.2.61
+
+- **Bảng "Bạn đang cảm thấy thế nào?", "Vị trí", "Nhạc" khi viết bài có hình nền.** Trước đây đầu bảng, dải tay nắm và danh sách mỗi thứ một mảng xám đặc, còn chỗ trống thì chữ của trang dưới lẫn vào. Giờ cả bảng một nền liền, ô tìm kiếm là kính.
+- **Bảng trượt thấp là kính mờ,** chữ ở trang dưới không còn xuyên qua.
+- **Bớt cảnh xám trước, kính sau.** Trang mới có nền và kính ngay từ lúc trượt vào, không đợi trượt xong. Bài viết và dòng danh sách được thay nền ngay khi Facebook đặt nội dung vào, trước đây phải chờ khoảng một phần ba giây.
+- **Trang xin quyền phủ kín màn hình** (như xin quyền vị trí) có hình nền thay cho mảng xám đặc.
+
+## Bản 1.2.60
+
+- **Bong bóng bình luận thành kính.** Trước đây chúng vẫn là khối xám, ô "Viết bình luận" ở cuối trang cũng nhẹ màu hơn để thấy kính.
+- **Nút máy ảnh cạnh "Gửi tin nhắn" ở trang tin** có kính như ô bên cạnh.
+- **Trang Nhóm và trang chọn nhạc hiện nền ngay khi mở**, không còn khoảng một giây xám đặc.
+- **Mở cài đặt nhẹ hơn:** biểu tượng được nạp sẵn khi bạn mở menu, quay lại từ một trang con không dựng lại cả lưới.
+
+## Bản 1.2.59
+
+- **Trang tìm kiếm có hình nền thật sự khi đang gõ.** Mod nhầm cả trang là ô nhập chữ nên bỏ qua phần kết quả. Bản 1.2.58 chưa sửa đúng chỗ này.
+- **Bảng "..." của tin thành kính, hết sọc.** Các dòng nằm trong một khung cuộn mà mod chưa từng nhìn vào. Mỗi khối lựa chọn có viền sáng mảnh khi bật Liquid LS.
+
+## Bản 1.2.58
+
+- **Kết quả tìm kiếm có nền.** Danh sách gợi ý khi đang gõ từng đè một tấm đen đặc lên hình nền, vì nó hiện ra sau khi mod đã xem xong trang.
+- **Bảng "..." của tin** không còn sọc đậm nhạt giữa các dòng, phần đến trễ cũng được bỏ nền đặc để thấy kính.
+- **Trang tin và trạng thái của bạn bè có kính:** nút "Tạo trạng thái", hàng cảm xúc nhanh, bong bóng "Sao chép vào trạng thái" và ô "Gửi tin nhắn".
+- **Hàng cảm xúc nhanh dùng bộ icon bạn chọn** (khóc, cười ra nước mắt, mắt tim, vỗ tay, ngạc nhiên...). Khi chạm, Facebook vẫn gửi emoji gốc nên người nhận thấy như thường.
+- **Nền video ở trang cài đặt hết chớp** khi chuyển qua lại giữa các trang.
+
+## Bản 1.2.57
+
+- **Kính bớt nháy ở mọi trang:** màu phủ của kính giờ là một lớp riêng đứng yên, giống cách đã chữa tên đoạn chat ở Zalỏ. Trước đây màu nằm trong chính tấm kính của iOS nên có thể chập chờn lúc trang đang trượt.
+- **Thanh tab dưới cùng** chỉ nhận kính một lần. Mod từng đặt lại kính mới mỗi lần thanh được xếp lại.
+- **Nhật ký theo dõi kính sát hơn:** chỉ tính những lần nháy mắt nhìn thấy được, báo từ 3 lần trong 1,5 giây, và chỉ đánh dấu nút có nền đặc mà thiếu kính (trước đây đếm cả chữ và ảnh đại diện).
+- **Nhật ký kín hơn:** bỏ hẳn một dòng có thể chép tên người hoặc chữ trong thông báo, và các câu báo lỗi nguyên văn của app. Giờ chỉ còn tên trường, độ dài và mã lỗi.
+
 ## Bản 1.2.56
 
 - **Vuốt sang phải để về Trang chủ không còn chồng hình.** Trang đang mở, ảnh chụp của nó và bảng tin từng hiện xuyên qua nhau.

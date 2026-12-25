@@ -21,6 +21,7 @@ extern BOOL FBPModelWasSeenBefore(id model);
 /// Defined in FBPAIPostHooks.xm: the whole unit goes, not the badge on it.
 extern BOOL FBPModelIsAIGenerated(id model);
 #import "FBPFeedWords.h"
+#import "FBPFeedJudge.h"
 
 /// Feed category token -> the preference that suppresses it. Built once:
 /// -initWithFBPandoTree: is on the hot path for every item in the feed.
@@ -315,6 +316,13 @@ static BOOL FBPClaimDiagnosticLine(NSString *line) {
     return fresh;
 }
 
+/// The name of a category ("ORGANIC", "SPONSORED"), and nothing that could be somebody's words.
+static NSString *FBPDiagnosticWord(id value) {
+    if ([value isKindOfClass:NSNumber.class]) return [value stringValue];
+    if (![value isKindOfClass:NSString.class]) return @"-";
+    return [value rangeOfString:@"^[A-Za-z_]{1,48}$" options:NSRegularExpressionSearch].location != NSNotFound ? value : @"<ẩn>";
+}
+
 /// A printable description of @c key on @c model, or nil. The leading tag is
 /// @c sel for a declared accessor, @c kvc for a -valueForKey: resolution.
 static NSString *FBPDiagnosticDescription(id model, NSString *key) {
@@ -333,7 +341,7 @@ static NSString *FBPDiagnosticDescription(id model, NSString *key) {
                 id value = ((id (*)(id, SEL))objc_msgSend)(model, selector);
                 if (value) {
                     return [NSString stringWithFormat:@"sel %@ <%@>",
-                            value, NSStringFromClass([value class])];
+                            FBPDiagnosticWord(value), NSStringFromClass([value class])];
                 }
             } @catch (__unused NSException *exception) {}
         }
@@ -342,7 +350,7 @@ static NSString *FBPDiagnosticDescription(id model, NSString *key) {
         id value = FBPField(model, key);
         if (value) {
             return [NSString stringWithFormat:@"kvc %@ <%@>",
-                    value, NSStringFromClass([value class])];
+                    FBPDiagnosticWord(value), NSStringFromClass([value class])];
         }
     } @catch (__unused NSException *exception) {}
     return nil;
@@ -379,21 +387,23 @@ static void FBPLogFeedUnit(id model) {
     }
 }
 
-static BOOL FBPShouldFilterModel(id model) {
-    if (!model) return NO;
+static BOOL FBPFilterSays(id model) {
 
     if (atomic_load_explicit(&gFBPLogFeedUnits, memory_order_relaxed)) {
         FBPLogFeedUnit(model);
     }
 
     // Ad rules live beside the other ad hooks, so this stays the only hook.
-    if (FBPModelIsBlockedAd(model)) return YES;
+    if (FBPModelIsBlockedAd(model)) { FBPTraceFire("ads.feed.unitDropped"); return YES; }
 
     if ([model respondsToSelector:@selector(category)]) {
         NSString *category = [model category];
         if ([category isKindOfClass:NSString.class]) {
             NSString *key = FBPCategoryMap()[category];
-            if (key && FBPEnabled(key)) return YES;
+            if (key && FBPEnabled(key)) {
+                if ([key isEqualToString:FBPKeyNoRecs]) FBPTraceFire("feed.recommendation.unitDropped");
+                return YES;
+            }
         }
     }
 
@@ -497,6 +507,19 @@ static BOOL FBPShouldFilterModel(id model) {
     return NO;
 }
 
+/// A model met while a whole row is being looked at (FBPFeedJudge) stays, and what would have become
+/// of it goes into the verdict on the row: without it the row would come up with nothing inside.
+static BOOL FBPShouldFilterModel(id model) {
+    if (!model) return NO;
+    if (!FBPJudgeLooking()) return FBPFilterSays(model);
+    FBPJudgePause(YES);
+    BOOL out = FBPFilterSays(model);
+    FBPRow what = !out ? FBPRowPlain : FBPModelIsPaid(model) ? FBPRowAd : FBPRowUnwanted;
+    FBPJudgePause(NO);
+    FBPJudgeNote(what);
+    return NO;
+}
+
 %group FBPFeed
 
 %hook FBMemModelObject
@@ -542,6 +565,7 @@ static id FBPFactoryFilterAllocated(id model) {
     NSString *cn = NSStringFromClass([model class]);
     if ((FBPFeedFilterOn(FBPFeedFilterPYMK) && FBPClassIsPYMKUnit(cn)) ||
         (FBPFeedFilterOn(FBPFeedFilterStories) && FBPClassIsStoriesUnit(cn))) {
+        FBPJudgeNote(FBPRowUnwanted);
         return nil;
     }
     return model;

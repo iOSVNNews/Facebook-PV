@@ -29,6 +29,6 @@ NSData *FBPArtData(NSString *file) {
     return nil;
 }
 UIImage *FBPArtImage(NSString *name) {
-    NSData *data = FBPArtData([name stringByAppendingString:@"@3x.png"]);
+    NSData *data = FBPArtData([name stringByAppendingString:@"@3x.png"]) ?: FBPArtData([name stringByAppendingString:@".webp"]);
     return data ? [UIImage imageWithData:data scale:3] : nil;
 }

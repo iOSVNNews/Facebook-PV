@@ -16,7 +16,7 @@
 }
 - (instancetype)initWithShade:(CGFloat)shade {
     if ((self = [super initWithFrame:CGRectZero])) {
-        _glass = [[UIVisualEffectView alloc] initWithEffect:FBPGlassMaterial()];
+        _glass = [[FBPShadedGlass alloc] initWithEffect:FBPGlassMaterial()];
         _glass.clipsToBounds = YES;
         _glass.layer.cornerCurve = kCACornerCurveContinuous;
         if (shade > 0) _glass.contentView.backgroundColor = [UIColor colorWithWhite:0 alpha:shade];

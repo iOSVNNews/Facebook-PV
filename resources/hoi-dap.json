@@ -1,0 +1,253 @@
+[
+ {
+  "nhom": "Bắt đầu",
+  "hoi": "Mở cài đặt Facebook VN ở đâu",
+  "dap": "Có ba cách:\n• Nhấn giữ chữ \"facebook\" trên đầu.\n• Nhấn giữ một tab.\n• Vào menu ☰ rồi chọn \"Facebook VN\".",
+  "tu": "menu setting mod"
+ },
+ {
+  "nhom": "Bắt đầu",
+  "hoi": "Bật rồi mà chưa thấy tác dụng",
+  "dap": "Vài tính năng chỉ nhận khi mở lại app. Bấm \"Đóng Facebook\" ở cuối trang cài đặt rồi mở lại.\n\nVẫn không được thì vào Kiểm tra tính năng xem mục đó đang chạy, lỗi hay chưa gặp.",
+  "trang": "health",
+  "tu": "không ăn không chạy khởi động lại"
+ },
+ {
+  "nhom": "Bắt đầu",
+  "hoi": "Đưa mọi cài đặt về mặc định",
+  "dap": "Vào Hệ thống › Khôi phục cài đặt gốc. Thao tác này không hoàn tác được, nên bấm \"Sao lưu cài đặt\" trước nếu bạn muốn giữ.",
+  "trang": "setting",
+  "tu": "reset đặt lại"
+ },
+ {
+  "nhom": "Bắt đầu",
+  "hoi": "Sao lưu, chuyển cài đặt sang máy khác",
+  "dap": "Vào Hệ thống › Sao lưu cài đặt để có một tệp gồm công tắc, hình nền, biểu tượng cảm xúc và font của bạn. Ở máy kia bấm \"Khôi phục cài đặt\" rồi chọn tệp đó.\n\nTệp không có tài khoản, tin nhắn hay nhật ký.",
+  "trang": "setting",
+  "tu": "backup"
+ },
+ {
+  "nhom": "Bắt đầu",
+  "hoi": "Đổi ngôn ngữ cài đặt mod",
+  "dap": "Vào Hệ thống › Ngôn ngữ. Có tiếng Việt và English.",
+  "trang": "setting",
+  "tu": "tiếng anh english"
+ },
+ {
+  "nhom": "Sự cố hay gặp",
+  "hoi": "Không có thông báo",
+  "dap": "Vào Thông báo và đọc phần kiểm tra ở cuối trang: mục nào thiếu sẽ ghi rõ.\n\nHay gặp nhất:\n• Ký bằng chứng chỉ development hoặc chứng chỉ không có quyền đẩy.\n• Đổi bundle id khi ký.\n• Quyền thông báo đang tắt trong Cài đặt của iPhone.",
+  "trang": "bell.badge.fill",
+  "tu": "noti push cầu nối"
+ },
+ {
+  "nhom": "Sự cố hay gặp",
+  "hoi": "Thông báo có nhưng không hiện nội dung",
+  "dap": "Vào Thông báo xem dòng \"Cầu nối phiên\". Nếu ghi \"Không có trong tiện ích\" thì bản đang cài thiếu cầu nối, cần cài IPA mới hơn.\n\nTin nhắn Messenger thì vẫn trống nội dung, mod không sửa được phần này.",
+  "trang": "bell.badge.fill",
+  "tu": "cầu nối trống"
+ },
+ {
+  "nhom": "Sự cố hay gặp",
+  "hoi": "Thông báo đến trễ",
+  "dap": "Khi app nằm nền, mod lấy thông báo mỗi lần iOS cho Facebook chạy nền, nên có thể trễ. Để đỡ trễ:\n• Bật Làm mới ứng dụng trong nền cho Facebook trong Cài đặt của iPhone.\n• Tắt Chế độ nguồn điện thấp.\n• Đừng vuốt tắt hẳn app.",
+  "trang": "bell.badge.fill",
+  "tu": "chậm"
+ },
+ {
+  "nhom": "Sự cố hay gặp",
+  "hoi": "Máy nóng, giật, tốn pin",
+  "dap": "Bật \"Chế độ nhẹ\" ở Tiện ích: để Tự động thì mod dừng video nền và hiệu ứng lúc pin yếu, máy nóng thì tắt cả kính. Chọn \"Luôn bật\" nếu máy đời cũ.\n\nHình nền video là thứ tốn pin nhất, đổi sang ảnh sẽ nhẹ hơn.",
+  "trang": "wand.and.stars",
+  "tu": "lag đứng khựng nóng"
+ },
+ {
+  "nhom": "Sự cố hay gặp",
+  "hoi": "App bị văng",
+  "dap": "Mở lại app rồi vào Báo lỗi, chọn \"App bị văng\" và bấm gửi. Nhật ký có ghi lần văng gần nhất nên iOSVN dò được chỗ lỗi.",
+  "trang": "bao-loi",
+  "tu": "crash thoát"
+ },
+ {
+  "nhom": "Sự cố hay gặp",
+  "hoi": "Vẫn còn quảng cáo hoặc bài gợi ý",
+  "dap": "Vào Bảng tin sạch, kiểm tra \"Chặn quảng cáo\" và \"Chặn bài gợi ý\" đã bật. Kéo xuống để tải lại bảng tin.\n\nCòn lọt thì lướt tới đúng chỗ có quảng cáo rồi vào Báo lỗi gửi ngay, ghi rõ thấy ở Bảng tin, Reels hay tin. Nhật ký lúc đó có ghi loại quảng cáo, iOSVN thêm vào danh sách chặn được mà không cần cài lại app.",
+  "trang": "ads",
+  "tu": "ads sponsor được tài trợ"
+ },
+ {
+  "nhom": "Sự cố hay gặp",
+  "hoi": "Bài của bạn bè tự nhiên biến mất",
+  "dap": "Xem lại ba mục trong Bảng tin sạch: \"Bỏ bài đã lướt qua\", \"Bỏ bài tạo bằng AI\" và \"Ẩn bài theo từ khoá, người, Trang\". Tắt từng cái rồi kéo bảng tin để thử.",
+  "trang": "ads",
+  "tu": "mất bài thiếu"
+ },
+ {
+  "nhom": "Sự cố hay gặp",
+  "hoi": "Cuộc gọi tự ngắt hoặc hai app cùng reo",
+  "dap": "Bật \"Chỉ đổ chuông ở Messenger\" trong Hệ thống rồi mở lại app. Mục này chỉ có tác dụng khi máy có Messenger.",
+  "trang": "setting",
+  "tu": "gọi chuông"
+ },
+ {
+  "nhom": "Sự cố hay gặp",
+  "hoi": "Hình nền hoặc kính không hiện",
+  "dap": "• Kính cần iOS 26 trở lên.\n• Nếu iPhone bật Giảm độ trong suốt thì nền sẽ bị ẩn.\n• Đang bật Chế độ nguồn điện thấp hoặc Giảm chuyển động thì video nền chỉ hiện ảnh tĩnh.\n• Chế độ nhẹ cũng tắt kính khi máy nóng.",
+  "trang": "wall",
+  "tu": "liquid glass"
+ },
+ {
+  "nhom": "Bảng tin",
+  "hoi": "Quay lại app thì mất bài đang đọc",
+  "dap": "Bật \"Nhớ chỗ đang xem\" và \"Không tự tải lại\" trong Bảng tin sạch. Muốn xem bài mới thì kéo xuống.",
+  "trang": "ads",
+  "tu": "refresh nhảy lên đầu"
+ },
+ {
+  "nhom": "Bảng tin",
+  "hoi": "Ẩn bài theo từ khoá, người hoặc Trang",
+  "dap": "Vào Bảng tin sạch › \"Ẩn bài theo từ khoá, người, Trang\". Từ khoá so nguyên từ và có phân biệt dấu. Danh sách chỉ nằm trong máy bạn.",
+  "trang": "feedwords",
+  "tu": "lọc chặn"
+ },
+ {
+  "nhom": "Bảng tin",
+  "hoi": "Chép chữ ở bài viết, bình luận",
+  "dap": "Có hai cách, đều ở mục Tiện ích:\n• \"Chạm 2 lần để chép chữ\": chạm 2 lần vào chữ là chép. Mặc định tắt.\n• \"Giữ hai ngón để chép chữ\": giữ hai ngón tay nửa giây lên bài để chép, dịch, đọc chữ trong ảnh hoặc lưu bài.",
+  "trang": "wand.and.stars",
+  "tu": "copy sao chép"
+ },
+ {
+  "nhom": "Bảng tin",
+  "hoi": "Dịch bài hoặc đọc chữ trong ảnh",
+  "dap": "Giữ hai ngón tay nửa giây lên bài viết, bình luận hoặc ảnh. Trang hiện ra có nút Dịch, và mục \"Chữ trong ảnh\" nếu bạn giữ lên ảnh.",
+  "trang": "wand.and.stars",
+  "tu": "ocr translate"
+ },
+ {
+  "nhom": "Bảng tin",
+  "hoi": "Bỏ hộp hỏi lại khi bấm thích",
+  "dap": "Vào Chống bấm nhầm rồi tắt \"Hỏi trước khi thả tim\". Các mục bình luận, chia sẻ, đăng bài, kết bạn cũng nằm ở đó.",
+  "trang": "alert",
+  "tu": "xác nhận like"
+ },
+ {
+  "nhom": "Tin và Reels",
+  "hoi": "Xem tin mà người ta không biết",
+  "dap": "Bật \"Xem tin không để lại dấu\" trong mục Tin. Người đăng sẽ không thấy tên bạn trong danh sách người xem.\n\nNếu bạn trả lời hoặc thả cảm xúc vào tin thì họ vẫn biết.",
+  "trang": "incognito",
+  "tu": "ẩn danh story"
+ },
+ {
+  "nhom": "Tin và Reels",
+  "hoi": "Tải Reels, video, tin về máy",
+  "dap": "Bật nút tải ở mục Lưu về máy, sau đó nút lưu hiện khi bạn xem Reels hoặc tin. \"Chọn chất lượng khi tải\" cho bạn chọn độ phân giải, tắt đi thì lấy bản nét nhất.\n\nKhông lưu được thì xem quyền Ảnh ngay đầu trang đó.",
+  "trang": "download",
+  "tu": "download lưu"
+ },
+ {
+  "nhom": "Tin và Reels",
+  "hoi": "Reels tự chuyển sang video kế",
+  "dap": "Bật \"Tự lướt Reels\" trong mục Reels. Cũng bật tắt nhanh được trong menu … khi đang xem.",
+  "trang": "reels",
+  "tu": "auto scroll tự lướt"
+ },
+ {
+  "nhom": "Tin và Reels",
+  "hoi": "Nghe video khi khoá máy, cửa sổ nổi",
+  "dap": "Bật \"Cửa sổ nổi & nghe nền\" trong mục Reels rồi mở lại app. \"Nút cửa sổ nổi trên Reels\" thêm nút thu nhỏ ngay trên video.",
+  "trang": "reels",
+  "tu": "pip nền background"
+ },
+ {
+  "nhom": "Tin và Reels",
+  "hoi": "Đăng video dài lên tin",
+  "dap": "Vào Tin › \"Cắt video dài để đăng tin\". App cắt thành từng đoạn 60 giây và lưu vào Ảnh theo thứ tự. Khi đăng thì chọn tất cả các đoạn cùng lúc.",
+  "trang": "incognito",
+  "tu": "cắt 60 giây"
+ },
+ {
+  "nhom": "Giao diện",
+  "hoi": "Đổi hình nền, bật Liquid Glass",
+  "dap": "Vào Màu sắc & chữ › \"Hình nền & Liquid Glass\". Chọn được ảnh hoặc video lặp, chỉnh độ mờ, và bật \"Dễ đọc trên nền động\" nếu chữ khó nhìn.",
+  "trang": "wall",
+  "tu": "wallpaper kính video"
+ },
+ {
+  "nhom": "Giao diện",
+  "hoi": "Đổi bộ biểu tượng cảm xúc",
+  "dap": "Vào Màu sắc & chữ › \"Bộ biểu tượng cảm xúc\". Có mẫu sẵn hoặc dùng hình của bạn, kể cả GIF. Chỉ máy bạn thấy, người khác vẫn thấy cảm xúc thường.",
+  "trang": "faces",
+  "tu": "like icon reaction"
+ },
+ {
+  "nhom": "Giao diện",
+  "hoi": "Đổi icon app",
+  "dap": "Vào Màu sắc & chữ › Icon app.\n\nCó máy iOS không cho đổi, thường là khi app được ký bằng cert của bundle khác (hay gặp ở cert cấp theo UDID). Khi đó hãy chọn icon trong app ký (ESign, KSign...) ngay trước khi cài.\n\nCũng có thể ký với đúng bundle ghi trong cert, nhưng cách này mất thông báo đẩy của Facebook.",
+  "trang": "appicon",
+  "tu": "biểu tượng không đổi được icon lỗi 54"
+ },
+ {
+  "nhom": "Giao diện",
+  "hoi": "Đổi phông chữ, thêm font của bạn",
+  "dap": "Vào Màu sắc & chữ › Phông chữ. Bạn nhập được tệp .ttf, .otf của mình.",
+  "trang": "fonts",
+  "tu": "font"
+ },
+ {
+  "nhom": "Giao diện",
+  "hoi": "Bật nền đen",
+  "dap": "Bật \"Nền đen tuyền\" trong Màu sắc & chữ. Tắt \"Giữ vạch ngăn bài viết\" nếu muốn bảng tin đen liền một khối.",
+  "trang": "magic",
+  "tu": "oled dark tối"
+ },
+ {
+  "nhom": "Giao diện",
+  "hoi": "Tắt tuyết rơi, giao diện theo mùa",
+  "dap": "Vào Tiện ích › \"Giao diện theo mùa\" rồi chọn Tắt.",
+  "trang": "wand.and.stars",
+  "tu": "noel tết"
+ },
+ {
+  "nhom": "Riêng tư và tài khoản",
+  "hoi": "Khoá Facebook bằng Face ID",
+  "dap": "Vào Tiện ích › \"Khoá bằng Face ID\", chọn khoá ngay khi rời app hoặc sau vài phút. Máy phải có mật mã.",
+  "trang": "wand.and.stars",
+  "tu": "mật khẩu vân tay"
+ },
+ {
+  "nhom": "Riêng tư và tài khoản",
+  "hoi": "Xem ai huỷ kết bạn, ai không theo dõi lại",
+  "dap": "Vào Tài khoản › Phân tích tài khoản rồi bấm quét. Lần đầu chỉ lưu danh sách, từ lần thứ hai mới biết ai không còn là bạn bè.\n\nNên cách nhau ít nhất 15 phút, quét dồn dập Facebook có thể tạm khoá danh sách của bạn.",
+  "trang": "people",
+  "tu": "unfriend unfollow"
+ },
+ {
+  "nhom": "Riêng tư và tài khoản",
+  "hoi": "Dấu tích và số người theo dõi có thật không",
+  "dap": "Không. Dấu tích, tên nhiều màu và số người theo dõi tự gõ chỉ là trang trí trên máy bạn. Người khác vẫn thấy trang thật.",
+  "trang": "people",
+  "tu": "tích xanh"
+ },
+ {
+  "nhom": "Riêng tư và tài khoản",
+  "hoi": "Xem lại bình luận bị xoá ở bài của mình",
+  "dap": "Bật Tiện ích › \"Sổ bình luận\". Mod chỉ ghi những bình luận bạn đã mở xem ở bài của chính bạn, tất cả nằm trong máy.",
+  "trang": "book",
+  "tu": "thu hồi cmt"
+ },
+ {
+  "nhom": "Riêng tư và tài khoản",
+  "hoi": "Ẩn \"đang gõ\" khi nhắn tin",
+  "dap": "Bật \"Ẩn đang gõ trong chat Facebook\" ở Hệ thống. Chỉ áp dụng cho khung chat mở ngay trong Facebook, app Messenger là chuyện khác.",
+  "trang": "setting",
+  "tu": "typing"
+ },
+ {
+  "nhom": "Riêng tư và tài khoản",
+  "hoi": "Báo lỗi gửi những gì đi",
+  "dap": "Chỉ khi bạn bấm gửi: lời mô tả, cách liên hệ nếu bạn ghi, phiên bản, đời máy và nhật ký của mod. Nhật ký không ghi tin nhắn hay mật khẩu, số tài khoản được che.\n\nTrước khi gửi, bấm \"Xem trước\" để đọc toàn bộ.",
+  "trang": "bao-loi",
+  "tu": "riêng tư log"
+ }
+]

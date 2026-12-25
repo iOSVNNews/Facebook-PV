@@ -283,7 +283,7 @@ static void fbpBeginBackgroundTask(void) {
 }
 
 - (void)pushNotifClientSyncManagerFailedWithError:(NSError *)error {
-	FBPDiagFail(@"notify", @"client-sync: FAILED — %@", error.localizedDescription ?: error);
+	FBPDiagFail(@"notify", @"client-sync: FAILED — %@ %ld", error.domain, (long)error.code);
 	gOurSyncInFlight = NO;
 	fbpEndBackgroundTask();
 	gInFlightManager = nil;
@@ -350,7 +350,7 @@ static void fbpRunClientSync(id observer, NSString *pnid) {
 		FBPDiag(@"notify", @"client sync: runWithTrigger returned");
 	} @catch (NSException *exception) {
 		gOurSyncInFlight = NO;
-		FBPDiagFail(@"notify", @"client-sync: threw %@ — %@", exception.name, exception.reason);
+		FBPDiagFail(@"notify", @"client-sync: threw %@", exception.name);
 		// A changed initialiser signature lands here, not in a crash.
 		gInFlightManager = nil;
 	}
@@ -514,9 +514,11 @@ static NSString *fbpAnswerFieldValue(id owner, NSString *key) {
 		return [NSString stringWithFormat:@"%@(%lu)", NSStringFromClass([value class]),
 		                  (unsigned long)[value count]];
 	}
-	NSString *text = [value description] ?: @"";
-	if (text.length > 80) text = [[text substringToIndex:80] stringByAppendingString:@"…"];
-	return text;
+	if ([value isKindOfClass:NSNumber.class]) return [value stringValue].length < 7 ? [value stringValue] : @"<số>";
+	// What a field says may be somebody's name or the words of a notification: how long it is
+	// tells a filled field from an empty one, and nothing else leaves the app.
+	if ([value isKindOfClass:NSString.class]) return [NSString stringWithFormat:@"%lu chữ", (unsigned long)[value length]];
+	return NSStringFromClass([value class]);
 }
 
 /// A push the fetch returned, as its class and its own declared fields rather
@@ -545,11 +547,9 @@ static NSString *fbpDescribeResult(id value) {
 	if (fields.count) {
 		[line appendFormat:@" · %@", [fields componentsJoinedByString:@" "]];
 	} else {
-		// A Pando-backed model declares no properties at all, so a prefix of
-		// the description is better than reporting an object with no fields.
-		NSString *text = [value description] ?: @"";
-		if (text.length > 300) text = [[text substringToIndex:300] stringByAppendingString:@"…"];
-		[line appendFormat:@" (no declared fields) %@", text];
+		// A Pando-backed model declares no properties at all. Its description holds
+		// the words of the notification, so only that is said.
+		[line appendString:@" (no declared fields)"];
 	}
 	return line;
 }

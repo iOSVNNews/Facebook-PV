@@ -171,6 +171,7 @@ void FBPQuietScreen(UIViewController *vc, BOOL quiet) {
     UIImageView *_poster;
     UIView *_shade;
     AVPlayerLayer *_movie;
+    CFTimeInterval _lost;                        // since when its film is out of sight, or 0
 }
 + (void)initialize {
     if (self != FBPWallpaper.class) return;
@@ -352,7 +353,19 @@ static BOOL held;
     for (FBPWallpaper *wall in visible.copy)
         for (FBPWallpaper *other in visible.copy)
             if (other != wall && [other covers:wall]) { [visible removeObject:wall]; break; }
-    for (FBPWallpaper *wall in walls.allObjects) if (![visible containsObject:wall]) [wall dropMovie];
+    // The film goes only when its wallpaper stays out of sight. Between two pages of the settings it
+    // was taken away and put back three times in a second, with the still picture in between.
+    for (FBPWallpaper *wall in walls.allObjects) {
+        if ([visible containsObject:wall]) { wall->_lost = 0; continue; }
+        if (!wall->_movie || wall->_lost) continue;
+        wall->_lost = CACurrentMediaTime();
+        CFTimeInterval mark = wall->_lost;
+        __weak FBPWallpaper *weak = wall;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(1.2 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+            FBPWallpaper *later = weak;
+            if (later && later->_lost == mark) { later->_lost = 0; [later dropMovie]; }
+        });
+    }
     if (!visible.count) {
         [player pause];
         return;
@@ -367,6 +380,7 @@ static BOOL held;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     for (FBPWallpaper *wall in visible) {
+        if (wall->_movie && wall->_movie.player != player) [wall dropMovie];      // another film was chosen
         if (!wall->_movie) {
             FBPFlipped(wall,wall,wall.superview,@"phim tắt rồi bật");
             wall->_movie = [AVPlayerLayer playerLayerWithPlayer:player];

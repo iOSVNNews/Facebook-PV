@@ -114,7 +114,7 @@ static void FBPShadeBar(UIVisualEffectView *glass, BOOL on) {
     NSArray *mine = objc_getAssociatedObject(glass, kFBPBarEffect);     // ours, and what was there
     if (!on) {
         if (!mine) return;
-        if (glass.effect == mine[0]) glass.effect = mine[1] == NSNull.null ? nil : mine[1];
+        glass.effect = mine[1] == NSNull.null ? nil : mine[1];
         glass.contentView.backgroundColor = nil;
         objc_setAssociatedObject(glass, kFBPBarEffect, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
@@ -127,17 +127,30 @@ static void FBPShadeBar(UIVisualEffectView *glass, BOOL on) {
     };
     // Liquid LS changes what the bar is made of too.
     BOOL ls = FBPLiquidLS();
-    if (!mine || glass.effect != mine[0] || [mine[2] boolValue] != ls) {
+    // What the view hands back is a copy of what it was given, never the same object. Asked for
+    // that object, the bar got new glass at every layout, and glass that is made anew comes up
+    // from nothing: it blinked. It is given again only when Facebook really put its own there.
+    UIVisualEffect *now = glass.effect;
+    static char triesKey;
+    int tries = [objc_getAssociatedObject(glass, &triesKey) intValue];
+    BOOL theirs = mine && [mine[2] boolValue] == ls && (!now || (now != mine[0] && ![now isEqual:mine[0]])) &&
+                  (!now || ![now isKindOfClass:[mine[0] class]] || (now != mine[3] && ![now isEqual:mine[3]] && tries < 3));
+    if (theirs) {
+        objc_setAssociatedObject(glass, &triesKey, @(tries + 1), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        static int told;
+        if (told++ < 6) FBPTraceLine(@"glass: thanh tab được đặt lại kính, lần %d", tries + 1);
+    }
+    if (!mine || theirs || [mine[2] boolValue] != ls) {
         Class cls = NSClassFromString(@"UIGlassEffect");
         if (![cls respondsToSelector:@selector(effectWithStyle:)]) return;
         id effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(cls, @selector(effectWithStyle:), ls ? 1 : 0);
         if (![effect isKindOfClass:UIVisualEffect.class]) return;
-        if ([effect respondsToSelector:@selector(setTintColor:)])
-            ((void (*)(id, SEL, id))objc_msgSend)(effect, @selector(setTintColor:), ls ? shade(.30, .30) : shade(.45, .45));
-        objc_setAssociatedObject(glass, kFBPBarEffect, @[effect, mine ? mine[1] : (glass.effect ?: (id)NSNull.null), @(ls)],
-                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        id before = mine ? mine[1] : (now ?: (id)NSNull.null);
         glass.effect = effect;
-        glass.contentView.backgroundColor = ls ? shade(.20, .20) : shade(.30, .30);
+        objc_setAssociatedObject(glass, kFBPBarEffect, @[effect, before, @(ls), glass.effect ?: effect],
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        // The whole shade lies on the glass; a part of it used to be the glass's own tint.
+        glass.contentView.backgroundColor = ls ? shade(.40, .40) : shade(.55, .55);
     }
     FBPLSRim(glass);
     if (ls) { glass.layer.cornerRadius = glass.bounds.size.height / 2; glass.layer.cornerCurve = kCACornerCurveContinuous; }
@@ -203,7 +216,7 @@ static void FBPApplyTabBarGlass(UIView *bar) {
         objc_setAssociatedObject(capsule, kFBPSavedBarBorder,
                                  @(capsule.layer.borderWidth),
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        glass = [[UIVisualEffectView alloc] initWithEffect:effect];
+        glass = [[FBPShadedGlass alloc] initWithEffect:effect];
         glass.tag = kFBPTabBarGlassTag;
         glass.userInteractionEnabled = NO;
         glass.autoresizingMask =
@@ -614,6 +627,10 @@ static void FBPWatchTitle(void) {
     FBPViewerVisibility(self,YES);
     FBPComposerOpening(self);
 }
+- (void)viewIsAppearing:(BOOL)animated {
+    %orig;
+    FBPScreenComing(self);
+}
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     FBPViewerVisibility(self,YES);
@@ -697,6 +714,65 @@ static void FBPWatchTitle(void) {
     // Its rows are put in a moment later.
     __weak UIView *weak = plate;
     for (int i = 1; i < 4; i++) dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.12 * i * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ if (weak) FBPSheetLayout(weak); });
+}
+%end
+%end
+%group FBPArrived
+%hook FBSurfaceContainerView
+- (void)didMoveToWindow {
+    %orig;
+    if (((UIView *)self).window) FBPSurfaceArrived((UIView *)self);
+}
+%end
+%end
+// Rows and pages of components put their contents in while they are laid out.
+%group FBPHosts
+%hook CKComponentHostingView
+- (void)layoutSubviews {
+    %orig;
+    FBPHostLaidOut((UIView *)self);
+}
+%end
+%end
+%group FBPRowHosts
+%hook CKComponentRootView
+- (void)didAddSubview:(UIView *)view {
+    %orig;
+    if (![view isKindOfClass:UIVisualEffectView.class]) FBPMounted((UIView *)self);        // our own glass says nothing new
+}
+%end
+%hook FBComponentHostingCollectionViewCell
+- (void)layoutSubviews {
+    %orig;
+    FBPHostLaidOut((UIView *)self);
+}
+%end
+%hook CKCollectionViewCell
+- (void)layoutSubviews {
+    %orig;
+    FBPHostLaidOut((UIView *)self);
+}
+%end
+%end
+%group FBPBloksHosts
+%hook BKBloksHostingView
+- (void)layoutSubviews {
+    %orig;
+    FBPHostLaidOut((UIView *)self);
+}
+%end
+%end
+%group FBPStoryButtons
+%hook FBSnacksChromeViewController
+- (void)viewDidLayoutSubviews {
+    %orig;
+    FBPStoryChrome(((UIViewController *)self).viewIfLoaded);
+}
+%end
+%hook FBRichTextLayer
+- (void)setAttributedString:(id)words {
+    %orig;
+    FBPEmojiChanged((CALayer *)self);
 }
 %end
 %end
@@ -871,6 +947,11 @@ void FBPInitChromeHooks(void) {
     Class choices = objc_getClass("FBLightweightBottomSheetViewController");
     Method held = choices ? class_getInstanceMethod(choices,@selector(containerView)) : NULL;
     if (held && method_getTypeEncoding(held)[0] == '@') { FBP_ONCE(gChoices) { %init(FBPChoiceSheet); } }
+    if ([objc_getClass("CKComponentHostingView") instancesRespondToSelector:@selector(layoutSubviews)]) { FBP_ONCE(gHosts) { %init(FBPHosts); } }
+    if (objc_getClass("CKComponentRootView") && objc_getClass("FBComponentHostingCollectionViewCell") && objc_getClass("CKCollectionViewCell")) { FBP_ONCE(gRowHosts) { %init(FBPRowHosts); } }
+    if (objc_getClass("BKBloksHostingView")) { FBP_ONCE(gBloksHosts) { %init(FBPBloksHosts); } }
+    if (objc_getClass("FBSurfaceContainerView")) { FBP_ONCE(gArrived) { %init(FBPArrived); } }
+    if (objc_getClass("FBSnacksChromeViewController") && objc_getClass("FBRichTextLayer")) { FBP_ONCE(gStoryButtons) { %init(FBPStoryButtons); } }
     if (objc_getClass("FBBottomSheetView")) { FBP_ONCE(gSheet) { %init(FBPFloatSheet); } }
     if (objc_getClass("FBPopoverView")) { FBP_ONCE(gPopover) { %init(FBPFloatPopover); } }
     if (objc_getClass("FBModalDialogView")) { FBP_ONCE(gDialog) { %init(FBPFloatDialog); } }

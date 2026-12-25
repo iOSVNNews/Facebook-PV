@@ -256,7 +256,7 @@ static const NSUInteger kEnough = 300;                                 // follow
         [self.view insertSubview:_page.view atIndex:0];
         [_page didMoveToParentViewController:self];
     } @catch (NSException *e) {
-        FBPTraceLine(@"people: %@ threw %@, %@",kind,e.name,e.reason);
+        FBPTraceLine(@"people: %@ threw %@",kind,e.name);
         [self noPage:kind];
         return;
     }

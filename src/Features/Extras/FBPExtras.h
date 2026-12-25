@@ -7,6 +7,7 @@
 #define FBPKeyLock @"extras.lock"                // "off", or the seconds away after which it locks
 #define FBPKeyLimit @"extras.limit"              // "off", or minutes a day
 #define FBPKeyReader @"extras.reader"
+#define FBPKeyTapCopy @"extras.tapcopy"
 #define FBPKeyPhrases @"extras.phrases"          // JSON, a list of strings
 #define FBPKeyBook @"extras.book"
 #ifdef __cplusplus
@@ -29,6 +30,7 @@ void FBPLimitStart(void);
 double FBPUsed(NSInteger daysAgo);               // seconds
 void FBPReaderStart(void);
 void FBPReaderTry(void);                         // its page, with a few words of its own
+void FBPTapCopyAttach(UIWindow *window);         // two taps on words copy them
 NSArray<NSString *> *FBPPhrases(void);
 void FBPBookModel(id model);                     // comments of a post are about to be shown
 void FBPBookRows(UIViewController *page);        // a row of them has come up

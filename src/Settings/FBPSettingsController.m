@@ -23,6 +23,7 @@
 #import "FBPFeedWords.h"
 #import "FBPPeople.h"
 #import "FBPWallpaper.h"
+#import "FBPHelp.h"
 #import "FBPExtras.h"
 #import "FBPHealth.h"
 #import "FBPFaces.h"
@@ -105,6 +106,8 @@ static NSString *const kActionLimit       = @"limit";
 static NSString *const kActionSaved       = @"saved";
 static NSString *const kActionPhrases     = @"phrases";
 static NSString *const kActionBook        = @"book";
+static NSString *const kActionHelp        = @"help";
+static NSString *const kActionReport      = @"report";
 static NSString *const kActionHealth      = @"health";
 static NSString *const kActionTrySnow     = @"try.snow";
 static NSString *const kActionTryReader   = @"try.reader";
@@ -142,6 +145,28 @@ static UIImage *FBPSettingsIcon(NSString *name) {
     UIImage *img = [UIImage fbp_imageNamed:name];
     if (!img) img = [UIImage fbp_symbolNamed:name size:20 weight:UIImageSymbolWeightRegular];
     return img;
+}
+
+static NSArray<NSDictionary *> *FBPCategories(void);
+// The signs of the front page, made ready while the menu that leads there is looked at. The system
+// looks up a spoken name for each the first time, and thirty of them held the page up as it opened.
+void FBPSettingsWarm(void) {
+    static BOOL done;
+    if (done) return;
+    done = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.8 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+        NSMutableSet<NSString *> *names = [NSMutableSet setWithArray:@[ @"nosign",@"sparkles.rectangle.stack",@"eye.slash.fill",@"arrow.down.to.line.compact",@"pip.fill",
+            @"people",@"telegram",@"github",@"logo",@"facebook",@"gear",@"iphone",@"power" ]];
+        for (NSDictionary *category in FBPCategories()) if ([category[kRowIcon] isKindOfClass:NSString.class]) [names addObject:category[kRowIcon]];
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
+            // Drawn once each: asking for the size alone left the reading of the drawing to the page.
+            UIGraphicsImageRenderer *paper = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(24,24)];
+            for (NSString *name in names) @autoreleasepool {
+                UIImage *sign = FBPSettingsIcon(name);
+                if (sign) (void)[paper imageWithActions:^(__unused UIGraphicsImageRendererContext *c) { [sign drawInRect:CGRectMake(0,0,24,24)]; }];
+            }
+        });
+    });
 }
 
 #pragma mark - Cell
@@ -1152,6 +1177,9 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPChoiceRow(kActionLock, @"lock", @"faceid"),
                 FBPCountRow(kActionLimit, @"limit", @"hourglass", [NSString stringWithFormat:FBPL(@"limit.minutes"), (long)(FBPUsed(0) / 60)]),
             ]),
+            FBPSection(FBPL(@"footer.tapcopy"), @[
+                FBPSwitchRow(FBPKeyTapCopy, FBPL(@"row.tapcopy.title"), FBPL(@"row.tapcopy.desc"), @"doc.on.doc.fill"),
+            ]),
             FBPSection(FBPL(@"footer.reader"), @[
                 FBPSwitchRow(FBPKeyReader, FBPL(@"row.reader.title"), FBPL(@"row.reader.desc"), @"hand.tap.fill"),
                 FBPCountRow(kActionSaved, @"saved", @"tray.full.fill", [NSString stringWithFormat:@"%lu", (unsigned long)FBPSavedCount()]),
@@ -1244,6 +1272,10 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
            ] arrayByAddingObjectsFromArray:FBPNotifyDiagnosticSections()] },
         @{ kRowTitle : FBPL(@"cat.logs.title"), kRowDesc : FBPL(@"cat.logs.summary"),
            kRowIcon : @"ladybug.fill", kRowCategory : @[
+            FBPSection(nil, @[
+                FBPActionRow(kActionHelp, FBPL(@"row.help.title"), FBPL(@"row.help.desc"), @"questionmark.circle.fill", NO),
+                FBPActionRow(kActionReport, FBPL(@"row.report.title"), FBPL(@"row.report.desc"), @"paperplane.fill", NO),
+            ]),
             FBPSection(nil, @[
                 FBPInfoRow(FBPL(@"logs.recordedlines"),
                            [NSString stringWithFormat:@"%lu", (unsigned long)FBPLogLineCount()],
@@ -1368,6 +1400,7 @@ static NSArray<NSArray<NSArray<NSString *> *> *> *FBPHealthGroups(void) {
     add(FBPL(@"row.lock.title"), kActionLock, ![[FBPPrefs.shared stringForKey:kActionLock] isEqualToString:@"off"]);
     add(FBPL(@"row.limit.title"), FBPKeyLimit, YES);
     add(FBPL(@"row.reader.title"), FBPKeyReader, FBPEnabled(FBPKeyReader));
+    add(FBPL(@"row.tapcopy.title"), FBPKeyTapCopy, FBPEnabled(FBPKeyTapCopy));
     add(FBPL(@"health.translate"), @"extras.translate", FBPEnabled(FBPKeyReader));
     add(FBPL(@"health.ocr"), @"extras.ocr", FBPEnabled(FBPKeyReader));
     add(FBPL(@"row.saved.title"), @"extras.saved", YES);
@@ -1522,6 +1555,10 @@ NSString *FBPHealthText(void) {
         FBPReaderTry();
     } else if ([action isEqualToString:kActionTryLock]) {
         FBPLockTry();
+    } else if ([action isEqualToString:kActionHelp]) {
+        [self.navigationController pushViewController:[FBPHelpController new] animated:YES];
+    } else if ([action isEqualToString:kActionReport]) {
+        [self.navigationController pushViewController:[FBPReportController new] animated:YES];
     } else if ([action isEqualToString:kActionHealth]) {
         [self.navigationController pushViewController:[FBPHealthController new] animated:YES];
     } else if ([action isEqualToString:kActionLimit]) {
@@ -1740,6 +1777,25 @@ NSString *FBPHealthText(void) {
 
 @end
 
+#pragma mark - A page by its name, for the answers of "Hỏi đáp"
+
+UIViewController *FBPSettingsPage(NSString *name, NSString **title) {
+    NSDictionary<NSString *, NSArray *> *own = @{
+        @"wall" : @[ @"wall.title", FBPWallpaperController.class ], @"faces" : @[ @"row.faces.title", FBPFacesController.class ],
+        @"appicon" : @[ @"row.appicon.title", FBPAppIconController.class ], @"fonts" : @[ @"row.fonts.title", FBPFontController.class ],
+        @"feedwords" : @[ @"row.feedwords.title", FBPFeedWordsController.class ], @"book" : @[ @"row.book.title", FBPBookController.class ],
+        @"health" : @[ @"row.health.title", FBPHealthController.class ], @"bao-loi" : @[ @"row.report.title", FBPReportController.class ],
+    };
+    NSArray *one = own[name];
+    if (one) { if (title) *title = FBPL(one[0]); return [[one[1] alloc] init]; }
+    for (NSDictionary *category in FBPCategories()) {
+        if (![category[kRowIcon] isEqualToString:name]) continue;
+        if (title) *title = category[kRowTitle];
+        return [[FBPSettingsDetailController alloc] initWithCategory:category];
+    }
+    return nil;
+}
+
 #pragma mark - Facebook VN category grid
 
 static NSString *const kTypeGrid = @"pvgrid";
@@ -1865,6 +1921,20 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
     return self;
 }
 - (void)setCategories:(NSArray<NSDictionary *> *)categories {
+    // Coming back from a page asks for the list again: the same tiles stay, with their glass.
+    NSMutableArray<FBPCategoryTile *> *tiles = [NSMutableArray array];
+    for (UIStackView *line in _rows.arrangedSubviews)
+        for (UIView *tile in line.arrangedSubviews) if ([tile isKindOfClass:FBPCategoryTile.class]) [tiles addObject:(FBPCategoryTile *)tile];
+    BOOL same = tiles.count && tiles.count == categories.count;
+    for (NSUInteger i = 0; same && i < tiles.count; i++)
+        for (NSString *key in @[ kRowTitle, kRowDesc, kRowIcon ]) {
+            id was = tiles[i].category[key], now = categories[i][key];
+            if (was != now && ![was isEqual:now]) same = NO;
+        }
+    if (same) {
+        for (NSUInteger i = 0; i < tiles.count; i++) [tiles[i] setValue:categories[i] forKey:@"category"];
+        return;
+    }
     for (UIView *v in _rows.arrangedSubviews) { [_rows removeArrangedSubview:v]; [v removeFromSuperview]; }
     for (NSUInteger i = 0; i < categories.count; i += 2) {
         UIStackView *line = [[UIStackView alloc] init];
@@ -2049,10 +2119,15 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
     NSString *osTitle = [NSString stringWithFormat:FBPL(@"info.osVersion"), osName];
     NSString *osVersion = UIDevice.currentDevice.systemVersion ?: @"";
 
-    _sectionTitles = @[FBPL(@"menu.new"), FBPL(@"menu.quick"), FBPL(@"menu.features"), FBPL(@"menu.about"), @""];
+    _sectionTitles = @[FBPL(@"menu.help"), FBPL(@"menu.new"), FBPL(@"menu.quick"), FBPL(@"menu.features"), FBPL(@"menu.about"), @""];
     NSMutableArray *fresh = [NSMutableArray array];                    // on the front page as a row of its own
     for (NSDictionary *row in categoryRows) if ([row[kRowIcon] isEqualToString:@"wand.and.stars"]) [fresh addObject:row];
     _sections = @[
+        // Nobody looks for help at the bottom of a list.
+        @[
+            FBPActionRow(kActionHelp, FBPL(@"row.help.title"), FBPL(@"row.help.desc"), @"questionmark.circle.fill", NO),
+            FBPActionRow(kActionReport, FBPL(@"row.report.title"), FBPL(@"row.report.desc"), @"paperplane.fill", NO),
+        ],
         fresh,
         // Facebook VN: the switches people reach for most, right on the front page.
         @[
@@ -2159,6 +2234,10 @@ static UIColor *FBPGridColor(uint32_t hex, CGFloat alpha) {
     if (owner && ![row[kRowType] isEqualToString:kTypeSwitch]) {
         [self.navigationController pushViewController:
             [[FBPSettingsDetailController alloc] initWithCategory:owner] animated:YES];
+        return;
+    }
+    if ([row[kRowKey] isEqualToString:kActionHelp] || [row[kRowKey] isEqualToString:kActionReport]) {
+        [self.navigationController pushViewController:[row[kRowKey] isEqualToString:kActionHelp] ? [FBPHelpController new] : [FBPReportController new] animated:YES];
         return;
     }
     if ([row[kRowKey] isEqualToString:kActionSuspend]) {

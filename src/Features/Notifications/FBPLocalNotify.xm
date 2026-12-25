@@ -390,8 +390,7 @@ static void fbpNotifyConsider(id object, NSString *source, NSString *detail) {
 
 		fbpNotifyPost(identifier, title, body, source);
 	} @catch (NSException *exception) {
-		FBPDiagFail(@"notify", @"%@: probe of %@ threw %@ — %@", source, className, exception.name,
-		            exception.reason ?: @"(no reason)");
+		FBPDiagFail(@"notify", @"%@: probe of %@ threw %@", source, className, exception.name);
 	}
 }
 
