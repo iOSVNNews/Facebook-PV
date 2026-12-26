@@ -757,4 +757,7 @@
 "icon.fbpv_Tet_Mui_Do" = "Year of the Goat, red";
 "icon.fbpv_Tet_Mui_Xanh" = "Year of the Goat, blue";
 "season.peach" = "Falling blossoms";
+"petals.dao" = "Peach petals";
+"petals.mai" = "Apricot petals";
+"footer.petals" = "Both on: they fall mixed. One on: only that kind. Both off: no petals, Christmas snow still falls.";
 "ownfollowers.example" = "1.2M";

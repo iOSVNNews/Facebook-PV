@@ -1173,6 +1173,10 @@ static NSArray<NSDictionary *> *FBPCategoryCatalog(void) {
                 FBPChoiceRow(kActionLight, @"light", @"leaf.fill"),
                 FBPChoiceRow(kActionSeason, @"season", @"snowflake"),
             ]),
+            FBPSection(FBPL(@"footer.petals"), @[
+                FBPSwitchRow(FBPKeyPetalsDao, FBPL(@"petals.dao"), nil, @"camera.macro"),
+                FBPSwitchRow(FBPKeyPetalsMai, FBPL(@"petals.mai"), nil, @"camera.macro"),
+            ]),
             FBPSection(nil, @[
                 FBPChoiceRow(kActionLock, @"lock", @"faceid"),
                 FBPCountRow(kActionLimit, @"limit", @"hourglass", [NSString stringWithFormat:FBPL(@"limit.minutes"), (long)(FBPUsed(0) / 60)]),

@@ -757,4 +757,7 @@
 "icon.fbpv_Tet_Mui_Do" = "Año de la Cabra, rojo";
 "icon.fbpv_Tet_Mui_Xanh" = "Año de la Cabra, azul";
 "season.peach" = "Pétalos al viento";
+"petals.dao" = "Pétalos de melocotonero";
+"petals.mai" = "Pétalos de albaricoquero";
+"footer.petals" = "Con ambos activados caen mezclados; con uno solo, cae ese tipo. Con ambos desactivados no hay pétalos, pero la nieve de Navidad sigue.";
 "ownfollowers.example" = "1,2 M";

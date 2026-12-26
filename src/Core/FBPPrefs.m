@@ -104,6 +104,8 @@ static NSString *const kSuiteName = @"com.iosvn.facebookpv.prefs";
         FBPTitleShine          : @YES,
         FBPKeyLight            : @"auto",
         FBPKeySeason           : @"auto",
+        FBPKeyPetalsDao        : @YES,
+        FBPKeyPetalsMai        : @YES,
         FBPKeyLock             : @"off",
         FBPKeyLimit            : @"off",
         FBPKeyReader           : @YES,

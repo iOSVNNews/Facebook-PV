@@ -757,4 +757,7 @@
 "icon.fbpv_Tet_Mui_Do" = "양의 해, 빨강";
 "icon.fbpv_Tet_Mui_Xanh" = "양의 해, 파랑";
 "season.peach" = "흩날리는 꽃잎";
+"petals.dao" = "복숭아 꽃잎";
+"petals.mai" = "노란 매화 꽃잎";
+"footer.petals" = "둘 다 켜면 섞여서 날리고, 하나만 켜면 그 꽃잎만 날립니다. 둘 다 끄면 꽃잎이 없지만 크리스마스 눈은 내립니다.";
 "ownfollowers.example" = "120만";

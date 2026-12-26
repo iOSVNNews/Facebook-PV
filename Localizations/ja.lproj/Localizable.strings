@@ -757,4 +757,7 @@
 "icon.fbpv_Tet_Mui_Do" = "未年・赤";
 "icon.fbpv_Tet_Mui_Xanh" = "未年・青";
 "season.peach" = "舞う花びら";
+"petals.dao" = "桃の花びら";
+"petals.mai" = "黄梅の花びら";
+"footer.petals" = "両方オンで混ざって舞い、片方だけならその花だけが舞います。両方オフにすると花びらは出ませんが、クリスマスの雪は降ります。";
 "ownfollowers.example" = "120万";

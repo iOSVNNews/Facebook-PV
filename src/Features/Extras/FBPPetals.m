@@ -1,11 +1,12 @@
-// Peach petals on the wind, one in five of them apricot: eight shapes, three distances, each swinging from side to side and
+// Peach petals on the wind, apricot ones, or both with one in five apricot: eight shapes, three distances, each swinging from side to side and
 // turning over in the air as it does. For New Year, Tet, or all year for who wants it.
 #import "FBPExtras.h"
 #import "FBPResources.h"
 
 static double between(double low, double high) { return low + (high - low) * arc4random_uniform(10001) / 10000.; }
 
-double FBPPetalsFall(UIView *view) {
+double FBPPetalsFall(UIView *view, BOOL dao, BOOL mai) {
+    if (!dao && !mai) return 0;
     NSMutableArray<UIImage *> *kinds = [NSMutableArray array];
     for (int i = 1; i <= 8; i++) { UIImage *one = FBPArtImage([NSString stringWithFormat:@"petal_%d",i]); if (one) [kinds addObject:one]; }
     if (kinds.count < 8) return 0;
@@ -16,7 +17,7 @@ double FBPPetalsFall(UIView *view) {
     double wind = arc4random_uniform(2) ? 1 : -1, last = 0;     // one wind for all of them
     for (int i = 0; i < 48; i++) {
         int far = i % 6 < 2 ? 0 : i % 6 < 5 ? 1 : 2;           // far off, in the middle, close by
-        BOOL whole = i % 13 == 6, mai = whole ? i % 2 : i % 5 == 3;   // a whole blossom now and then; the yellow ones
+        BOOL whole = i % 13 == 6, yellow = !mai ? NO : !dao ? YES : whole ? i % 2 : i % 5 == 3;   // a whole blossom now and then; the apricot ones
         CGFloat side = far == 0 ? between(11,16) : far == 1 ? between(21,29) : between(33,42);
         if (whole) side *= 1.15;
         double time = far == 0 ? between(9.5,12) : far == 1 ? between(7.5,9.5) : between(6,7.5), wait = i < 14 ? between(0,1.5) : between(1,7);
@@ -32,7 +33,7 @@ double FBPPetalsFall(UIView *view) {
             [leans addObject:@(tilt * cos(a) + wind * t * 2.2)];
         }
         CALayer *one = [CALayer layer];
-        one.contents = (id)kinds[whole ? (mai ? 7 : 4) : mai ? 5 + arc4random_uniform(2) : arc4random_uniform(4)].CGImage;
+        one.contents = (id)kinds[whole ? (yellow ? 7 : 4) : yellow ? 5 + arc4random_uniform(2) : arc4random_uniform(4)].CGImage;
         one.minificationFilter = kCAFilterTrilinear; one.contentsGravity = kCAGravityResizeAspect;
         one.bounds = CGRectMake(0,0,side,side); one.opacity = 0; one.zPosition = far * 4;
         [view.layer addSublayer:one];

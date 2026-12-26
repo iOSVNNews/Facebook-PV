@@ -22,7 +22,7 @@ Tải gói ở mục [Releases](../../releases):
 ## Mới nhất: 1.2.69
 
 - **13 biểu tượng app mới,** có hai biểu tượng Tết Đinh Mùi.
-- **Đào mai rơi** dịp Tết dương và Tết âm, hoặc quanh năm nếu bạn chọn.
+- **Đào mai rơi** dịp Tết dương và Tết âm, hoặc quanh năm nếu bạn chọn. Bật riêng cánh đào, cánh mai hoặc trộn cả hai.
 - **Thêm 8 ngôn ngữ** cho cài đặt mod: Trung giản thể, Trung phồn thể, Nhật, Hàn, Indonesia, Pháp, Đức, Tây Ban Nha.
 - **Sửa câu dịch và thêm câu hỏi đáp từ xa,** không cần cài lại.
 - **Chặn kỹ hơn quảng cáo và bài gợi ý ở bảng tin.** Mỗi bài được xét thêm một lần ngay trước khi hiện, bắt được cả quảng cáo nằm trong khung thường, khung nhiều quảng cáo cạnh nhau và bài lấy từ bộ nhớ đệm.

@@ -757,4 +757,7 @@
 "icon.fbpv_Tet_Mui_Do" = "Jahr der Ziege, Rot";
 "icon.fbpv_Tet_Mui_Xanh" = "Jahr der Ziege, Blau";
 "season.peach" = "Fallende Blüten";
+"petals.dao" = "Pfirsichblüten";
+"petals.mai" = "Aprikosenblüten";
+"footer.petals" = "Beide an: gemischt. Nur eine an: nur diese Sorte. Beide aus: keine Blüten, der Weihnachtsschnee fällt weiter.";
 "ownfollowers.example" = "1,2 Mio.";

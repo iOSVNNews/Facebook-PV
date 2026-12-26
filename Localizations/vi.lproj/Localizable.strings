@@ -723,4 +723,7 @@
 "icon.fbpv_Tet_Mui_Do" = "Tết Đinh Mùi đỏ";
 "icon.fbpv_Tet_Mui_Xanh" = "Tết Đinh Mùi xanh";
 "season.peach" = "Đào mai rơi";
+"petals.dao" = "Cánh đào";
+"petals.mai" = "Cánh mai";
+"footer.petals" = "Bật cả hai thì hoa trộn lẫn, bật một cái thì chỉ rơi loại đó. Tắt cả hai thì không có hoa, tuyết Noel vẫn rơi.";
 "ownfollowers.example" = "1,2 triệu";

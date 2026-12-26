@@ -6,6 +6,7 @@ Trước bản 1.2.26 app tên là Facebook PV.
 
 - **13 biểu tượng app mới:** Tết Đinh Mùi đỏ, Tết Đinh Mùi xanh, Sakura, Cyber, Đại dương, Vàng sang, Graffiti, Rừng đêm, Hologram, Sao băng, Kẹo ngọt, Retro wave, Kính màu. Cực quang được vẽ lại.
 - **Đào mai rơi:** cánh đào lẫn ít cánh mai bay theo gió, thỉnh thoảng có cả bông. Tự hiện dịp Tết dương (31/12 đến 3/1) và Tết âm (23 tháng Chạp đến mùng 10, tính theo lịch âm Việt Nam). Chọn "Đào mai rơi" ở Tiện ích › Giao diện theo mùa để có quanh năm.
+- **Cánh đào và Cánh mai có công tắc riêng:** bật cả hai thì trộn, bật một cái thì chỉ rơi loại đó.
 - **Cầu nối thông báo:** tiêm bằng app ký vào mọi tiện ích thì chỉ hoạt động ở tiện ích thông báo, và trang Thông báo nhận ra cầu nối được tiêm kiểu này.
 
 ## Bản 1.2.68

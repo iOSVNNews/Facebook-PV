@@ -757,4 +757,7 @@
 "icon.fbpv_Tet_Mui_Do" = "Tahun Kambing, merah";
 "icon.fbpv_Tet_Mui_Xanh" = "Tahun Kambing, biru";
 "season.peach" = "Kelopak bunga jatuh";
+"petals.dao" = "Kelopak persik";
+"petals.mai" = "Kelopak aprikot";
+"footer.petals" = "Keduanya aktif: jatuh bercampur. Satu aktif: hanya jenis itu. Keduanya mati: tanpa kelopak, salju Natal tetap turun.";
 "ownfollowers.example" = "1,2 jt";

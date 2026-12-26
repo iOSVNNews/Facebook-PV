@@ -70,8 +70,9 @@ static BOOL comeDown(NSString *wanted) {
         if (FBPLight()) { FBPHealthNote(FBPKeySeason,YES,@"không rơi vì đang ở chế độ nhẹ"); return YES; }
         if (FBPLocked() || FBPViewerActive()) return NO;
     }
+    BOOL petals = ![set isEqual:@"13"], dao = FBPEnabled(FBPKeyPetalsDao), mai = FBPEnabled(FBPKeyPetalsMai);
+    if (petals && !dao && !mai) { FBPHealthNote(FBPKeySeason,YES,@"không rơi vì tắt cả cánh đào và cánh mai"); return YES; }
     UIWindow *window = [FBPToastWindow appKeyWindow];
-    BOOL petals = ![set isEqual:@"13"];
     UIImage *flake = FBPArtImage(petals ? @"petal_1" : @"face_13_prop");
     if (!window || !flake) { FBPHealthNote(FBPKeySeason,NO,window ? @"thiếu hình tuyết hoặc cánh hoa" : @"không thấy cửa sổ app"); return NO; }
     FBPHealthNote(FBPKeySeason,YES,[NSString stringWithFormat:@"bộ %@, đã rơi",set]);
@@ -80,7 +81,7 @@ static BOOL comeDown(NSString *wanted) {
     [window addSubview:view];
     sky = view;
     if (petals) {
-        double lasts = FBPPetalsFall(view);
+        double lasts = FBPPetalsFall(view,dao,mai);
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)((lasts + .2) * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ [view removeFromSuperview]; });
         return YES;
     }
@@ -112,6 +113,7 @@ static BOOL comeDown(NSString *wanted) {
 static void soon(int tries) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(2.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ if (!comeDown(nil) && tries > 0) soon(tries - 1); });
 }
+static int petalKinds(void) { return (FBPEnabled(FBPKeyPetalsDao) ? 1 : 0) | (FBPEnabled(FBPKeyPetalsMai) ? 2 : 0); }
 void FBPSeasonTry(void) { comeDown(falling() ?: @"13"); }
 void FBPSeasonStart(void) {
     static CFTimeInterval before;
@@ -121,10 +123,18 @@ void FBPSeasonStart(void) {
         soon(8);
     }];
     __block NSString *mode = [FBPPrefs.shared stringForKey:FBPKeySeason];
+    __block int kinds = petalKinds();
     [NSNotificationCenter.defaultCenter addObserverForName:FBPSettingsDidChangeNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
         NSString *next = [FBPPrefs.shared stringForKey:FBPKeySeason];
-        if ([next isEqual:mode]) return;
-        mode = next;
+        int now = petalKinds();
+        BOOL same = [next isEqual:mode];
+        if (same && now == kinds) return;
+        mode = next; kinds = now;
+        if (same) {     // only which petals: a look at them, unless nothing or only snow is wanted
+            clearSky();
+            if (now && ![next isEqual:@"off"] && ![next isEqual:@"noel"]) dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ comeDown(@"dao"); });
+            return;
+        }
         [FBPPrefs.shared setString:nil forKey:FBPKeySeasonSkip];
         clearSky();
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ NSString *set = falling(); if (set) comeDown(set); });      // a look at it

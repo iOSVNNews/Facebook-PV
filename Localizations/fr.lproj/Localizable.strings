@@ -757,4 +757,7 @@
 "icon.fbpv_Tet_Mui_Do" = "Année de la Chèvre, rouge";
 "icon.fbpv_Tet_Mui_Xanh" = "Année de la Chèvre, bleu";
 "season.peach" = "Pétales au vent";
+"petals.dao" = "Pétales de pêcher";
+"petals.mai" = "Pétales d’abricotier";
+"footer.petals" = "Les deux activés : ils tombent mélangés. Un seul : uniquement celui-là. Aucun : pas de pétales, la neige de Noël tombe toujours.";
 "ownfollowers.example" = "1,2 M";

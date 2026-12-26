@@ -3,7 +3,9 @@
 #import <UIKit/UIKit.h>
 #define FBPKeyLight @"extras.light"              // "auto", "on", "off"
 #define FBPKeySeason @"extras.season"            // "auto", "noel", "tet", "dao", "off"
-extern double FBPPetalsFall(UIView *view);       // seconds until the last one is down, 0: no pictures
+#define FBPKeyPetalsDao @"extras.season.dao"     // which petals; both: mixed
+#define FBPKeyPetalsMai @"extras.season.mai"
+extern double FBPPetalsFall(UIView *view, BOOL dao, BOOL mai);       // seconds until the last one is down, 0: no pictures
 #define FBPKeySeasonSkip @"extras.season.skip"   // the season somebody chose other faces in
 #define FBPKeyLock @"extras.lock"                // "off", or the seconds away after which it locks
 #define FBPKeyLimit @"extras.limit"              // "off", or minutes a day

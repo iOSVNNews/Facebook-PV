@@ -757,4 +757,7 @@
 "icon.fbpv_Tet_Mui_Do" = "羊年红";
 "icon.fbpv_Tet_Mui_Xanh" = "羊年蓝";
 "season.peach" = "花瓣飘落";
+"petals.dao" = "桃花瓣";
+"petals.mai" = "黄梅花瓣";
+"footer.petals" = "两个都开则混合飘落，只开一个则只飘那一种。都关则没有花瓣，圣诞雪花仍会飘落。";
 "ownfollowers.example" = "120万";
