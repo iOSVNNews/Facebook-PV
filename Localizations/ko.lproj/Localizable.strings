@@ -626,7 +626,7 @@
 "light.saving" = "저전력 모드라서 가벼운 모드를 켰습니다";
 "light.empty" = "배터리가 부족해 가벼운 모드를 켰습니다";
 "row.season.title" = "계절 꾸미기";
-"row.season.desc" = "크리스마스와 설날 무렵에 아이콘이 바뀌고, 앱을 열면 몇 초 동안 눈이나 꽃잎이 내립니다.";
+"row.season.desc" = "앱을 열면 크리스마스에는 눈이, 새해와 설날에는 꽃잎이 내립니다. 크리스마스와 설날에는 아이콘도 바뀝니다.";
 "row.lock.title" = "Face ID로 잠금";
 "row.lock.desc" = "Face ID나 암호로 Facebook을 엽니다. 앱 전환 화면에는 내용이 보이지 않습니다.";
 "lock.now" = "즉시";
@@ -748,4 +748,13 @@
 "icon.fbpv_Hoang_Hon" = "노을";
 "icon.fbpv_Tet" = "설날";
 "icon.fbpv_Kim_Cuong" = "다이아몬드";
+"icon.fbpv_Dai_Duong" = "바다";
+"icon.fbpv_Vang_Sang" = "럭셔리 골드";
+"icon.fbpv_Rung_Dem" = "밤의 숲";
+"icon.fbpv_Sao_Bang" = "별똥별";
+"icon.fbpv_Keo_Ngot" = "달콤한 사탕";
+"icon.fbpv_Kinh_Mau" = "스테인드글라스";
+"icon.fbpv_Tet_Mui_Do" = "양의 해, 빨강";
+"icon.fbpv_Tet_Mui_Xanh" = "양의 해, 파랑";
+"season.peach" = "흩날리는 꽃잎";
 "ownfollowers.example" = "120만";

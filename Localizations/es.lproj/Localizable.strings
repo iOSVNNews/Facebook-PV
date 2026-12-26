@@ -626,7 +626,7 @@
 "light.saving" = "Bajo consumo: modo ligero activado";
 "light.empty" = "Batería baja: modo ligero activado";
 "row.season.title" = "Aspecto de temporada";
-"row.season.desc" = "Cerca de Navidad y del Año Nuevo Lunar: otras caras, y nieve o pétalos durante unos segundos al abrir la app.";
+"row.season.desc" = "Al abrir la app: nieve en Navidad, pétalos en Año Nuevo y en el Año Nuevo Lunar. Navidad y el Año Nuevo Lunar cambian también las caras.";
 "row.lock.title" = "Bloquear con Face ID";
 "row.lock.desc" = "Face ID o el código abre Facebook. El selector de apps no muestra nada.";
 "lock.now" = "Al instante";
@@ -748,4 +748,13 @@
 "icon.fbpv_Hoang_Hon" = "Atardecer";
 "icon.fbpv_Tet" = "Año Nuevo Lunar";
 "icon.fbpv_Kim_Cuong" = "Diamante";
+"icon.fbpv_Dai_Duong" = "Océano";
+"icon.fbpv_Vang_Sang" = "Oro de lujo";
+"icon.fbpv_Rung_Dem" = "Bosque nocturno";
+"icon.fbpv_Sao_Bang" = "Estrella fugaz";
+"icon.fbpv_Keo_Ngot" = "Caramelo";
+"icon.fbpv_Kinh_Mau" = "Vidriera";
+"icon.fbpv_Tet_Mui_Do" = "Año de la Cabra, rojo";
+"icon.fbpv_Tet_Mui_Xanh" = "Año de la Cabra, azul";
+"season.peach" = "Pétalos al viento";
 "ownfollowers.example" = "1,2 M";

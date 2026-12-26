@@ -320,12 +320,12 @@
  {
   "nhom": "Giao diện",
   "hoi": "Tắt tuyết rơi, giao diện theo mùa",
-  "dap": "Vào Tiện ích › \"Giao diện theo mùa\" rồi chọn Tắt.",
+  "dap": "Vào Tiện ích › \"Giao diện theo mùa\" rồi chọn Tắt. Để hoa rơi quanh năm thì chọn Đào mai rơi.",
   "trang": "wand.and.stars",
   "tu": "noel tết",
   "group": "Looks",
   "ask": "Stop the falling snow and the seasonal look",
-  "answer": "Extras › \"Looks for the season\" › Off.",
+  "answer": "Extras › \"Looks for the season\" › Off. For peach and apricot petals all year, choose \"Falling blossoms\" there.",
   "find": "christmas tet snow"
  },
  {

@@ -626,7 +626,7 @@
 "light.saving" = "低电量模式：已开启轻量模式";
 "light.empty" = "电量低：已开启轻量模式";
 "row.season.title" = "节日外观";
-"row.season.desc" = "临近圣诞和春节时更换表情，打开应用时飘几秒雪花或花瓣。";
+"row.season.desc" = "打开应用时，圣诞飘雪，元旦和春节飘花瓣。圣诞和春节还会更换表情。";
 "row.lock.title" = "用面容 ID 锁定";
 "row.lock.desc" = "用面容 ID 或密码打开 Facebook。应用切换器中不显示内容。";
 "lock.now" = "立即";
@@ -748,4 +748,13 @@
 "icon.fbpv_Hoang_Hon" = "日落";
 "icon.fbpv_Tet" = "农历新年";
 "icon.fbpv_Kim_Cuong" = "钻石";
+"icon.fbpv_Dai_Duong" = "海洋";
+"icon.fbpv_Vang_Sang" = "奢华金";
+"icon.fbpv_Rung_Dem" = "夜林";
+"icon.fbpv_Sao_Bang" = "流星";
+"icon.fbpv_Keo_Ngot" = "甜蜜糖果";
+"icon.fbpv_Kinh_Mau" = "彩色玻璃";
+"icon.fbpv_Tet_Mui_Do" = "羊年红";
+"icon.fbpv_Tet_Mui_Xanh" = "羊年蓝";
+"season.peach" = "花瓣飘落";
 "ownfollowers.example" = "120万";

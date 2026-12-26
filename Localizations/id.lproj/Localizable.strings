@@ -626,7 +626,7 @@
 "light.saving" = "Mode Daya Rendah: mode ringan menyala";
 "light.empty" = "Baterai lemah: mode ringan menyala";
 "row.season.title" = "Tampilan musiman";
-"row.season.desc" = "Menjelang Natal dan Imlek: wajah lain, dan salju atau kelopak bunga beberapa detik saat aplikasi dibuka.";
+"row.season.desc" = "Saat aplikasi dibuka: salju saat Natal, kelopak bunga saat Tahun Baru dan Imlek. Natal dan Imlek juga mengganti wajah reaksi.";
 "row.lock.title" = "Kunci dengan Face ID";
 "row.lock.desc" = "Face ID atau kode sandi membuka Facebook. Pengalih aplikasi tidak menampilkan isinya.";
 "lock.now" = "Segera";
@@ -748,4 +748,13 @@
 "icon.fbpv_Hoang_Hon" = "Senja";
 "icon.fbpv_Tet" = "Tahun Baru Imlek";
 "icon.fbpv_Kim_Cuong" = "Berlian";
+"icon.fbpv_Dai_Duong" = "Samudra";
+"icon.fbpv_Vang_Sang" = "Emas mewah";
+"icon.fbpv_Rung_Dem" = "Hutan malam";
+"icon.fbpv_Sao_Bang" = "Bintang jatuh";
+"icon.fbpv_Keo_Ngot" = "Permen manis";
+"icon.fbpv_Kinh_Mau" = "Kaca patri";
+"icon.fbpv_Tet_Mui_Do" = "Tahun Kambing, merah";
+"icon.fbpv_Tet_Mui_Xanh" = "Tahun Kambing, biru";
+"season.peach" = "Kelopak bunga jatuh";
 "ownfollowers.example" = "1,2 jt";

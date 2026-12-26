@@ -1048,7 +1048,7 @@ static NSDictionary *FBPCacheScheduleRow(void) {
 // Something chosen from a few: the value, and the words for it.
 static NSArray<NSArray<NSString *> *> *FBPChoices(NSString *key) {
     if ([key isEqualToString:kActionLight]) return @[@[@"auto",@"extras.auto"],@[@"on",@"extras.always"],@[@"off",@"extras.off"]];
-    if ([key isEqualToString:kActionSeason]) return @[@[@"auto",@"extras.auto"],@[@"noel",@"faces.13"],@[@"tet",@"faces.12"],@[@"off",@"extras.off"]];
+    if ([key isEqualToString:kActionSeason]) return @[@[@"auto",@"extras.auto"],@[@"noel",@"faces.13"],@[@"tet",@"faces.12"],@[@"dao",@"season.peach"],@[@"off",@"extras.off"]];
     return @[@[@"off",@"extras.off"],@[@"0",@"lock.now"],@[@"60",@"lock.minute"],@[@"300",@"lock.five"]];
 }
 static NSDictionary *FBPChoiceRow(NSString *key, NSString *name, NSString *icon) {

@@ -54,6 +54,15 @@ BOOL fbpIsAppExtensionProcess(void) {
 	return isExtension;
 }
 
+// True only in Facebook's notification service extension. Signing apps that inject
+// "into extensions" put a dylib in every one of them (share sheet, widgets), and
+// the bridge has no business in those.
+BOOL fbpIsNotificationServiceProcess(void) {
+	NSDictionary *extension = NSBundle.mainBundle.infoDictionary[@"NSExtension"];
+	return [extension isKindOfClass:NSDictionary.class] &&
+	       [extension[@"NSExtensionPointIdentifier"] isEqual:@"com.apple.usernotifications.service"];
+}
+
 // Gives a stand-in App-Group container the directories a real one is born
 // with; creating the container and nothing inside it is not enough.
 // Library/Preferences: NSUserDefaults writes a suite beneath it and does not

@@ -626,7 +626,7 @@
 "light.saving" = "低電力モードのため軽量モードをオンにしました";
 "light.empty" = "バッテリー残量が少ないため軽量モードをオンにしました";
 "row.season.title" = "季節の見た目";
-"row.season.desc" = "クリスマスと旧正月が近づくと絵柄が変わり、アプリを開くと数秒間、雪や花びらが舞います。";
+"row.season.desc" = "アプリを開くと、クリスマスは雪、元日と旧正月は花びらが舞います。クリスマスと旧正月は絵柄も変わります。";
 "row.lock.title" = "Face ID でロック";
 "row.lock.desc" = "Face ID またはパスコードで Facebook を開きます。アプリの切り替え画面には何も表示されません。";
 "lock.now" = "すぐに";
@@ -748,4 +748,13 @@
 "icon.fbpv_Hoang_Hon" = "夕焼け";
 "icon.fbpv_Tet" = "旧正月";
 "icon.fbpv_Kim_Cuong" = "ダイヤモンド";
+"icon.fbpv_Dai_Duong" = "オーシャン";
+"icon.fbpv_Vang_Sang" = "ラグジュアリーゴールド";
+"icon.fbpv_Rung_Dem" = "夜の森";
+"icon.fbpv_Sao_Bang" = "流れ星";
+"icon.fbpv_Keo_Ngot" = "キャンディ";
+"icon.fbpv_Kinh_Mau" = "ステンドグラス";
+"icon.fbpv_Tet_Mui_Do" = "未年・赤";
+"icon.fbpv_Tet_Mui_Xanh" = "未年・青";
+"season.peach" = "舞う花びら";
 "ownfollowers.example" = "120万";

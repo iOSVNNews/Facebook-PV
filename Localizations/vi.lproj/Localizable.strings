@@ -592,7 +592,7 @@
 "light.saving" = "Đang tiết kiệm pin, đã bật chế độ nhẹ";
 "light.empty" = "Pin yếu, đã bật chế độ nhẹ";
 "row.season.title" = "Giao diện theo mùa";
-"row.season.desc" = "Gần Noel và Tết thì đổi bộ cảm xúc, tuyết hoặc cánh hoa rơi vài giây khi mở app. Hết mùa trở về bộ của bạn.";
+"row.season.desc" = "Mở app thì tuyết rơi dịp Noel, đào mai rơi dịp Tết dương và Tết âm. Noel và Tết âm đổi cả bộ cảm xúc. Chọn Đào mai rơi để có quanh năm.";
 "row.lock.title" = "Khoá bằng Face ID";
 "row.lock.desc" = "Mở Facebook phải qua Face ID hoặc mật mã máy. Che cả hình ở màn chuyển app.";
 "lock.now" = "Ngay khi rời app";
@@ -714,4 +714,13 @@
 "icon.fbpv_Hoang_Hon" = "Hoàng hôn";
 "icon.fbpv_Tet" = "Tết";
 "icon.fbpv_Kim_Cuong" = "Kim cương";
+"icon.fbpv_Dai_Duong" = "Đại dương";
+"icon.fbpv_Vang_Sang" = "Vàng sang";
+"icon.fbpv_Rung_Dem" = "Rừng đêm";
+"icon.fbpv_Sao_Bang" = "Sao băng";
+"icon.fbpv_Keo_Ngot" = "Kẹo ngọt";
+"icon.fbpv_Kinh_Mau" = "Kính màu";
+"icon.fbpv_Tet_Mui_Do" = "Tết Đinh Mùi đỏ";
+"icon.fbpv_Tet_Mui_Xanh" = "Tết Đinh Mùi xanh";
+"season.peach" = "Đào mai rơi";
 "ownfollowers.example" = "1,2 triệu";

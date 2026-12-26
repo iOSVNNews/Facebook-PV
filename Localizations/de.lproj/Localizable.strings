@@ -626,7 +626,7 @@
 "light.saving" = "Stromsparmodus: Leichtmodus ist an";
 "light.empty" = "Akku schwach: Leichtmodus ist an";
 "row.season.title" = "Look zur Jahreszeit";
-"row.season.desc" = "Um Weihnachten und Mondneujahr: andere Gesichter und beim Öffnen ein paar Sekunden Schnee oder Blütenblätter.";
+"row.season.desc" = "Beim Öffnen: Schnee zu Weihnachten, Blüten zu Neujahr und zum Mondneujahr. Weihnachten und Mondneujahr ändern auch die Gesichter.";
 "row.lock.title" = "Mit Face ID sperren";
 "row.lock.desc" = "Face ID oder der Code öffnet Facebook. Im App-Umschalter ist nichts zu sehen.";
 "lock.now" = "Sofort";
@@ -748,4 +748,13 @@
 "icon.fbpv_Hoang_Hon" = "Sonnenuntergang";
 "icon.fbpv_Tet" = "Mondneujahr";
 "icon.fbpv_Kim_Cuong" = "Diamant";
+"icon.fbpv_Dai_Duong" = "Ozean";
+"icon.fbpv_Vang_Sang" = "Edelgold";
+"icon.fbpv_Rung_Dem" = "Nachtwald";
+"icon.fbpv_Sao_Bang" = "Sternschnuppe";
+"icon.fbpv_Keo_Ngot" = "Süßigkeiten";
+"icon.fbpv_Kinh_Mau" = "Buntglas";
+"icon.fbpv_Tet_Mui_Do" = "Jahr der Ziege, Rot";
+"icon.fbpv_Tet_Mui_Xanh" = "Jahr der Ziege, Blau";
+"season.peach" = "Fallende Blüten";
 "ownfollowers.example" = "1,2 Mio.";

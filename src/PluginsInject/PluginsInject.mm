@@ -70,9 +70,10 @@ __attribute__((constructor)) static void PluginsInjectInit() {
 	}
 
 #if FBP_NOTIFY_BRIDGE
-	// The bridge is for extensions only: injection also reaches the main binary,
-	// where the full tweak already installs all of this.
-	if (!fbpIsAppExtensionProcess()) {
+	// The bridge is for the notification service only: injection also reaches the
+	// main binary, where the full tweak already installs all of this, and with
+	// some signing apps every other extension.
+	if (!fbpIsNotificationServiceProcess()) {
 		return;
 	}
 #endif

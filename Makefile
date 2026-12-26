@@ -53,6 +53,7 @@ FacebookPV_FILES = \
 	src/Features/Feed/FBPFeedJudge.m \
 	src/Features/Feed/FBPFeedRules.m \
 	src/Core/FBPRemoteText.m \
+	src/Core/FBPLunar.c \
 	src/Features/Ads/FBPAdsHooks.xm \
 	src/Features/Audio/FBPAudioFocus.xm \
 	src/Features/Audio/FBPBackgroundPlay.xm \
@@ -86,6 +87,7 @@ FacebookPV_FILES = \
 	src/Features/AppChrome/FBPLagWatch.m \
 	src/Features/AppChrome/FBPFaces.m \
 	src/Features/Extras/FBPLight.m \
+	src/Features/Extras/FBPPetals.m \
 	src/Features/Extras/FBPSeason.m \
 	src/Features/Extras/FBPLock.m \
 	src/Features/Extras/FBPLimit.m \

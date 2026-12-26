@@ -1,6 +1,7 @@
 // Christmas and Tet: the faces of the season stand in for the chosen ones, and for a few seconds
 // after the app is opened snow or petals come down. What was chosen is back when it is over.
 #import "FBPExtras.h"
+#import "FBPLunar.h"
 #import "FBPHealth.h"
 #import "FBPPrefs.h"
 #import "FBPFaces.h"
@@ -8,20 +9,16 @@
 #import "FBPToast.h"
 #import "FBPWallpaper.h"
 
-// The first day of the year by the Vietnamese calendar, which is a day apart from the Chinese now and then.
-static const int kTet[][3] = {{2027,2,6},{2028,1,26},{2029,2,13},{2030,2,2},{2031,1,23},{2032,2,11},{2033,1,31},{2034,2,19},{2035,2,8}};
-
 static NSString *byDate(NSDate *date, NSInteger *year) {
     NSCalendar *calendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
     NSDateComponents *day = [calendar components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay fromDate:date];
     *year = day.year;
-    if (day.month == 12 && day.day >= 15) return @"13";
-    for (size_t i = 0; i < sizeof kTet / sizeof *kTet; i++) {
-        NSDateComponents *first = [NSDateComponents new];
-        first.year = kTet[i][0]; first.month = kTet[i][1]; first.day = kTet[i][2];
-        double away = [date timeIntervalSinceDate:[calendar dateFromComponents:first]] / 86400;
-        if (away >= -14 && away < 10) return @"12";
-    }
+    if (day.month == 12 && day.day >= 15 && day.day <= 30) return @"13";
+    if ((day.month == 12 && day.day == 31) || (day.month == 1 && day.day <= 3)) return @"dao";     // New Year's Day
+    // Tet by the lunar calendar as Vietnam reckons it: from the 23rd of the last month, when the
+    // kitchen gods leave, to the tenth of the first.
+    FBPLunarDate moon = FBPLunarOf(FBPDayNumber((int)day.day,(int)day.month,(int)day.year),7);
+    if ((moon.month == 12 && moon.day >= 23) || (moon.month == 1 && !moon.leap && moon.day <= 10)) return @"12";
     return nil;
 }
 static NSString *seasonTag(NSString **set) {
@@ -32,7 +29,7 @@ static NSString *seasonTag(NSString **set) {
         if (![mode isEqual:lastMode] || now > until) {
             NSInteger year = 0;
             lastMode = mode; until = now + 600;
-            lastSet = [mode isEqual:@"noel"] ? @"13" : [mode isEqual:@"tet"] ? @"12" : [mode isEqual:@"auto"] ? byDate(NSDate.date,&year) : nil;
+            lastSet = [mode isEqual:@"noel"] ? @"13" : [mode isEqual:@"tet"] ? @"12" : [mode isEqual:@"dao"] ? @"dao" : [mode isEqual:@"auto"] ? byDate(NSDate.date,&year) : nil;
             lastTag = lastSet ? [NSString stringWithFormat:@"%@-%@-%ld",mode,lastSet,(long)year] : nil;
         }
         *set = lastSet;
@@ -41,11 +38,13 @@ static NSString *seasonTag(NSString **set) {
 }
 NSString *FBPSeason(void) {
     NSString *set = nil, *tag = seasonTag(&set);
-    if (!tag || [tag isEqual:[FBPPrefs.shared stringForKey:FBPKeySeasonSkip]]) return nil;
+    if (!tag || [set isEqual:@"dao"] || [tag isEqual:[FBPPrefs.shared stringForKey:FBPKeySeasonSkip]]) return nil;
     // Who keeps Facebook's own faces is not given others by the calendar.
     if ([tag hasPrefix:@"auto"] && [[FBPPrefs.shared stringForKey:FBPFacesSet] isEqual:@"off"]) return nil;
     return set;
 }
+// What comes down, whatever faces were chosen. "dao": petals, and the faces stay as they are.
+static NSString *falling(void) { NSString *set = nil; seasonTag(&set); return set; }
 void FBPSeasonOverruled(void) {
     NSString *set = nil, *tag = seasonTag(&set);
     if (tag) [FBPPrefs.shared setString:tag forKey:FBPKeySeasonSkip];
@@ -63,7 +62,7 @@ static void clearSky(void) {
 static double between(double low, double high) { return low + (high - low) * arc4random_uniform(10001) / 10000.; }
 // NO: it cannot be now, and is worth another try a little later. Asked for by hand, it always comes.
 static BOOL comeDown(NSString *wanted) {
-    NSString *set = wanted ?: FBPSeason();
+    NSString *set = wanted ?: falling();
     if (!set || sky) return YES;
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return NO;
     if (!wanted) {
@@ -72,13 +71,19 @@ static BOOL comeDown(NSString *wanted) {
         if (FBPLocked() || FBPViewerActive()) return NO;
     }
     UIWindow *window = [FBPToastWindow appKeyWindow];
-    UIImage *flake = FBPArtImage([NSString stringWithFormat:@"face_%@_prop",set]);
+    BOOL petals = ![set isEqual:@"13"];
+    UIImage *flake = FBPArtImage(petals ? @"petal_1" : @"face_13_prop");
     if (!window || !flake) { FBPHealthNote(FBPKeySeason,NO,window ? @"thiếu hình tuyết hoặc cánh hoa" : @"không thấy cửa sổ app"); return NO; }
     FBPHealthNote(FBPKeySeason,YES,[NSString stringWithFormat:@"bộ %@, đã rơi",set]);
     UIView *view = [[UIView alloc] initWithFrame:window.bounds];
     view.userInteractionEnabled = NO; view.accessibilityElementsHidden = YES;
     [window addSubview:view];
     sky = view;
+    if (petals) {
+        double lasts = FBPPetalsFall(view);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)((lasts + .2) * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ [view removeFromSuperview]; });
+        return YES;
+    }
     CGSize screen = window.bounds.size;
     CFTimeInterval now = [view.layer convertTime:CACurrentMediaTime() fromLayer:nil];
     double last = 0;
@@ -107,11 +112,11 @@ static BOOL comeDown(NSString *wanted) {
 static void soon(int tries) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(2.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ if (!comeDown(nil) && tries > 0) soon(tries - 1); });
 }
-void FBPSeasonTry(void) { comeDown(FBPSeason() ?: @"13"); }
+void FBPSeasonTry(void) { comeDown(falling() ?: @"13"); }
 void FBPSeasonStart(void) {
     static CFTimeInterval before;
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
-        if (!FBPSeason() || (before > 0 && CACurrentMediaTime() - before < 600)) return;
+        if (!falling() || (before > 0 && CACurrentMediaTime() - before < 600)) return;
         before = CACurrentMediaTime();
         soon(8);
     }];
@@ -122,6 +127,6 @@ void FBPSeasonStart(void) {
         mode = next;
         [FBPPrefs.shared setString:nil forKey:FBPKeySeasonSkip];
         clearSky();
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ NSString *set = FBPSeason(); if (set) comeDown(set); });      // a look at it
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.5 * NSEC_PER_SEC)),dispatch_get_main_queue(),^{ NSString *set = falling(); if (set) comeDown(set); });      // a look at it
     }];
 }

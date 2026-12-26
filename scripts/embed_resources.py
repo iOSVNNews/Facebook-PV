@@ -125,7 +125,7 @@ def render() -> str:
 
 def pack() -> bytes:
     """"FBPA", how many, then for each: name (48 bytes), where it starts, how long it is."""
-    files = sorted([*BUNDLE.glob("face_*@3x.png"), *BUNDLE.glob("turn_*.webp"), *(BUNDLE.parent / "art").glob("face_*.webp")], key=lambda f: f.name)
+    files = sorted([*BUNDLE.glob("face_*@3x.png"), *BUNDLE.glob("petal_*@3x.png"), *BUNDLE.glob("turn_*.webp"), *(BUNDLE.parent / "art").glob("face_*.webp")], key=lambda f: f.name)
     head = 8 + 56 * len(files)
     index, body = b"", b""
     for f in files:

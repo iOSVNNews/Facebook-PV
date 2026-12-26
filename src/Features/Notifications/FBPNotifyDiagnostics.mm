@@ -346,9 +346,29 @@ static NSString *FBPNotifyPushEnvironment(void) {
                         FBPDetail(base, FBPL(@"notifydiag.out.extMissing")));
     }
     // The extension lives inside our own bundle, so its contents are readable.
-    NSString *dylib = [appex.bundlePath
-        stringByAppendingPathComponent:@"FBPNotifyBridge.dylib"];
-    BOOL installed = [NSFileManager.defaultManager fileExistsAtPath:dylib];
+    // Our IPA keeps the bridge beside the extension; a signing app that injects
+    // it keeps one copy in the app's root or Frameworks. A copy alone proves
+    // nothing, so there the extension's own load commands have to name it.
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSString *name = @"FBPNotifyBridge.dylib";
+    BOOL installed =
+        [files fileExistsAtPath:[appex.bundlePath stringByAppendingPathComponent:name]];
+    if (!installed) {
+        NSString *root = NSBundle.mainBundle.bundlePath;
+        BOOL copied = NO;
+        for (NSString *folder in @[ @"", @"Frameworks" ]) {
+            NSString *path = [[root stringByAppendingPathComponent:folder]
+                stringByAppendingPathComponent:name];
+            copied = copied || [files fileExistsAtPath:path];
+        }
+        NSData *binary = copied && appex.executablePath
+            ? [NSData dataWithContentsOfFile:appex.executablePath
+                                     options:NSDataReadingMappedIfSafe error:nil]
+            : nil;
+        NSRange head = NSMakeRange(0, MIN(binary.length, (NSUInteger)65536));
+        installed = binary && [binary rangeOfData:[name dataUsingEncoding:NSUTF8StringEncoding]
+                                          options:0 range:head].location != NSNotFound;
+    }
     return installed
         ? FBPCheck(title, FBPL(@"notifydiag.bridge.installed"), FBPNotifyStatePass,
                    FBPDetail(base, FBPL(@"notifydiag.out.bridgeOk")))

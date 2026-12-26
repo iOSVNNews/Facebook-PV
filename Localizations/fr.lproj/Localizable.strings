@@ -626,7 +626,7 @@
 "light.saving" = "Économie d’énergie : mode allégé activé";
 "light.empty" = "Batterie faible : mode allégé activé";
 "row.season.title" = "Ambiance de saison";
-"row.season.desc" = "Vers Noël et le Nouvel An lunaire : d’autres visages, et neige ou pétales quelques secondes à l’ouverture.";
+"row.season.desc" = "À l’ouverture : neige à Noël, pétales au Nouvel An et au Nouvel An lunaire. Noël et le Nouvel An lunaire changent aussi les visages.";
 "row.lock.title" = "Verrouiller avec Face ID";
 "row.lock.desc" = "Face ID ou le code ouvre Facebook. Le sélecteur d’apps n’en montre rien.";
 "lock.now" = "Immédiatement";
@@ -748,4 +748,13 @@
 "icon.fbpv_Hoang_Hon" = "Coucher de soleil";
 "icon.fbpv_Tet" = "Nouvel An lunaire";
 "icon.fbpv_Kim_Cuong" = "Diamant";
+"icon.fbpv_Dai_Duong" = "Océan";
+"icon.fbpv_Vang_Sang" = "Or de luxe";
+"icon.fbpv_Rung_Dem" = "Forêt de nuit";
+"icon.fbpv_Sao_Bang" = "Étoile filante";
+"icon.fbpv_Keo_Ngot" = "Bonbon";
+"icon.fbpv_Kinh_Mau" = "Vitrail";
+"icon.fbpv_Tet_Mui_Do" = "Année de la Chèvre, rouge";
+"icon.fbpv_Tet_Mui_Xanh" = "Année de la Chèvre, bleu";
+"season.peach" = "Pétales au vent";
 "ownfollowers.example" = "1,2 M";

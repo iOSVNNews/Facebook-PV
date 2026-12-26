@@ -626,7 +626,7 @@
 "light.saving" = "Low Power Mode: lightweight mode is on";
 "light.empty" = "Low battery: lightweight mode is on";
 "row.season.title" = "Looks for the season";
-"row.season.desc" = "Near Christmas and Tet: other faces, and snow or petals for a few seconds when the app is opened.";
+"row.season.desc" = "Christmas brings snow, New Year and Lunar New Year bring blossoms when the app is opened. Christmas and Tet also change the faces.";
 "row.lock.title" = "Lock with Face ID";
 "row.lock.desc" = "Face ID or the passcode opens Facebook. The app switcher shows nothing of it.";
 "lock.now" = "At once";
@@ -748,4 +748,13 @@
 "icon.fbpv_Hoang_Hon" = "Sunset";
 "icon.fbpv_Tet" = "Lunar New Year";
 "icon.fbpv_Kim_Cuong" = "Diamond";
+"icon.fbpv_Dai_Duong" = "Ocean";
+"icon.fbpv_Vang_Sang" = "Luxe gold";
+"icon.fbpv_Rung_Dem" = "Night forest";
+"icon.fbpv_Sao_Bang" = "Shooting star";
+"icon.fbpv_Keo_Ngot" = "Sweet candy";
+"icon.fbpv_Kinh_Mau" = "Stained glass";
+"icon.fbpv_Tet_Mui_Do" = "Year of the Goat, red";
+"icon.fbpv_Tet_Mui_Xanh" = "Year of the Goat, blue";
+"season.peach" = "Falling blossoms";
 "ownfollowers.example" = "1.2M";
