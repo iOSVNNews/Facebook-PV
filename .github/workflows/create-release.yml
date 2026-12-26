@@ -89,13 +89,14 @@ jobs:
           mkdir -p dist
           # The installable packages (rootless, rootfull, roothide) and the
           # TrollFools zip (our dylib + bundle, no Facebook code). The main tweak
-          # dylib (FacebookPV.dylib) is deliberately NOT shipped loose: it
-          # already lives inside the .deb.
+          # dylib is attached loose as well, the very file inside that zip, for
+          # signing apps that take a single dylib.
           name="Facebook-VN-${{ steps.meta.outputs.tag }}"
           for scheme in rootless rootfull roothide; do
             cp "packages/$name-$scheme.deb" dist/
           done
           cp "packages/$name-TrollFools.zip" dist/
+          unzip -q -j "packages/$name-TrollFools.zip" FacebookPV.dylib -d dist/
           # The notification-service bridge dylib, when it built.
           if [ -f FBPNotifyBridge/src/.theos/obj/FBPNotifyBridge.dylib ]; then
             cp FBPNotifyBridge/src/.theos/obj/FBPNotifyBridge.dylib dist/FBPNotifyBridge.dylib

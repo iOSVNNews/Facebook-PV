@@ -17,6 +17,7 @@ Tải gói ở mục [Releases](../../releases):
 
 - **Máy đã jailbreak:** tệp `.deb` đúng loại máy, `rootless`, `rootfull` hoặc `roothide`.
 - **TrollFools:** `TrollFools.zip`, tiêm vào Facebook có sẵn trên máy.
+- **Tiêm bằng app ký:** `FacebookPV.dylib`, thêm `FBPNotifyBridge.dylib` để có thông báo.
 - **Cài ngoài (sideload):** tự dựng IPA từ bản Facebook của bạn, xem mục [Build](#build). Repo không phát hành tệp IPA.
 
 ## Mới nhất: 1.2.69

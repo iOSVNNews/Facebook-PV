@@ -28,6 +28,7 @@ anyone who sideloads can build their own IPA in about fifteen minutes.
 | `Facebook-VN-v<version>-rootfull.deb` | any archive containing an `.ipa` |
 | `Facebook-VN-v<version>-roothide.deb` | a link in the release notes to an `.ipa` hosted anywhere |
 | `Facebook-VN-v<version>-TrollFools.zip` (our dylib + bundle only) | |
+| `FacebookPV.dylib` | |
 | `FBPNotifyBridge.dylib` | |
 | release notes, checksums | |
 
@@ -51,7 +52,7 @@ rely on it: the asset exists publicly until the run finishes.
 
 ## If you are publishing a release
 
-Upload the `.deb` files and the bridge dylib. Point sideloaders at
+Upload the `.deb` files, the TrollFools zip and the two dylibs. Point sideloaders at
 **Actions → Build Facebook VN (.ipa)**, which gives them a draft release on
 their own fork, built from their own copy. Do not paste a link to an IPA hosted
 elsewhere either; the objection is to distributing the application, not to the
